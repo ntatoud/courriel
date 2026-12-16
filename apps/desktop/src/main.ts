@@ -17,6 +17,8 @@ const devServerUrl = app.isPackaged
   ? undefined
   : process.env.COURRIEL_DEV_SERVER_URL;
 
+const isAgentRun = !app.isPackaged && Boolean(process.env.AI_AGENT);
+
 const origin = devServerUrl ?? APP_ORIGIN;
 
 const loadServer = async () => {
@@ -54,17 +56,26 @@ const start = async () => {
   );
 
   await followPreferences(origin, setMenu);
-  await openWindow(origin);
+  await openWindow(origin, { hidden: isAgentRun });
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      void openWindow(origin);
+      void openWindow(origin, { hidden: isAgentRun });
     }
   });
 };
 
 if (devServerUrl !== undefined) {
   takeDevIdentity();
+}
+
+if (isAgentRun) {
+  // WARNING: with a shared profile, the single instance lock makes this run focus the human's window, or keeps their app from opening.
+  app.setPath(
+    "userData",
+    path.join(app.getAppPath(), "node_modules/.cache/agent-profile")
+  );
+  app.dock?.hide();
 }
 
 if (app.requestSingleInstanceLock()) {
