@@ -44,6 +44,9 @@ catalog:
   msw: 3.0.9
   stylelint: 18.2.0
   systomic: 0.3.0
+  imapflow: 2.15.0
+  postal-mime: 4.2.1
+  "@courriel/form": workspace:*
 
 overrides:
   vite@*: "catalog:"

@@ -1,8 +1,10 @@
+import { RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { Logo } from "@courriel/brand/logo";
 import { m } from "@courriel/i18n/messages";
+import { buttonVariants } from "@courriel/ui/button";
 
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
@@ -18,6 +20,17 @@ export const AppLayout = ({ children }: { readonly children: ReactNode }) => (
           to="/"
         >
           <Logo className="text-2xl" label={m.common_app_name()} />
+        </Link>
+        <Link
+          aria-label={m.settings_title()}
+          className={buttonVariants({
+            className: "ml-auto",
+            size: "icon",
+            variant: "ghost",
+          })}
+          to="/settings"
+        >
+          <RiSettings3Line aria-hidden />
         </Link>
       </nav>
     </header>

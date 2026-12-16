@@ -9,6 +9,7 @@ import { serveApp } from "#/serve-app.ts";
 const ORIGIN = "https://courriel.localhost";
 
 let root = "";
+const stored: string[] = [];
 
 const answer = async (url: string, init?: RequestInit) => {
   const serve = serveApp({
@@ -18,13 +19,22 @@ const answer = async (url: string, init?: RequestInit) => {
     loadServer: async () =>
       await Promise.resolve({
         fetch: async (request: Request) =>
-          Response.json({
-            body: await request.text(),
-            cookie: request.headers.get("cookie"),
-            language: request.headers.get("accept-language"),
-            method: request.method,
-          }),
+          Response.json(
+            {
+              body: await request.text(),
+              cookie: request.headers.get("cookie"),
+              language: request.headers.get("accept-language"),
+              method: request.method,
+            },
+            request.method === "POST"
+              ? { headers: { "set-cookie": "account=ada; HttpOnly" } }
+              : {}
+          ),
       }),
+    storeCookies: async (headers) => {
+      stored.push(...headers);
+      await Promise.resolve();
+    },
   });
 
   return await serve(new Request(`${ORIGIN}${url}`, init));
@@ -61,6 +71,14 @@ describe(serveApp, () => {
       language: "fr-FR,en-US",
       method: "POST",
     });
+  });
+
+  it("stores the cookies an answer sets, which Chromium ignores", async () => {
+    stored.length = 0;
+
+    await answer("/api/items", { method: "POST" });
+
+    expect(stored).toStrictEqual(["account=ada; HttpOnly"]);
   });
 
   it.each(["/..%2fsecret.txt", "/assets/..%2f..%2fsecret.txt"])(
