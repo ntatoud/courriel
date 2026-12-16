@@ -1,0 +1,56 @@
+{
+  "name": "courriel",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "scripts": {
+    "prepare": "vp config --no-agent && vp run @courriel/i18n#compile && sh .vite-hooks/graphify-refresh && effect-tsgo patch --typescript --oxlint --tsrs",
+    "dev": "vp run @courriel/desktop#dev",
+    "dev:web": "vp run web#dev",
+    "start:desktop": "vp run @courriel/desktop#start",
+    "dist:desktop": "vp run @courriel/desktop#dist",
+    "build": "vp run -r build",
+    "test": "vp run --no-cache -r --parallel test --changed origin/main",
+    "test:all": "vp run -r --parallel test",
+    "typecheck": "vp run -r typecheck",
+    "lint:css": "stylelint \"apps/*/src/**/*.css\" \"packages/*/src/**/*.css\"",
+    "static": "vp run @courriel/i18n#compile && effect-tsgo vp check && vp run fallow && vp run tolerated && vp run agent-context && vp run -r typecheck && vp run -r build",
+    "fallow": "sh scripts/fallow.sh",
+    "tolerated": "node scripts/check-tolerated.ts",
+    "agent-context": "node scripts/agent-context.ts",
+    "callers": "graphify update . >/dev/null && node factory/callers.ts",
+    "ready": "vp run static && vp run test",
+    "fix": "ultracite fix"
+  },
+  "devDependencies": {
+    "@courriel/oxlint-plugin": "workspace:*",
+    "@effect/tsgo": "catalog:",
+    "@interfere/landmines": "catalog:",
+    "@shadcn/lint": "catalog:",
+    "fallow": "catalog:",
+    "fallow-similar-code": "catalog:",
+    "oxc-parser": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-plugin-react-doctor": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "portless": "catalog:",
+    "stylelint": "catalog:",
+    "systomic": "catalog:",
+    "typescript": "catalog:",
+    "ultracite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

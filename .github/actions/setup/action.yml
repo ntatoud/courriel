@@ -1,0 +1,65 @@
+name: Set up the workspace
+description: Installs Vite+, Node.js, pnpm and the dependencies, then restores this job's vp run task cache and, for a test job, its test caches.
+
+inputs:
+  task-cache:
+    description: Names this job's entries of the vp run task cache, one per job (and shard), as each job runs other tasks.
+    required: true
+  test-cache:
+    description: Names this job's entries of Vitest's module cache and Node's compile cache, one per test job (and shard). Empty in a job that runs no test.
+    required: false
+    default: ""
+
+outputs:
+  task-cache-key:
+    description: The key to save the task cache under.
+    value: ${{ steps.task-cache.outputs.cache-primary-key }}
+  test-cache-key:
+    description: The key to save the test caches under; empty without `test-cache`.
+    value: ${{ steps.test-cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    # Installs Vite+, Node.js and pnpm, then runs `vp install` (which runs the
+    # root `prepare` script that applies the Effect patches).
+    - uses: voidzero-dev/setup-vp@v1.22.0
+      with:
+        node-version: "24"
+        cache: true
+
+    # `vp run`'s task cache, restored after install (which can rewrite
+    # node_modules). Every run restores the newest entry of this job saved by
+    # `main`; a task whose inputs changed misses, as its fingerprint hashes
+    # them. Leave inputs out of the key: GitHub would then skip a useful restore.
+    - name: Restore vp run task cache
+      id: task-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: node_modules/.vite/task-cache
+        key: vp-task-${{ inputs.task-cache }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          vp-task-${{ inputs.task-cache }}-${{ runner.os }}-${{ runner.arch }}-
+
+    # Vitest's module cache and Node's compile cache, so a test run does not
+    # re-transform or re-compile what main's last run did. Every
+    # process the job starts after this step compiles through the cache.
+    - name: Use Node's compile cache
+      if: inputs.test-cache != ''
+      shell: bash
+      run: echo "NODE_COMPILE_CACHE=$GITHUB_WORKSPACE/node_modules/.node-compile-cache" >> "$GITHUB_ENV"
+
+    # Keyed on the lockfile, and restored only from an entry of the same one: a
+    # dependency change starts both caches empty. Vitest would clear its own on
+    # a new lockfile anyway; Node's checks each file's hash and its own version.
+    - name: Restore test caches
+      id: test-cache
+      if: inputs.test-cache != ''
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          node_modules/.vitest-cache
+          node_modules/.node-compile-cache
+        key: vitest-${{ inputs.test-cache }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          vitest-${{ inputs.test-cache }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
