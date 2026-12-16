@@ -2,6 +2,8 @@ import path from "node:path";
 
 import { app, BrowserWindow, net, protocol, session } from "electron";
 
+import type { Locale } from "@courriel/i18n/runtime";
+
 import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
@@ -53,12 +55,18 @@ const start = async () => {
     }
   );
 
-  await followPreferences(origin, setMenu);
-  await openWindow(origin, { hidden: isAgentRun });
+  let shown: Locale = "en";
+  const options = { hidden: isAgentRun, language: () => shown };
+
+  await followPreferences(origin, (locale) => {
+    shown = locale;
+    setMenu(locale);
+  });
+  await openWindow(origin, options);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      void openWindow(origin, { hidden: isAgentRun });
+      void openWindow(origin, options);
     }
   });
 };

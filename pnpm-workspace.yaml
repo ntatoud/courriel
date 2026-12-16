@@ -44,6 +44,10 @@ catalog:
   msw: 3.0.9
   stylelint: 18.2.0
   systomic: 0.3.0
+  "@tiptap/extensions": 3.35.2
+  "@tiptap/pm": 3.35.2
+  "@tiptap/react": 3.35.2
+  "@tiptap/starter-kit": 3.35.2
   nodemailer: 10.6.7
   "@types/nodemailer": 8.0.2
   imapflow: 2.15.0

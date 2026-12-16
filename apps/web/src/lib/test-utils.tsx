@@ -15,6 +15,7 @@ import { cleanup, render } from "vitest-browser-react";
 import { Toaster, toast } from "@courriel/ui/toast";
 
 import { worker } from "#/lib/test-worker.ts";
+import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
 
 /**
  * What the API answers: a status, and a JSON body unless there is none; or
@@ -116,6 +117,12 @@ export const stubApi = (
 
 const TOAST_EXIT_WAIT_MS = 5000;
 
+const Root = () => (
+  <ComposeProvider>
+    <Outlet />
+  </ComposeProvider>
+);
+
 /**
  * Mounts `routes` (a component per path) under a memory router at `at`, with the
  * Toaster when `toasts`, and returns the router. No delay before a retry.
@@ -134,7 +141,7 @@ export const renderRoutes = async (
     readonly toasts?: boolean;
   } = {}
 ) => {
-  const root = createRootRoute({ component: Outlet });
+  const root = createRootRoute({ component: Root });
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [at] }),
@@ -160,6 +167,7 @@ export const renderRoutes = async (
     await cleanup();
     await client.cancelQueries();
     client.clear();
+    localStorage.clear();
   });
 
   await render(

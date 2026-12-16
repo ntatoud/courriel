@@ -13,7 +13,7 @@ export const ACCOUNT = `${MAIL}/account`;
 export const CONVERSATIONS = `${MAIL}/conversations`;
 
 export const me = { address: "ada@example.com", name: "Ada Lovelace" };
-const grace = { address: "grace@example.com", name: "Grace Hopper" };
+export const grace = { address: "grace@example.com", name: "Grace Hopper" };
 
 export const summary = (id: string, subject: string) => ({
   count: 1,
@@ -30,7 +30,7 @@ export const summary = (id: string, subject: string) => ({
   unread: true,
 });
 
-const message = {
+export const message = {
   attachments: [
     {
       name: "invoice.pdf",
@@ -85,6 +85,7 @@ export const answers = new Map<string, unknown>([
       subject: "Invoice",
     },
   ],
+  [`${MAIL}/contacts`, [grace, { address: "linus@example.com", name: "" }]],
   [`${MAIL}/folders`, [inboxFolder, bills]],
 ]);
 
@@ -125,6 +126,7 @@ export const renderMail = async (at = "/mail/inbox") =>
 const WIDTH = 1280;
 const HEIGHT = 800;
 const CHANGES = `${CONVERSATIONS}/changes`;
+const DRAFTS = `${MAIL}/drafts`;
 const DONE = 204;
 
 const SUBJECTS = new Map([
@@ -164,16 +166,17 @@ const inboxOf = () => {
   };
 };
 
-/** Gmail with an inbox of three, which keeps what it is asked to change, unless `change` answers otherwise. */
+/** Gmail with an inbox of three, which keeps what it is asked to change, unless `change` answers otherwise. `more` answers paths its own way. */
 export const stubMail = async (
   change: () =>
     | Promise<{ readonly status: number }>
-    | { readonly status: number } = () => ({ status: DONE })
+    | { readonly status: number } = () => ({ status: DONE }),
+  more: ReadonlyMap<string, unknown> = new Map()
 ) => {
   await page.viewport(WIDTH, HEIGHT);
   const inbox = inboxOf();
 
-  return stubApi(async ({ body, path }) => {
+  return stubApi(async ({ body, method, path }) => {
     if (path === CHANGES) {
       const answer = await change();
 
@@ -182,6 +185,14 @@ export const stubMail = async (
       }
 
       return answer;
+    }
+
+    if (path === DRAFTS) {
+      return { body: { messageId: "<draft@example.com>" }, status: 200 };
+    }
+
+    if (method === "POST") {
+      return await change();
     }
 
     if (path === CONVERSATIONS) {
@@ -194,12 +205,13 @@ export const stubMail = async (
     const id = path.split("/").at(-1) ?? "";
 
     return {
-      body: answers.get(path) ?? {
-        folders: ["inbox"],
-        id,
-        messages: [{ ...message, uid: Number(id) }],
-        subject: `Subject ${id}`,
-      },
+      body: more.get(path) ??
+        answers.get(path) ?? {
+          folders: ["inbox"],
+          id,
+          messages: [{ ...message, uid: Number(id) }],
+          subject: `Subject ${id}`,
+        },
       status: 200,
     };
   });

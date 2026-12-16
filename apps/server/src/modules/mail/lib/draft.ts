@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import MailComposer from "nodemailer/lib/mail-composer";
+import { createTransport } from "nodemailer";
 
 import { compose } from "#/modules/mail/lib/compose.ts";
 import { attempt, done, withMailbox } from "#/modules/mail/lib/connection.ts";
@@ -75,12 +75,16 @@ export const saveDraft = Effect.fn("saveDraft")(function* saveDraft(
   const options = yield* compose(connection, { from, message });
 
   const messageId = yield* attempt(async () => {
-    const node = new MailComposer(options).compile();
-    node.keepBcc = true;
+    const { message: raw, messageId: id } = await createTransport({
+      buffer: true,
+      streamTransport: true,
+    }).sendMail(options);
 
-    const id = node.messageId();
+    if (!Buffer.isBuffer(raw)) {
+      throw new TypeError("The draft is not whole");
+    }
 
-    done(await client.append(path, await node.build(), DRAFT));
+    done(await client.append(path, raw, DRAFT));
 
     return id;
   });

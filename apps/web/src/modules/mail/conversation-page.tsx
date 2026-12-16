@@ -1,6 +1,7 @@
 import { RiArrowLeftLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Array as Arr, Option, pipe } from "effect";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 import { labelOf } from "@courriel/contracts/mail/folder";
@@ -11,6 +12,7 @@ import { Skeleton } from "@courriel/ui/skeleton";
 
 import { api } from "#/lib/api.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
+import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
@@ -35,6 +37,12 @@ const Messages = ({
   useReadOnOpen(summaryOf(conversation));
 
   const { folders, messages, subject } = conversation;
+
+  const last = pipe(
+    messages,
+    Arr.findLast(({ draft }) => !draft),
+    Option.getOrUndefined
+  );
 
   return (
     <article className="flex flex-col gap-4">
@@ -66,6 +74,9 @@ const Messages = ({
           </li>
         ))}
       </ol>
+      {last === undefined ? null : (
+        <ReplyBar email={email} folder={folder} message={last} />
+      )}
     </article>
   );
 };

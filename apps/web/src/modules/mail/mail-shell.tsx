@@ -7,6 +7,8 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
 
+import { ComposeButton } from "#/modules/compose/compose-button.tsx";
+import { RestoreDraft } from "#/modules/compose/restore-draft.tsx";
 import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { FolderNav } from "#/modules/mail/folder-nav.tsx";
 import { gmailQueryOf } from "#/modules/mail/mail-search.ts";
@@ -62,6 +64,7 @@ export const MailShell = ({
           </SheetContent>
         </Sheet>
         <ShortcutsDialog isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
+        <RestoreDraft email={email} />
         <TriageProvider
           folder={folder}
           openId={openId}
@@ -69,7 +72,7 @@ export const MailShell = ({
         >
           <MailShortcuts openId={openId} />
           <section
-            className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
+            className={`relative w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
           >
             <OfflineBanner />
             <ConversationList
@@ -90,6 +93,7 @@ export const MailShell = ({
                 </Button>
               }
             />
+            <ComposeButton className="bottom-safe-4 absolute right-4 z-20 h-12 rounded-full px-5 shadow-lg lg:hidden" />
           </section>
           <main
             className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}

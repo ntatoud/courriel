@@ -508,6 +508,19 @@ describe("/api/mail, writing", () => {
     ]);
   });
 
+  it("sends the images of a quoted message along", async () => {
+    const html = '<p>See</p><img src="data:image/png;base64,AAEC" alt="">';
+
+    await mailbox.post("messages", { ...written, html });
+
+    const thread = await readThread();
+
+    expect(thread.at(-1)).toMatchObject({
+      attachments: [{ name: "note.txt" }],
+      html,
+    });
+  });
+
   it("keeps a draft whole, replaces it, then sends it and leaves none behind", async () => {
     const messageId = await keep(await keep(null));
     const drafts = await mailbox.list("folder=drafts");
