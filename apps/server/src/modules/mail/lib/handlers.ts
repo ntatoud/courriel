@@ -48,6 +48,11 @@ export const MailHandlers = HttpApiBuilder.group(
         yield* gmail.check(payload);
         yield* keepAccount(payload);
       }),
+      contacts: Effect.fn("MailHandlers.contacts")(function* contacts() {
+        const credentials = yield* connectedAccount;
+
+        return yield* gmail.contacts(credentials);
+      }),
       conversation: Effect.fn("MailHandlers.conversation")(
         function* conversation({ params, query }) {
           const credentials = yield* connectedAccount;
@@ -65,11 +70,30 @@ export const MailHandlers = HttpApiBuilder.group(
           return yield* gmail.conversations(credentials, query);
         }
       ),
+      discardDraft: Effect.fn("MailHandlers.discardDraft")(
+        function* discardDraft({ payload }) {
+          const credentials = yield* connectedAccount;
+
+          yield* gmail.discardDraft(credentials, payload.messageId);
+        }
+      ),
       disconnect: () => forgetAccount,
       folders: Effect.fn("MailHandlers.folders")(function* folders() {
         const credentials = yield* connectedAccount;
 
         return yield* gmail.folders(credentials);
+      }),
+      saveDraft: Effect.fn("MailHandlers.saveDraft")(function* saveDraft({
+        payload,
+      }) {
+        const credentials = yield* connectedAccount;
+
+        return yield* gmail.saveDraft(credentials, payload);
+      }),
+      send: Effect.fn("MailHandlers.send")(function* send({ payload }) {
+        const credentials = yield* connectedAccount;
+
+        yield* gmail.send(credentials, payload);
       }),
     });
   })

@@ -10,7 +10,8 @@ export interface Seed {
   readonly labels?: readonly string[];
   readonly place?: Place;
   readonly source: string;
-  readonly thread: string;
+  /** Without one, the message joins the conversation it answers, or starts its own. */
+  readonly thread?: string;
 }
 
 export interface Stored {
@@ -76,6 +77,8 @@ const PLACES = new Map<string, Place>([
   ["[Gmail]/Spam", "spam"],
 ]);
 
+const FIRST_THREAD = 10_000;
+
 const UIDS_PER_MAILBOX = 1000;
 
 const matches = (message: Stored, term: string) => {
@@ -124,6 +127,14 @@ export const mailStore = (
 
   const messages: Stored[] = [];
 
+  const threadOf = ({ headers }: Entity) => {
+    const answered = new Set((headers.get("references") ?? "").split(" "));
+
+    return messages.find(({ entity }) =>
+      answered.has(entity.headers.get("message-id") ?? "none")
+    )?.thread;
+  };
+
   const add = ({
     date,
     flags = [],
@@ -133,16 +144,17 @@ export const mailStore = (
     thread,
   }: Seed) => {
     const id = nextId();
+    const entity = readEntity(source);
 
     messages.push({
       date: new Date(date),
-      entity: readEntity(source),
+      entity,
       flags: new Set(flags),
       id,
       labels: new Set(own),
       place,
       source,
-      thread,
+      thread: thread ?? threadOf(entity) ?? String(FIRST_THREAD + id),
       uid: id,
     });
 

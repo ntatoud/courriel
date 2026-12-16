@@ -9,6 +9,7 @@ import {
 import { ConversationChange } from "#/mail/conversation-change.ts";
 import { ConversationList } from "#/mail/conversation-list.ts";
 import { Conversation } from "#/mail/conversation.ts";
+import { Correspondent } from "#/mail/correspondent.ts";
 import { MailCredentials } from "#/mail/credentials.ts";
 import {
   AttachmentNotFound,
@@ -17,12 +18,15 @@ import {
   MailCredentialsRefused,
   MailNotConnected,
   MailUnreachable,
+  MessageRefused,
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
+import { OutgoingMessage } from "#/mail/outgoing-message.ts";
 
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const UNPROCESSABLE = 422;
 const BAD_GATEWAY = 502;
 
 const refused = MailCredentialsRefused.pipe(HttpApiSchema.status(FORBIDDEN));
@@ -37,6 +41,11 @@ const readErrors = [
 const folderErrors = [
   ...readErrors,
   FolderNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
+] as const;
+
+const writeErrors = [
+  ...folderErrors,
+  AttachmentNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
 ] as const;
 
 const PositiveFromString = Schema.FiniteFromString.check(
@@ -122,6 +131,44 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description: "A file of a message, to download.",
+      })
+    ),
+    HttpApiEndpoint.get("contacts", "/contacts", {
+      error: readErrors,
+      success: Schema.Array(Correspondent),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Who the User writes to, the most written to first, from their latest sent messages.",
+      })
+    ),
+    HttpApiEndpoint.post("send", "/messages", {
+      error: [
+        ...writeErrors,
+        MessageRefused.pipe(HttpApiSchema.status(UNPROCESSABLE)),
+      ],
+      payload: OutgoingMessage,
+    }).annotateMerge(
+      OpenApi.annotations({
+        description: "Sends a message; Gmail keeps it among the sent ones.",
+      })
+    ),
+    HttpApiEndpoint.post("saveDraft", "/drafts", {
+      error: writeErrors,
+      payload: OutgoingMessage,
+      success: Schema.Struct({ messageId: Schema.String }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Keeps a message among Gmail's drafts, in place of the one it `replaces`.",
+      })
+    ),
+    HttpApiEndpoint.post("discardDraft", "/drafts/discard", {
+      error: readErrors,
+      payload: Schema.Struct({ messageId: Schema.String }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description: "Deletes a draft for good, as Gmail's own button does.",
       })
     )
   )

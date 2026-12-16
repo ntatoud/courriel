@@ -1,6 +1,7 @@
 import { afterAll } from "vite-plus/test";
 
 import { startImapServer } from "#/test/gmail/imap-server.ts";
+import { startSmtpServer } from "#/test/gmail/smtp-server.ts";
 import { mailStore } from "#/test/gmail/store.ts";
 import type { Seed } from "#/test/gmail/store.ts";
 
@@ -22,16 +23,28 @@ export const fakeGmail = async ({
   const stats = { logins: 0 };
   const store = mailStore(messages, labels);
 
-  const { stop, url } = await startImapServer(store, {
+  const isKnown = (user: string, given: string) =>
+    user === email && given === password;
+
+  const imap = await startImapServer(store, {
     logIn: (user, given) => {
-      const isAccepted = user === email && given === password;
+      const isAccepted = isKnown(user, given);
       stats.logins += isAccepted ? 1 : 0;
 
       return isAccepted;
     },
   });
 
-  afterAll(stop);
+  const smtp = await startSmtpServer(store, { logIn: isKnown });
 
-  return { stats, store, url };
+  afterAll(() => {
+    imap.stop();
+    smtp.stop();
+  });
+
+  return {
+    env: { COURRIEL_IMAP_URL: imap.url, COURRIEL_SMTP_URL: smtp.url },
+    stats,
+    store,
+  };
 };

@@ -11,8 +11,9 @@ import {
 } from "@courriel/contracts/mail/errors";
 import type { FolderRole } from "@courriel/contracts/mail/folder";
 
-const withoutSpaces = (appPassword: string) =>
-  appPassword.replaceAll(/\s/gu, "");
+/** The app password as Gmail takes it, without the spaces it is shown with. */
+export const passwordOf = ({ appPassword }: MailCredentials) =>
+  Redacted.value(appPassword).replaceAll(/\s/gu, "");
 
 const failed = (cause: unknown) =>
   Effect.logWarning("IMAP failed", cause).pipe(
@@ -63,7 +64,7 @@ export interface Connection {
 
 export const openAccount = Effect.fn("openAccount")(function* openAccount(
   server: { host: string; port: number; secure: boolean },
-  { appPassword, email }: MailCredentials
+  credentials: MailCredentials
 ) {
   const client = yield* Effect.acquireRelease(
     Effect.sync(
@@ -71,8 +72,8 @@ export const openAccount = Effect.fn("openAccount")(function* openAccount(
         new ImapFlow({
           ...server,
           auth: {
-            pass: withoutSpaces(Redacted.value(appPassword)),
-            user: email,
+            pass: passwordOf(credentials),
+            user: credentials.email,
           },
           disableAutoIdle: true,
           logger: false,

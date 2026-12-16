@@ -18,11 +18,13 @@
   "dependencies": {
     "@courriel/contracts": "workspace:*",
     "effect": "catalog:",
-    "imapflow": "catalog:"
+    "imapflow": "catalog:",
+    "nodemailer": "catalog:"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
+    "@types/nodemailer": "catalog:",
     "vite-plus": "catalog:"
   }
 }

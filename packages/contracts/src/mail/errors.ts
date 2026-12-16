@@ -17,3 +17,6 @@ export const ConversationNotFound = Schema.TaggedStruct(
 );
 
 export const AttachmentNotFound = Schema.TaggedStruct("AttachmentNotFound", {});
+
+/** Gmail refused to send: an address it does not know how to reach, a message too heavy, or too many sent today. */
+export const MessageRefused = Schema.TaggedStruct("MessageRefused", {});

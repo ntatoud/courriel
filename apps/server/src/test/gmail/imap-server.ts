@@ -1,5 +1,3 @@
-import { once } from "node:events";
-import { createServer } from "node:net";
 import type { Socket } from "node:net";
 
 import parse from "imapflow/lib/handler/imap-parser";
@@ -7,6 +5,7 @@ import parse from "imapflow/lib/handler/imap-parser";
 import { imapCommands } from "#/test/gmail/commands.ts";
 import type { Session } from "#/test/gmail/commands.ts";
 import type { MailStore } from "#/test/gmail/store.ts";
+import { startTcpServer } from "#/test/gmail/tcp-server.ts";
 
 const CRLF = "\r\n";
 const LITERAL = /\{(?<size>\d+)\}$/u;
@@ -61,7 +60,6 @@ const commandReader = ({
   };
 };
 
-/** `port` 0 takes a free one. */
 export const startImapServer = async (
   store: MailStore,
   {
@@ -73,7 +71,6 @@ export const startImapServer = async (
   }
 ) => {
   const commands = imapCommands(store, { logIn });
-  const sockets = new Set<Socket>();
 
   const serve = (socket: Socket) => {
     const session: Session = {
@@ -115,30 +112,7 @@ export const startImapServer = async (
     session.send("* OK ready");
   };
 
-  const server = createServer((socket) => {
-    sockets.add(socket);
-    socket.on("error", () => {
-      socket.destroy();
-    });
-    serve(socket);
-  }).listen(port, "127.0.0.1");
+  const { host, stop } = await startTcpServer(port, serve);
 
-  await once(server, "listening");
-
-  const address = server.address();
-
-  if (!(address instanceof Object)) {
-    throw new TypeError("The IMAP server has no port");
-  }
-
-  return {
-    stop: () => {
-      for (const socket of sockets) {
-        socket.destroy();
-      }
-
-      server.close();
-    },
-    url: `imap://127.0.0.1:${address.port}`,
-  };
+  return { stop, url: `imap://${host}` };
 };
