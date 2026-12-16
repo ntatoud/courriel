@@ -173,6 +173,8 @@
   "mail_label_refused": "Gmail refuses this name. It may already be in use.",
   "mail_label_failed": "Could not change your labels. Try again.",
   "mail_label_offline": "Connect to the internet to change your labels.",
+  "mail_images_hidden": "Images are hidden.",
+  "mail_images_show": "Show images",
   "settings_title": "Settings",
   "settings_account": "Gmail account",
   "settings_no_account": "No account connected",
@@ -255,5 +257,14 @@
   "compose_resume": "Continue writing",
   "compose_reply": "Reply",
   "compose_reply_all": "Reply to all",
-  "compose_forward": "Forward"
+  "compose_forward": "Forward",
+  "notifications_label": "New mail notifications",
+  "notifications_description": "Shows new mail in your inbox while you look at something else, as long as Courriel stays open.",
+  "notifications_blocked": "Your browser blocks notifications from Courriel. Allow them in the settings of this site, then load the page again.",
+  "notifications_unsupported": "This browser shows no notifications. On an iPhone, add Courriel to your home screen first.",
+  "images_label": "Images in messages",
+  "images_description": "Loads images from the web as soon as you open a message. Their sender can then tell that you read it.",
+  "signature_label": "Signature",
+  "signature_placeholder": "Ada Lovelace\nAnalytical Engines",
+  "signature_description": "Added to every message you write, replies included. Kept on this device."
 }

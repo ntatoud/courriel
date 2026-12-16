@@ -12,6 +12,7 @@ const NEW_MAIL_CHECK_MS = 60_000;
 export const foldersQuery = () =>
   api.mail.folders.queryOptions({
     refetchInterval: NEW_MAIL_CHECK_MS,
+    refetchIntervalInBackground: true,
     retry: retryRead,
   });
 

@@ -10,7 +10,15 @@ import { toast } from "@courriel/ui/toast";
 import { api } from "#/lib/api.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
+import { keepSignature } from "#/modules/compose/signature.ts";
+import { badgeApp } from "#/modules/notifications/app-badge.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
+
+const forgetAll = () => {
+  forgetKept();
+  keepSignature("");
+  void badgeApp(0);
+};
 
 export const AccountSetting = () => {
   const queryClient = useQueryClient();
@@ -20,7 +28,7 @@ export const AccountSetting = () => {
   const forget = async () => {
     await Effect.runPromise(
       disconnect.mutate().pipe(
-        Effect.tap(() => Effect.sync(forgetKept)),
+        Effect.tap(() => Effect.sync(forgetAll)),
         Effect.andThen(
           Effect.promise(async () => {
             await queryClient.resetQueries({ queryKey: api.mail.key() });

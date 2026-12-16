@@ -9,6 +9,7 @@ import { Composer } from "#/modules/compose/composer.tsx";
 import { isBlank } from "#/modules/compose/draft.ts";
 import type { Draft } from "#/modules/compose/draft.ts";
 import { forgetKept, keptDraft } from "#/modules/compose/kept-draft.ts";
+import { signedHtml } from "#/modules/compose/signature.ts";
 import { useLater } from "#/modules/compose/use-later.ts";
 import { useOutbox } from "#/modules/compose/use-outbox.ts";
 
@@ -115,7 +116,12 @@ export const ComposeProvider = ({
           }
         },
         write: (draft) => {
-          open({ draft, isKept: true });
+          const isNew = draft.replaces === null && draft.html === "";
+
+          open({
+            draft: isNew ? { ...draft, html: signedHtml() } : draft,
+            isKept: true,
+          });
         },
       }}
     >
