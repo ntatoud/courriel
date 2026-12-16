@@ -13,8 +13,12 @@ const openOutside = (url: string) => {
   }
 };
 
+interface WindowOptions {
+  readonly hidden: boolean;
+}
+
 /** The app's window, on `origin`: any other address opens in the browser. */
-export const openWindow = async (origin: string) => {
+export const openWindow = async (origin: string, { hidden }: WindowOptions) => {
   const window = new BrowserWindow({
     backgroundColor: backgroundColor(),
     height: 800,
@@ -34,9 +38,13 @@ export const openWindow = async (origin: string) => {
   window.once("closed", () => {
     nativeTheme.off("updated", followTheme);
   });
-  window.once("ready-to-show", () => {
-    window.show();
-  });
+
+  if (!hidden) {
+    window.once("ready-to-show", () => {
+      window.show();
+    });
+  }
+
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
 

@@ -31,6 +31,8 @@ vpr ready         # what CI runs: static checks, then the tests changed since or
 vpr fix           # ultracite fix: format and autofix lint issues
 ```
 
+Run by a coding agent (`AI_AGENT` is set), the Electron app of `vpr dev` and `vpr start:desktop` stays hidden, with a profile of its own. `AI_AGENT= vpr dev` shows it.
+
 ## Local URL
 
 `vpr dev:web` runs the web app through [portless](https://portless.sh), on `https://courriel.localhost` (`https://<branch>.courriel.localhost` in a git worktree, so worktrees run side by side). The first run starts the proxy and trusts its local certificate authority, which may ask for `sudo`.
