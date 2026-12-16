@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Match } from "effect";
-import { useState } from "react";
+import { constVoid } from "effect/Function";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
@@ -47,6 +48,7 @@ export const TriageProvider = ({
   const confirmDelete = useConfirm<null>();
   const sendChanges = useSendChanges();
   const [selected, setSelected] = useState(NOTHING);
+  const lastUndo = useRef(constVoid);
 
   const send = async (...sent: Parameters<typeof sendChanges>) => {
     if (!(await sendChanges(...sent))) {
@@ -61,16 +63,24 @@ export const TriageProvider = ({
   ) => {
     const said = saidOf(asked);
 
-    const action = {
-      label: m.common_undo(),
-      onAction: () => {
-        void send(undo, known);
-      },
+    if (said === null) {
+      return;
+    }
+
+    if (undo.length === 0) {
+      toast(said);
+
+      return;
+    }
+
+    const onAction = () => {
+      lastUndo.current = constVoid;
+      toast.dismiss(shown);
+      void send(undo, known);
     };
 
-    if (said !== null) {
-      toast(said, undo.length > 0 ? { action } : {});
-    }
+    const shown = toast(said, { action: { label: m.common_undo(), onAction } });
+    lastUndo.current = onAction;
   };
 
   const act = async (asked: Act, targets: readonly Target[]) => {
@@ -101,6 +111,9 @@ export const TriageProvider = ({
           setSelected(new Set(ids));
         },
         selected,
+        undoLast: () => {
+          lastUndo.current();
+        },
       }}
     >
       {children}

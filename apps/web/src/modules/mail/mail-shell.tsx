@@ -1,4 +1,5 @@
 import { RiMenuLine } from "@remixicon/react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -8,6 +9,8 @@ import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
 
 import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { FolderNav } from "#/modules/mail/folder-nav.tsx";
+import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
+import { ShortcutsDialog } from "#/modules/mail/shortcuts-dialog.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
@@ -27,26 +30,36 @@ export const MailShell = ({
   readonly openId: string | null;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const isReading = openId !== null;
+
+  const openHelp = () => {
+    setIsHelpOpen(true);
+  };
+
+  useHotkey("?", openHelp);
 
   return (
     <div className="pt-safe flex h-dvh flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1">
         <aside className="bg-muted/40 hidden w-60 shrink-0 border-r lg:flex lg:flex-col">
-          <FolderNav email={email} />
+          <FolderNav email={email} onHelp={openHelp} />
         </aside>
         <Sheet onOpenChange={setIsOpen} open={isOpen} side="left">
           <SheetContent className="gap-0">
             <SheetTitle className="sr-only">{m.mail_folders()}</SheetTitle>
             <FolderNav
               email={email}
+              onHelp={openHelp}
               onNavigate={() => {
                 setIsOpen(false);
               }}
             />
           </SheetContent>
         </Sheet>
+        <ShortcutsDialog isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
         <TriageProvider folder={folder} key={folder} openId={openId}>
+          <MailShortcuts openId={openId} />
           <section
             className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
           >

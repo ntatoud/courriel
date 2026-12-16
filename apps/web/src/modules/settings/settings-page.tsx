@@ -3,6 +3,7 @@ import { m } from "@courriel/i18n/messages";
 import { PageHeader } from "#/modules/app/page-header.tsx";
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
 import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
+import { ShortcutsSwitch } from "#/modules/preferences/shortcuts-switch.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 
@@ -22,6 +23,10 @@ export const SettingsPage = () => (
     <section className="flex flex-col items-start gap-4">
       <h2 className={headingClassName}>{m.color_scheme_label()}</h2>
       <ColorSchemeSwitcher />
+    </section>
+    <section className="flex flex-col items-start gap-4">
+      <h2 className={headingClassName}>{m.shortcuts_label()}</h2>
+      <ShortcutsSwitch />
     </section>
   </div>
 );

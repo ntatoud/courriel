@@ -8,6 +8,7 @@ interface Triage {
   readonly isOffline: boolean;
   readonly select: (ids: readonly string[]) => void;
   readonly selected: ReadonlySet<string>;
+  readonly undoLast: () => void;
 }
 
 export const TriageContext = createContext<Triage | null>(null);

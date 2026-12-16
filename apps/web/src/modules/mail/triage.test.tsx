@@ -2,59 +2,8 @@ import { Deferred, Effect } from "effect";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import {
-  answers,
-  CONVERSATIONS,
-  message,
-  renderMail,
-  summary,
-} from "#/lib/test-mail.tsx";
-import { stubApi } from "#/lib/test-utils.tsx";
+import { renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
-
-const DESKTOP = [1280, 800] as const;
-const CHANGES = `${CONVERSATIONS}/changes`;
-
-const mailbox = {
-  conversations: [
-    summary("1", "Invoice"),
-    summary("2", "Lunch"),
-    summary("3", "Photos"),
-  ],
-  next: null,
-};
-
-const stubMail = async (
-  change: () =>
-    | Promise<{ readonly status: number }>
-    | { readonly status: number } = () => ({
-    status: 204,
-  })
-) => {
-  await page.viewport(...DESKTOP);
-
-  return stubApi(async ({ path }) => {
-    if (path === CHANGES) {
-      return await change();
-    }
-
-    if (path === CONVERSATIONS) {
-      return { body: mailbox, status: 200 };
-    }
-
-    const id = path.split("/").at(-1) ?? "";
-
-    return {
-      body: answers.get(path) ?? {
-        folders: ["inbox"],
-        id,
-        messages: [{ ...message, uid: Number(id) }],
-        subject: `Subject ${id}`,
-      },
-      status: 200,
-    };
-  });
-};
 
 const FAILED = { status: 500 } as const;
 
