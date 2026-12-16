@@ -5,6 +5,8 @@ import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
+import { devElectron } from "./dev-electron.ts";
+
 const WEB = fileURLToPath(new URL("../../web", import.meta.url));
 const DESKTOP = fileURLToPath(new URL("..", import.meta.url));
 const POLL_MS = 200;
@@ -74,6 +76,7 @@ const waitFor = async (url: string, server: ChildProcess) => {
   }
 };
 
+const electron = devElectron();
 const url = `http://localhost:${await freePort()}`;
 const web = run(WEB, ["dev", "--port", new URL(url).port]);
 
@@ -82,6 +85,7 @@ await waitFor(url, web);
 if (isRunning(web)) {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
+    COURRIEL_DEV_ELECTRON: electron,
     COURRIEL_DEV_SERVER_URL: url,
   };
 

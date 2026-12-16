@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { app, BrowserWindow, net, protocol, session } from "electron";
 
+import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
 import { followPreferences } from "#/preferences.ts";
 import { serveApp } from "#/serve-app.ts";
@@ -63,7 +64,7 @@ const start = async () => {
 };
 
 if (devServerUrl !== undefined) {
-  app.setPath("userData", path.join(app.getPath("appData"), "Courriel (dev)"));
+  takeDevIdentity();
 }
 
 if (app.requestSingleInstanceLock()) {
