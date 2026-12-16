@@ -7,16 +7,19 @@ import { AppLayout } from "#/modules/app/app-layout.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ConnectAccount } from "#/modules/mail/connect-account.tsx";
 import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skeleton.tsx";
+import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MailShell } from "#/modules/mail/mail-shell.tsx";
 
 export const MailPage = ({
   children,
   folder,
   openId,
+  search,
 }: {
   readonly children: ReactNode;
   readonly folder: string;
   readonly openId: string | null;
+  readonly search: typeof MailSearch.Type;
 }) => (
   <QueryStates
     messages={{
@@ -32,7 +35,12 @@ export const MailPage = ({
           <ConnectAccount />
         </AppLayout>
       ) : (
-        <MailShell email={email} folder={folder} openId={openId}>
+        <MailShell
+          email={email}
+          folder={folder}
+          openId={openId}
+          search={search}
+        >
           {children}
         </MailShell>
       )

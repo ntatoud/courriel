@@ -21,10 +21,10 @@ const GO_TO = [
 ] as const;
 
 const useActShortcuts = (openId: string | null) => {
-  const { act, folder, isOffline, selected } = useTriage();
+  const { act, folder, isOffline, query, selected } = useTriage();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(folder)
+    conversationsQuery(folder, query)
   );
 
   const targets = conversations.filter(({ id }) =>
@@ -69,11 +69,11 @@ const useActShortcuts = (openId: string | null) => {
 };
 
 const useMoveShortcuts = (openId: string | null) => {
-  const { folder, select, selected, undoLast } = useTriage();
+  const { folder, query, select, selected, undoLast } = useTriage();
   const navigate = useNavigate();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(folder)
+    conversationsQuery(folder, query)
   );
 
   const at = conversations.findIndex(({ id }) => id === openId);
@@ -83,6 +83,7 @@ const useMoveShortcuts = (openId: string | null) => {
       void navigate({
         params: { conversation, folder },
         replace: openId !== null,
+        search: true,
         to: "/mail/$folder/$conversation",
       });
     }
@@ -106,7 +107,11 @@ const useMoveShortcuts = (openId: string | null) => {
     step("K", -1, m.mail_previous()),
     {
       callback: () => {
-        void navigate({ params: { folder }, to: "/mail/$folder" });
+        void navigate({
+          params: { folder },
+          search: true,
+          to: "/mail/$folder",
+        });
       },
       hotkey: "U",
       options: {

@@ -10,17 +10,20 @@ export const neighbourOf = (
   {
     folder,
     openId,
+    query,
     targets,
   }: {
     readonly folder: string;
     readonly openId: string;
+    readonly query: string;
     readonly targets: readonly Target[];
   }
 ) => {
   const gone = new Set(targets.map(({ id }) => id));
 
   const ids = (
-    queryClient.getQueryData(conversationsQuery(folder).queryKey)?.pages ?? []
+    queryClient.getQueryData(conversationsQuery(folder, query).queryKey)
+      ?.pages ?? []
   ).flatMap(({ conversations }) => conversations.map(({ id }) => id));
 
   const at = ids.indexOf(openId);

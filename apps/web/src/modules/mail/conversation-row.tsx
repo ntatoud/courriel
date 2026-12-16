@@ -81,6 +81,7 @@ export const ConversationRow = ({
         onFocus={readAhead}
         onPointerEnter={readAhead}
         params={{ conversation: id, folder }}
+        search
         to="/mail/$folder/$conversation"
       >
         {unread ? (

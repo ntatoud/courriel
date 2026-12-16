@@ -9,6 +9,8 @@ import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
 
 import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { FolderNav } from "#/modules/mail/folder-nav.tsx";
+import { gmailQueryOf } from "#/modules/mail/mail-search.ts";
+import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 import { ShortcutsDialog } from "#/modules/mail/shortcuts-dialog.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
@@ -23,11 +25,13 @@ export const MailShell = ({
   email,
   folder,
   openId,
+  search,
 }: {
   readonly children: ReactNode;
   readonly email: string;
   readonly folder: string;
   readonly openId: string | null;
+  readonly search: typeof MailSearch.Type;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -58,7 +62,11 @@ export const MailShell = ({
           </SheetContent>
         </Sheet>
         <ShortcutsDialog isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
-        <TriageProvider folder={folder} key={folder} openId={openId}>
+        <TriageProvider
+          folder={folder}
+          openId={openId}
+          query={gmailQueryOf(search)}
+        >
           <MailShortcuts openId={openId} />
           <section
             className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
@@ -67,6 +75,7 @@ export const MailShell = ({
             <ConversationList
               email={email}
               folder={folder}
+              search={search}
               menu={
                 <Button
                   aria-label={m.mail_folders_open()}

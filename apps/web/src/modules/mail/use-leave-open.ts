@@ -14,7 +14,11 @@ const isUnreading = (act: Act) => act._tag === "MarkRead" && !act.read;
  * without going back to the list; a phone, which shows one or the other, goes back. One marked unread is closed, or
  * it would be read again.
  */
-export const useLeaveOpen = (folder: string, openId: string | null) => {
+export const useLeaveOpen = (
+  folder: string,
+  query: string,
+  openId: string | null
+) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -31,14 +35,15 @@ export const useLeaveOpen = (folder: string, openId: string | null) => {
 
     const next =
       !isUnreading(act) && window.matchMedia(WIDE).matches
-        ? neighbourOf(queryClient, { folder, openId, targets })
+        ? neighbourOf(queryClient, { folder, openId, query, targets })
         : null;
 
     await (next === null
-      ? navigate({ params: { folder }, to: "/mail/$folder" })
+      ? navigate({ params: { folder }, search: true, to: "/mail/$folder" })
       : navigate({
           params: { conversation: next, folder },
           replace: true,
+          search: true,
           to: "/mail/$folder/$conversation",
         }));
   };

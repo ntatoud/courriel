@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 import type { InfiniteData } from "@tanstack/react-query";
 
 import type { ConversationList } from "@courriel/contracts/mail/conversation-list";
@@ -15,8 +15,11 @@ export const foldersQuery = () =>
     retry: retryRead,
   });
 
-export const conversationsKey = (folder: string) =>
-  api.mail.conversations.key({ input: { query: { folder } }, type: "query" });
+export const conversationsKey = (folder: string, search = "") =>
+  api.mail.conversations.key({
+    input: { query: { folder, ...(search !== "" && { search }) } },
+    type: "query",
+  });
 
 type Page = number | null;
 
@@ -37,10 +40,11 @@ const distinct = ({ pages }: InfiniteData<ConversationList, Page>) => {
 };
 
 /** The conversations of a folder, loaded a page at a time, each once: a page may repeat one of the page before. */
-export const conversationsQuery = (folder: string) =>
+export const conversationsQuery = (folder: string, search: string) =>
   infiniteQueryOptions({
     getNextPageParam: ({ next }: ConversationList) => next,
     initialPageParam: FIRST_PAGE,
+    placeholderData: keepPreviousData,
     queryFn: async ({
       pageParam,
       signal,
@@ -50,12 +54,16 @@ export const conversationsQuery = (folder: string) =>
     }) =>
       await api.mail.conversations.fetch(
         {
-          query: { folder, ...(pageParam !== null && { before: pageParam }) },
+          query: {
+            folder,
+            ...(pageParam !== null && { before: pageParam }),
+            ...(search !== "" && { search }),
+          },
         },
         { signal }
       ),
-    queryKey: conversationsKey(folder),
-    refetchInterval: NEW_MAIL_CHECK_MS,
+    queryKey: conversationsKey(folder, search),
+    refetchInterval: search === "" && NEW_MAIL_CHECK_MS,
     retry: retryRead,
     select: distinct,
   });
