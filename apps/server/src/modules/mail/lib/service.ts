@@ -14,6 +14,11 @@ import { listConversations } from "#/modules/mail/lib/conversation-list.ts";
 import { readConversation } from "#/modules/mail/lib/conversation-read.ts";
 import { discardDraft, saveDraft } from "#/modules/mail/lib/draft.ts";
 import { listFolders } from "#/modules/mail/lib/folders.ts";
+import {
+  createLabel,
+  deleteLabel,
+  renameLabel,
+} from "#/modules/mail/lib/labels.ts";
 import { sendMessage } from "#/modules/mail/lib/send.ts";
 
 type Lane = "browsing" | "reading" | "writing";
@@ -94,10 +99,22 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
             listConversations({ browsing, reading }, wanted)
           )
         ),
+      createLabel: (
+        credentials: MailCredentials,
+        label: Parameters<typeof createLabel>[1]
+      ) => read(credentials, (reading) => createLabel(reading, label)),
+      deleteLabel: (
+        credentials: MailCredentials,
+        label: Parameters<typeof deleteLabel>[1]
+      ) => read(credentials, (reading) => deleteLabel(reading, label)),
       discardDraft: (credentials: MailCredentials, messageId: string) =>
         write(credentials, (writing) => discardDraft(writing, messageId)),
       folders: (credentials: MailCredentials) =>
         browse(credentials, listFolders),
+      renameLabel: (
+        credentials: MailCredentials,
+        change: Parameters<typeof renameLabel>[1]
+      ) => read(credentials, (reading) => renameLabel(reading, change)),
       saveDraft: (
         credentials: MailCredentials,
         message: typeof OutgoingMessage.Type

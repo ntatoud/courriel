@@ -169,8 +169,10 @@ const inboxOf = () => {
 /** Gmail with an inbox of three, which keeps what it is asked to change, unless `change` answers otherwise. `more` answers paths its own way. */
 export const stubMail = async (
   change: () =>
-    | Promise<{ readonly status: number }>
-    | { readonly status: number } = () => ({ status: DONE }),
+    | Promise<{ readonly body?: object; readonly status: number }>
+    | { readonly body?: object; readonly status: number } = () => ({
+    status: DONE,
+  }),
   more: ReadonlyMap<string, unknown> = new Map()
 ) => {
   await page.viewport(WIDTH, HEIGHT);

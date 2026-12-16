@@ -167,8 +167,44 @@ export const mailStore = (
 
   const paths = () => [...SYSTEM.keys(), ...labels];
 
+  const addLabel = (name: string) =>
+    !paths().includes(name) && labels.add(name).has(name);
+
+  const removeLabel = (name: string) => {
+    for (const message of messages) {
+      message.labels.delete(name);
+    }
+
+    return labels.delete(name);
+  };
+
+  const renameLabel = (name: string, to: string) => {
+    const under = [...labels].filter(
+      (label) => label === name || label.startsWith(`${name}/`)
+    );
+
+    if (paths().includes(to) || under.length === 0) {
+      return false;
+    }
+
+    for (const label of under) {
+      const next = `${to}${label.slice(name.length)}`;
+      labels.delete(label);
+      labels.add(next);
+
+      for (const message of messages) {
+        if (message.labels.delete(label)) {
+          message.labels.add(next);
+        }
+      }
+    }
+
+    return true;
+  };
+
   return {
     add,
+    addLabel,
     labels,
     list: () =>
       paths().map((path) => ({ path, role: SYSTEM.get(path)?.role ?? null })),
@@ -200,6 +236,8 @@ export const mailStore = (
     remove: (message: Stored) => {
       messages.splice(messages.indexOf(message), 1);
     },
+    removeLabel,
+    renameLabel,
     search: (message: Stored, query: string) =>
       query
         .split(" ")

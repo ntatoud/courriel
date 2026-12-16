@@ -1,0 +1,166 @@
+import { RiAddLine, RiMoreLine } from "@remixicon/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { useState } from "react";
+
+import { labelFolder } from "@courriel/contracts/mail/folder";
+import type { Folder } from "@courriel/contracts/mail/folder";
+import { useMutation } from "@courriel/effect-query/use-mutation";
+import { m } from "@courriel/i18n/messages";
+import { useConfirm } from "@courriel/ui/alert-dialog";
+import { Button } from "@courriel/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@courriel/ui/menu";
+import { toast } from "@courriel/ui/toast";
+
+import { api } from "#/lib/api.ts";
+import { DeleteDialog } from "#/modules/mail/delete-dialog.tsx";
+import { FolderLink } from "#/modules/mail/folder-link.tsx";
+import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
+import { useOffline } from "#/modules/offline/connection.ts";
+
+const LabelMenu = ({
+  isOffline,
+  name,
+  onDelete,
+  onRename,
+}: {
+  readonly isOffline: boolean;
+  readonly name: string;
+  readonly onDelete: () => void;
+  readonly onRename: () => void;
+}) => (
+  <Menu>
+    <div className="absolute inset-y-0 right-0.5 flex items-center pointer-fine:opacity-0 pointer-fine:group-focus-within/label:opacity-100 pointer-fine:group-hover/label:opacity-100 pointer-fine:has-aria-expanded:opacity-100">
+      <MenuTrigger
+        render={
+          <Button
+            aria-label={m.mail_label_actions({ name })}
+            size="icon-sm"
+            variant="ghost"
+          />
+        }
+      >
+        <RiMoreLine aria-hidden />
+      </MenuTrigger>
+    </div>
+    <MenuContent>
+      <MenuItem onSelect={onRename}>{m.mail_label_rename()}</MenuItem>
+      <MenuItem destructive disabled={isOffline} onSelect={onDelete}>
+        {m.mail_label_delete()}
+      </MenuItem>
+    </MenuContent>
+  </Menu>
+);
+
+interface Naming {
+  readonly isOpen: boolean;
+  readonly label: string | null;
+}
+
+export const LabelsNav = ({
+  folder,
+  labels,
+  onNavigate,
+}: {
+  readonly folder: string;
+  readonly labels: readonly Folder[];
+  readonly onNavigate: (() => void) | undefined;
+}) => {
+  const [naming, setNaming] = useState<Naming>({ isOpen: false, label: null });
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const confirmDelete = useConfirm<null>();
+  const isOffline = useOffline();
+  const { mutate } = useMutation(api.mail.deleteLabel.mutationOptions());
+
+  const goTo = async (next: string) => {
+    await navigate({ params: { folder: next }, to: "/mail/$folder" });
+  };
+
+  const remove = async (name: string) => {
+    if (!(await confirmDelete(null))) {
+      return;
+    }
+
+    const isDone = await Effect.runPromise(
+      mutate({ payload: { name } }).pipe(
+        Effect.match({ onFailure: () => false, onSuccess: () => true })
+      )
+    );
+
+    if (!isDone) {
+      toast.error(m.mail_label_failed());
+
+      return;
+    }
+
+    if (folder === labelFolder(name)) {
+      await goTo("inbox");
+    }
+
+    await queryClient.invalidateQueries({
+      queryKey: api.mail.key(),
+    });
+  };
+
+  return (
+    <section className="mt-6 flex flex-col">
+      <div className="flex items-center justify-between pr-0.5 pl-3">
+        <h2 className="text-muted-foreground text-xs font-medium">
+          {m.mail_labels()}
+        </h2>
+        <Button
+          aria-label={m.mail_label_new()}
+          onClick={() => {
+            setNaming({ isOpen: true, label: null });
+          }}
+          size="icon-sm"
+          variant="ghost"
+        >
+          <RiAddLine aria-hidden />
+        </Button>
+      </div>
+      <ul className="flex flex-col">
+        {labels.map((label) => (
+          <li className="group/label relative" key={label.id}>
+            <FolderLink folder={label} onNavigate={onNavigate} />
+            <LabelMenu
+              isOffline={isOffline}
+              name={label.name}
+              onDelete={() => {
+                void remove(label.name);
+              }}
+              onRename={() => {
+                setNaming({ isOpen: true, label: label.name });
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+      <LabelDialog
+        isOpen={naming.isOpen}
+        label={naming.label}
+        onClose={() => {
+          setNaming({ isOpen: false, label: naming.label });
+        }}
+        onDone={async (name) => {
+          const isShown =
+            naming.label !== null && folder === labelFolder(naming.label);
+
+          setNaming({ isOpen: false, label: naming.label });
+
+          if (isShown) {
+            await goTo(labelFolder(name));
+          }
+        }}
+      />
+      <DeleteDialog
+        action={m.mail_label_delete()}
+        confirm={confirmDelete}
+        description={m.mail_label_delete_description()}
+        title={m.mail_label_delete_title()}
+      />
+    </section>
+  );
+};

@@ -49,13 +49,14 @@ export const MailShell = ({
     <div className="pt-safe flex h-dvh flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1">
         <aside className="bg-muted/40 hidden w-60 shrink-0 border-r lg:flex lg:flex-col">
-          <FolderNav email={email} onHelp={openHelp} />
+          <FolderNav email={email} folder={folder} onHelp={openHelp} />
         </aside>
         <Sheet onOpenChange={setIsOpen} open={isOpen} side="left">
           <SheetContent className="gap-0">
             <SheetTitle className="sr-only">{m.mail_folders()}</SheetTitle>
             <FolderNav
               email={email}
+              folder={folder}
               onHelp={openHelp}
               onNavigate={() => {
                 setIsOpen(false);

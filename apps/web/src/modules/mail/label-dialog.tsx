@@ -1,0 +1,128 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Effect, Schema } from "effect";
+
+import { LabelName } from "@courriel/contracts/mail/label-name";
+import { useMutation } from "@courriel/effect-query/use-mutation";
+import {
+  failSubmit,
+  FieldRefusedError,
+  schemaFormOptions,
+  SubmitBlocked,
+  useAppForm,
+} from "@courriel/form";
+import type { FieldComponents } from "@courriel/form";
+import { m } from "@courriel/i18n/messages";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@courriel/ui/responsive-dialog";
+
+import { api } from "#/lib/api.ts";
+import { ExclusiveKeys } from "#/modules/mail/exclusive-keys.tsx";
+import { useOffline } from "#/modules/offline/connection.ts";
+
+const LabelForm = Schema.Struct({ name: LabelName });
+
+const decode = Schema.decodeSync(LabelForm);
+
+const renderName = (field: FieldComponents) => (
+  <field.Root>
+    <field.Label>{m.mail_label_name()}</field.Label>
+    <field.Description>{m.mail_label_name_help()}</field.Description>
+    <field.Text autoComplete="off" />
+  </field.Root>
+);
+
+const NameForm = ({
+  label,
+  onDone,
+}: {
+  readonly label: string | null;
+  readonly onDone: (name: string) => Promise<void>;
+}) => {
+  const queryClient = useQueryClient();
+  const create = useMutation(api.mail.createLabel.mutationOptions());
+  const rename = useMutation(api.mail.renameLabel.mutationOptions());
+  const isOffline = useOffline();
+
+  const form = useAppForm({
+    ...schemaFormOptions(LabelForm, { name: label ?? "" }),
+    onSubmit: async ({ value }) => {
+      const { name } = decode(value);
+
+      if (name !== label) {
+        await Effect.runPromise(
+          (label === null
+            ? create.mutate({ payload: { name } })
+            : rename.mutate({ payload: { name: label, to: name } })
+          ).pipe(
+            Effect.catchTags(
+              {
+                LabelRefused: () =>
+                  Effect.fail(
+                    new FieldRefusedError("name", m.mail_label_refused())
+                  ),
+              },
+              failSubmit(m.mail_label_failed())
+            )
+          )
+        );
+      }
+
+      await onDone(name);
+      await queryClient.invalidateQueries({
+        queryKey: api.mail.key(),
+      });
+    },
+  });
+
+  return (
+    <SubmitBlocked value={isOffline ? m.mail_label_offline() : null}>
+      <form.AppForm>
+        <form.Root className="flex flex-col gap-6">
+          <form.AppField name="name">{renderName}</form.AppField>
+          <form.DialogFooter>
+            <form.SubmitButton>
+              {label === null ? m.mail_label_create() : m.mail_label_rename()}
+            </form.SubmitButton>
+          </form.DialogFooter>
+        </form.Root>
+      </form.AppForm>
+    </SubmitBlocked>
+  );
+};
+
+/** Names a label: a new one when `label` is `null`, else that one. */
+export const LabelDialog = ({
+  isOpen,
+  label,
+  onClose,
+  onDone,
+}: {
+  readonly isOpen: boolean;
+  readonly label: string | null;
+  readonly onClose: () => void;
+  readonly onDone: (name: string) => Promise<void>;
+}) => (
+  <ResponsiveDialog
+    onOpenChange={(isAsked) => {
+      if (!isAsked) {
+        onClose();
+      }
+    }}
+    open={isOpen}
+  >
+    <ResponsiveDialogContent>
+      <ResponsiveDialogHeader>
+        <ResponsiveDialogTitle>
+          {label === null ? m.mail_label_new() : m.mail_label_rename_title()}
+        </ResponsiveDialogTitle>
+      </ResponsiveDialogHeader>
+      <ExclusiveKeys>
+        <NameForm key={label} label={label} onDone={onDone} />
+      </ExclusiveKeys>
+    </ResponsiveDialogContent>
+  </ResponsiveDialog>
+);
