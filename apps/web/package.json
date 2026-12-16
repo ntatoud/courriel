@@ -17,6 +17,7 @@
     "@courriel/brand": "workspace:*",
     "@courriel/contracts": "workspace:*",
     "@courriel/effect-query": "workspace:*",
+    "@courriel/form": "catalog:",
     "@courriel/i18n": "workspace:*",
     "@courriel/server": "workspace:*",
     "@courriel/ui": "workspace:*",

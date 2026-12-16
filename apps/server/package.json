@@ -16,7 +16,9 @@
   },
   "dependencies": {
     "@courriel/contracts": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "imapflow": "catalog:",
+    "postal-mime": "catalog:"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",

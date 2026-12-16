@@ -54,8 +54,7 @@ const pathnameOf = (request: Request) => {
 /**
  * Answers the window's requests in process: a file of the client build, or
  * else the web server, which renders the shell and serves `/api`. Chromium
- * leaves cookies and `Accept-Language` out of an intercepted request, so
- * `cookies` and `languages` give them back.
+ * leaves the cookies and languages to the caller, the answer's cookies included.
  */
 export const serveApp =
   ({
@@ -63,11 +62,13 @@ export const serveApp =
     cookies,
     languages,
     loadServer,
+    storeCookies,
   }: {
     readonly clientDirectory: string;
     readonly cookies: () => Promise<string>;
     readonly languages: () => readonly string[];
     readonly loadServer: () => Promise<WebServer>;
+    readonly storeCookies: (headers: readonly string[]) => Promise<void>;
   }) =>
   async (request: Request) => {
     const pathname = pathnameOf(request);
@@ -89,6 +90,12 @@ export const serveApp =
 
     const server = await loadServer();
     const response = await server.fetch(new Request(request, { headers }));
+    const setCookies = response.headers.getSetCookie();
+
+    if (setCookies.length > 0) {
+      await storeCookies(setCookies);
+    }
+
     const secured = new Response(response.body, response);
     secured.headers.set("content-security-policy", CONTENT_SECURITY_POLICY);
 

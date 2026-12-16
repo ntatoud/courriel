@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { app, BrowserWindow, net, protocol, session } from "electron";
 
+import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
 import { followPreferences } from "#/preferences.ts";
@@ -27,17 +28,14 @@ const loadServer = async () => {
   return server;
 };
 
-const cookies = async () => {
-  const stored = await session.defaultSession.cookies.get({ url: APP_ORIGIN });
-
-  return stored.map(({ name, value }) => `${name}=${value}`).join("; ");
-};
+const cookies = pageCookies(APP_ORIGIN);
 
 const serve = serveApp({
   clientDirectory: path.join(WEB, "client"),
-  cookies,
+  cookies: cookies.read,
   languages: () => app.getPreferredSystemLanguages(),
   loadServer,
+  storeCookies: cookies.store,
 });
 
 const start = async () => {

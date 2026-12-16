@@ -9,6 +9,7 @@
   },
   "exports": {
     "./api": "./src/api.ts",
+    "./mail/*": "./src/mail/*.ts",
     "./system/health-status": "./src/system/health-status.ts",
     "./validation-message": "./src/validation-message.ts"
   },
