@@ -1,0 +1,27 @@
+{
+  "name": "@courriel/effect-query",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/http-api-procedures.ts",
+    "./use-mutation": "./src/use-mutation.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

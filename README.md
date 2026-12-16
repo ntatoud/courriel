@@ -1,5 +1,52 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# courriel
+# Courriel
 
-Created in [T3 Code](https://t3.codes).
+Vite+ monorepo (pnpm workspaces).
+
+| Path | What |
+| --- | --- |
+| `apps/web` | TanStack Start + React 19 + Tailwind v4 app |
+| `apps/server` | Effect `HttpApi` server, served by `apps/web` under `/api/*` |
+| `apps/desktop` | Electron app: the web app and its API in one process |
+| `packages/contracts` | The API contract (`HttpApi`), shared by server and web |
+| `packages/ui`, `packages/form`, `packages/brand` | Components, form controls, and the theme they draw with |
+| `packages/ui-state`, `packages/effect-query` | The states of a query, and TanStack Query on the Effect API client |
+| `packages/i18n` | The messages, in English and French (Paraglide) |
+| `packages/oxlint-plugin` | Repo lint rules (`courriel/module-boundaries`) |
+
+## Commands
+
+```sh
+vp install        # install dependencies
+vpr dev           # start the Electron app on a dev server of its own
+vpr dev:web       # start the web app alone, through portless (see below)
+vpr start:desktop # build, then start the Electron app as it ships
+vpr dist:desktop  # package it for this machine, in apps/desktop/release
+vp check          # format check, lint (with Effect rules), type-aware lint
+vpr typecheck     # tsrs type check in every workspace
+vpr test:all      # tests in every workspace
+vp run -r build   # build every workspace
+vpr ready         # what CI runs: static checks, then the tests changed since origin/main
+vpr fix           # ultracite fix: format and autofix lint issues
+```
+
+## Local URL
+
+`vpr dev:web` runs the web app through [portless](https://portless.sh), on `https://courriel.localhost` (`https://<branch>.courriel.localhost` in a git worktree, so worktrees run side by side). The first run starts the proxy and trusts its local certificate authority, which may ask for `sudo`.
+
+`vp dev apps/web` skips portless and serves `http://localhost:3000`.
+
+## Lint and format
+
+Rules come from [Ultracite](https://ultracite.ai) (Oxlint + Oxfmt) and live outside `vite.config.ts`:
+
+- `oxlint.config.ts`, `oxfmt.config.ts`: root config.
+- `apps/web/oxlint.config.ts`: React and TanStack presets for the web app.
+- `apps/server/oxlint.config.ts`: Effect presets (`@effect/tsgo`) for the server.
+
+`vp lint` only reads the root config, so a workspace's extra presets are folded into the root `vite.config.ts` as overrides scoped to that workspace: add new ones the same way.
+
+## Effect language service
+
+`@effect/tsgo` adds Effect diagnostics to the type checker, the editor and Oxlint. The root `prepare` script (run by `vp install`) patches `typescript`, `oxlint` and `tsrs` in `node_modules`, so plain `vp check` and the editor pick up the Effect rules.

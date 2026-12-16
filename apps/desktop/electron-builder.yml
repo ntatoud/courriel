@@ -1,0 +1,21 @@
+appId: com.ntatoud.courriel
+productName: Courriel
+directories:
+  output: release
+# Everything the app runs is bundled in dist: no node_modules to ship.
+files:
+  - dist/**
+  - "!**/*.map"
+  - "!node_modules/**"
+npmRebuild: false
+mac:
+  category: public.app-category.productivity
+  # Ad-hoc signature: runs on the machine that built it, not distributable.
+  identity: "-"
+  hardenedRuntime: false
+  target: [dmg, zip]
+win:
+  target: [nsis]
+linux:
+  category: Office
+  target: [AppImage]

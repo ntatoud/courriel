@@ -1,0 +1,173 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { http, passthrough } from "msw";
+import type { ReactNode } from "react";
+import { expect, onTestFinished } from "vite-plus/test";
+import { cleanup, render } from "vitest-browser-react";
+
+import { Toaster, toast } from "@courriel/ui/toast";
+
+import { worker } from "#/lib/test-worker.ts";
+
+/**
+ * What the API answers: a status, and a JSON body unless there is none; or
+ * nothing at all, `unreachable`, as with no network.
+ */
+type Answer = {
+  /** Held back until it settles, for a request still pending. */
+  readonly after?: Promise<void>;
+} & (
+  | { readonly body?: unknown; readonly status: number }
+  | { readonly unreachable: true }
+);
+
+/** The answer of an API out of reach: the request fails before any response. */
+export const unreachable: Answer = { unreachable: true };
+
+/** A request the page sent: its JSON body, and its query, are left out when it had none. */
+interface SentRequest {
+  body?: unknown;
+  contentType?: string;
+  readonly method: string;
+  readonly path: string;
+  query?: Readonly<Record<string, string>>;
+}
+
+const respond = (answer: Answer) => {
+  if ("unreachable" in answer) {
+    return Response.error();
+  }
+
+  return answer.body === undefined
+    ? new Response(null, { status: answer.status })
+    : Response.json(answer.body, { status: answer.status });
+};
+
+/**
+ * Answers the API for the test through MSW: `route` answers each request, but a
+ * path that `passThrough` accepts goes to the network. Returns the requests
+ * other than reads (GET), in the order they came; `reads` also gets the GETs.
+ */
+export const stubApi = (
+  route: (request: SentRequest) => Answer | Promise<Answer>,
+  {
+    passThrough = () => false,
+    reads,
+  }: {
+    readonly passThrough?: (path: string) => boolean;
+    readonly reads?: SentRequest[];
+  } = {}
+) => {
+  const sent: SentRequest[] = [];
+
+  worker.use(
+    http.all("*/api/*", async ({ request: incoming }) => {
+      const url = new URL(incoming.url);
+      const path = url.pathname;
+
+      if (passThrough(path)) {
+        return passthrough();
+      }
+
+      const request: SentRequest = { method: incoming.method, path };
+
+      if (url.search !== "") {
+        request.query = Object.fromEntries(url.searchParams);
+      }
+
+      const contentType = incoming.headers.get("content-type");
+
+      if (contentType !== null && !/json|text/u.test(contentType)) {
+        request.body = await incoming.blob();
+        request.contentType = contentType;
+      } else {
+        const text = await incoming.text();
+
+        if (text !== "") {
+          request.body = JSON.parse(text);
+        }
+      }
+
+      if (request.method === "GET") {
+        reads?.push(request);
+      } else {
+        sent.push(request);
+      }
+
+      const answer = await route(request);
+      await answer.after;
+
+      return respond(answer);
+    })
+  );
+  onTestFinished(() => {
+    worker.resetHandlers();
+  });
+
+  return sent;
+};
+
+const TOAST_EXIT_WAIT_MS = 5000;
+
+/**
+ * Mounts `routes` (a component per path) under a memory router at `at`, with the
+ * Toaster when `toasts`, and returns the router. No delay before a retry.
+ */
+export const renderRoutes = async (
+  routes: Readonly<Record<string, () => ReactNode>>,
+  {
+    at = "/",
+    toasts = false,
+    client = new QueryClient({
+      defaultOptions: { queries: { retryDelay: 0 } },
+    }),
+  }: {
+    readonly at?: string;
+    readonly client?: QueryClient;
+    readonly toasts?: boolean;
+  } = {}
+) => {
+  const root = createRootRoute({ component: Outlet });
+
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: [at] }),
+    routeTree: root.addChildren(
+      Object.entries(routes).map(([path, component]) =>
+        createRoute({ component, getParentRoute: () => root, path })
+      )
+    ),
+  });
+
+  // WARNING: every test shares one store of toasts; one left over covers the next page and takes its clicks.
+  onTestFinished(async () => {
+    toast.dismiss();
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"), {
+        timeout: TOAST_EXIT_WAIT_MS,
+      })
+      .toBeNull();
+  });
+
+  // WARNING: a collection outlives its page and keeps reading; unstopped, its reads land in the next test's API stub.
+  onTestFinished(async () => {
+    await cleanup();
+    await client.cancelQueries();
+    client.clear();
+  });
+
+  await render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+      {toasts ? <Toaster /> : null}
+    </QueryClientProvider>
+  );
+
+  return router;
+};

@@ -1,0 +1,32 @@
+{
+  "name": "@courriel/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Courriel",
+  "license": "FSL-1.1-MIT",
+  "author": "Noe Tatoud",
+  "type": "module",
+  "main": "dist/main.js",
+  "imports": {
+    "#web-server": {
+      "types": "./src/web-server.d.ts",
+      "default": "./dist/web/server.js"
+    },
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@courriel/brand": "workspace:*",
+    "@courriel/i18n": "workspace:*",
+    "@effect/tsgo": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "electron": "45.7.0",
+    "electron-builder": "26.17.0",
+    "vite-plus": "catalog:"
+  },
+  "productName": "Courriel"
+}

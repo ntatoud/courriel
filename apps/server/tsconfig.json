@@ -1,0 +1,35 @@
+{
+  "include": ["src"],
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["es2023", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "effect/http",
+          "effect/http-api",
+          "@effect/platform-node",
+          "@effect/platform-node-shared",
+          "@effect/vitest"
+        ],
+        "diagnosticSeverity": {}
+      }
+    ]
+  }
+}

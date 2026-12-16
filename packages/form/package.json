@@ -1,0 +1,43 @@
+{
+  "name": "@courriel/form",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --passWithNoTests"
+  },
+  "dependencies": {
+    "@courriel/i18n": "workspace:*",
+    "@courriel/ui": "workspace:*",
+    "@remixicon/react": "catalog:",
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/react-hotkeys": "catalog:",
+    "cn": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@courriel/contracts": "workspace:*",
+    "@effect/tsgo": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "oxc-transform-react": "catalog:",
+    "playwright": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

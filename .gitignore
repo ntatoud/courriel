@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# TanStack Start / Nitro
+.env
+.nitro
+.tanstack
+.output
+.vinxi
+
+# Vitest browser attachments and failure screenshots
+.vitest
+
+# Local code graph, rebuilt per worktree (graphify)
+graphify-out
+
+# Packaged desktop app
+release

@@ -1,0 +1,46 @@
+{
+  "name": "@courriel/ui",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./globals.css": "./src/styles/globals.css",
+    "./testing/*": "./src/testing/*.ts",
+    "./*": "./src/components/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --passWithNoTests"
+  },
+  "dependencies": {
+    "@courriel/brand": "workspace:*",
+    "@courriel/i18n": "workspace:*",
+    "@remixicon/react": "catalog:",
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
+    "class-variance-authority": "0.7.1",
+    "cn": "catalog:",
+    "shadcn": "4.23.1"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "oxc-transform-react": "catalog:",
+    "playwright": "catalog:",
+    "tailwindcss": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest-browser-react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

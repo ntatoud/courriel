@@ -1,0 +1,1 @@
+sh .vite-hooks/graphify-refresh post-merge "$@"

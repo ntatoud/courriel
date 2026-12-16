@@ -1,0 +1,24 @@
+#!/bin/sh
+# Rebuilds this worktree's graphify code graph (graphify-out/, read by
+# `vpr callers` and the graphify MCP server, see AGENTS.md "Code graph") in the
+# background.
+# Called by the post-checkout, post-merge and post-rewrite hooks with the hook
+# name first, and by `prepare` with no argument, which covers a new worktree.
+# Does nothing where graphify isn't installed (CI, other machines).
+graphify=$(command -v graphify || echo "$HOME/.local/bin/graphify")
+[ -x "$graphify" ] || exit 0
+
+# post-checkout: only branch switches, not file checkouts, and not the
+# checkouts inside a rebase, which post-rewrite covers once at its end
+# (git runs post-rewrite while the rebase state dir still exists).
+if [ "$1" = post-checkout ]; then
+  [ "$4" = 1 ] || exit 0
+  gitdir=$(git rev-parse --absolute-git-dir) || exit 0
+  if [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ]; then exit 0; fi
+fi
+
+top=$(git rev-parse --show-toplevel) || exit 0
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+mkdir -p "$HOME/.cache"
+cd "$top" && nohup "$graphify" update . --force >>"$HOME/.cache/graphify-rebuild.log" 2>&1 </dev/null &
+exit 0

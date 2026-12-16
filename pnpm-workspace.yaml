@@ -1,0 +1,103 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogMode: prefer
+
+catalog:
+  "@interfere/landmines": 0.4.0
+  "@shadcn/lint": ^0.2.5
+  oxfmt: 0.81.0
+  oxlint: 1.96.0
+  oxlint-plugin-react-doctor: ^0.9.23
+  oxlint-tsgolint: ^7.0.2009
+  ultracite: 8.3.2
+  "@types/node": ^26.6.5
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
+  oxc-transform-react: ~0.158.0
+  effect: 4.2.0
+  "@effect/tsgo": 0.74.3
+  "@tanstack/react-query": 5.108.4
+  "@tailwindcss/vite": 4.3.5
+  "@types/react": ~19.3.3
+  "@types/react-dom": ~19.3.0
+  "@vitejs/plugin-react": 6.3.1
+  # The version of the Vitest that Vite+ bundles.
+  "@vitest/browser-playwright": 5.1.2
+  "@remixicon/react": 4.9.0
+  playwright: 1.65.2
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwindcss: 4.3.5
+  vitest-browser-react: 2.3.0
+  "@tanstack/react-hotkeys": 0.29.6
+  portless: 0.19.0
+  "@inlang/paraglide-js": 3.2.2
+  "@inlang/plugin-message-format": 4.6.2
+  "@fontsource-variable/nunito": 5.3.0
+  cn: 0.5.2
+  fallow: 3.52.0
+  fallow-similar-code: 3.52.0
+  oxc-parser: ^0.148.0
+  msw: 3.0.9
+  stylelint: 18.2.0
+  systomic: 0.3.0
+
+overrides:
+  vite@*: "catalog:"
+  oxlint: "catalog:"
+  oxfmt: "catalog:"
+
+# @vitejs/plugin-react 6.3.1 caps its optional oxc-transform-react peer below
+# 0.157; 0.158 builds and passes the tests. Drop this once a plugin-react
+# release widens the range (vitejs/vite-plugin-react#1540 set the current cap).
+peerDependencyRules:
+  allowedVersions:
+    "@vitejs/plugin-react>oxc-transform-react": "0.158"
+
+allowBuilds:
+  electron-winstaller: false
+  esbuild: true
+  lightningcss: true
+
+permissions:
+  "@tanstack/devtools-vite":
+    skills: false
+  "@tanstack/react-hotkeys":
+    skills: true
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false
+  "@ui-sdk/core":
+    skills: true
+  ultracite:
+    skills: false
+  fallow:
+    skills: [fallow]
+
+skills:
+  dirs:
+    - .agents/skills
+
+minimumReleaseAgeExclude:
+  - "@voidzero-dev/vite-plus-core@8.4.0"
+  - "@voidzero-dev/vite-plus-darwin-arm64@1.9.0"
+  - "@voidzero-dev/vite-plus-darwin-x64@1.9.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.9.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.9.0"
+  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.9.0"
+  - "@voidzero-dev/vite-plus-linux-x64-musl@1.9.0"
+  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.9.0"
+  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0"
+  - vite-plus@1.9.0
+  - "@effect/tsgo-darwin-arm64@0.74.3"
+  - "@effect/tsgo-darwin-x64@0.74.3"
+  - "@effect/tsgo-linux-arm64@0.74.3"
+  - "@effect/tsgo-linux-arm@0.74.3"
+  - "@effect/tsgo-linux-x64@0.74.3"
+  - "@effect/tsgo-win32-arm64@0.74.3"
+  - "@effect/tsgo-win32-x64@0.74.3"
+  - "@effect/tsgo@0.74.3"
