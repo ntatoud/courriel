@@ -1,0 +1,24 @@
+import { createContext, use } from "react";
+
+import type { Act, Target } from "#/modules/mail/mail-act.ts";
+
+interface Triage {
+  readonly act: (act: Act, targets: readonly Target[]) => Promise<void>;
+  readonly folder: string;
+  readonly isOffline: boolean;
+  readonly select: (ids: readonly string[]) => void;
+  readonly selected: ReadonlySet<string>;
+}
+
+export const TriageContext = createContext<Triage | null>(null);
+
+/** What the User can do to the conversations of the folder on screen; only under `TriageProvider`. */
+export const useTriage = () => {
+  const triage = use(TriageContext);
+
+  if (triage === null) {
+    throw new Error("useTriage is called outside TriageProvider");
+  }
+
+  return triage;
+};

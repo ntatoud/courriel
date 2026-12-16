@@ -19,7 +19,7 @@ export const RootDocument = ({ children }: { children: ReactNode }) => (
       <PreferencesProvider cookie={requestCookie()}>
         <ThemeColor />
         {children}
-        <Toaster />
+        <Toaster side="bottom" />
       </PreferencesProvider>
       <TanStackDevtools
         config={{ position: "bottom-right" }}

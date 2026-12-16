@@ -9,7 +9,7 @@ const Page = () => {
   const { conversation } = useParams({ strict: false });
 
   return (
-    <MailPage folder={folder} isReading={conversation !== undefined}>
+    <MailPage folder={folder} openId={conversation ?? null}>
       <Outlet />
     </MailPage>
   );

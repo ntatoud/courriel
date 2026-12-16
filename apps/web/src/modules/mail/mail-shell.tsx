@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
 
 import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { FolderNav } from "#/modules/mail/folder-nav.tsx";
+import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
 /**
@@ -18,14 +19,15 @@ export const MailShell = ({
   children,
   email,
   folder,
-  isReading,
+  openId,
 }: {
   readonly children: ReactNode;
   readonly email: string;
   readonly folder: string;
-  readonly isReading: boolean;
+  readonly openId: string | null;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const isReading = openId !== null;
 
   return (
     <div className="pt-safe flex h-dvh flex-col overflow-hidden">
@@ -44,34 +46,35 @@ export const MailShell = ({
             />
           </SheetContent>
         </Sheet>
-        <section
-          className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
-        >
-          <OfflineBanner />
-          <ConversationList
-            email={email}
-            folder={folder}
-            key={folder}
-            menu={
-              <Button
-                aria-label={m.mail_folders_open()}
-                className="lg:hidden"
-                onClick={() => {
-                  setIsOpen(true);
-                }}
-                size="icon"
-                variant="ghost"
-              >
-                <RiMenuLine aria-hidden />
-              </Button>
-            }
-          />
-        </section>
-        <main
-          className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}
-        >
-          {children}
-        </main>
+        <TriageProvider folder={folder} key={folder} openId={openId}>
+          <section
+            className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
+          >
+            <OfflineBanner />
+            <ConversationList
+              email={email}
+              folder={folder}
+              menu={
+                <Button
+                  aria-label={m.mail_folders_open()}
+                  className="lg:hidden"
+                  onClick={() => {
+                    setIsOpen(true);
+                  }}
+                  size="icon"
+                  variant="ghost"
+                >
+                  <RiMenuLine aria-hidden />
+                </Button>
+              }
+            />
+          </section>
+          <main
+            className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}
+          >
+            {children}
+          </main>
+        </TriageProvider>
       </div>
     </div>
   );

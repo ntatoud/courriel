@@ -14,6 +14,8 @@ import { byDay, dayName } from "#/modules/mail/day.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
 import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
+import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
+import { useTriage } from "#/modules/mail/triage-context.ts";
 
 const EmptyFolder = ({ folder }: { readonly folder: string }) => (
   <EmptyState
@@ -34,11 +36,15 @@ const Days = ({
   email,
   folder,
   now,
+  onToggle,
+  selected,
 }: {
   readonly conversations: readonly ConversationSummary[];
   readonly email: string;
   readonly folder: string;
   readonly now: Date;
+  readonly onToggle: (id: string, isRange: boolean) => void;
+  readonly selected: ReadonlySet<string>;
 }) =>
   byDay(conversations, now).map(({ day, items }) => (
     <section key={day}>
@@ -52,12 +58,26 @@ const Days = ({
             email={email}
             folder={folder}
             key={conversation.id}
+            isSelected={selected.has(conversation.id)}
+            isSelecting={selected.size > 0}
             now={now}
+            onToggle={onToggle}
           />
         ))}
       </ul>
     </section>
   ));
+
+const toggled = (selected: ReadonlySet<string>, id: string) =>
+  selected.has(id)
+    ? [...selected].filter((other) => other !== id)
+    : [...selected, id];
+
+const between = (ids: readonly string[], one: string, other: string) => {
+  const ends = [ids.indexOf(one), ids.indexOf(other)];
+
+  return ids.slice(Math.min(...ends), Math.max(...ends) + 1);
+};
 
 export const ConversationList = ({
   email,
@@ -70,29 +90,47 @@ export const ConversationList = ({
 }) => {
   const query = useInfiniteQuery(conversationsQuery(folder));
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
+  const { select, selected } = useTriage();
+
+  const toggle = (id: string, isRange: boolean) => {
+    const ids = (query.data ?? []).map((conversation) => conversation.id);
+    const anchor = [...selected].at(-1);
+
+    select(
+      isRange && anchor !== undefined
+        ? [...selected, ...between(ids, anchor, id)]
+        : toggled(selected, id)
+    );
+  };
 
   return (
     <>
       <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-2 lg:pl-4">
-        {menu}
-        <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
-          {folderName(folder)}
-        </h1>
-        <Button
-          aria-label={m.mail_refresh()}
-          disabled={isRefreshing}
-          focusableWhenDisabled
-          onClick={async () => {
-            await query.refetch();
-          }}
-          size="icon"
-          variant="ghost"
-        >
-          <RiRefreshLine
-            aria-hidden
-            className={isRefreshing ? "motion-safe:animate-spin" : ""}
-          />
-        </Button>
+        {selected.size > 0 && query.data !== undefined ? (
+          <SelectionBar conversations={query.data} />
+        ) : (
+          <>
+            {menu}
+            <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
+              {folderName(folder)}
+            </h1>
+            <Button
+              aria-label={m.mail_refresh()}
+              disabled={isRefreshing}
+              focusableWhenDisabled
+              onClick={async () => {
+                await query.refetch();
+              }}
+              size="icon"
+              variant="ghost"
+            >
+              <RiRefreshLine
+                aria-hidden
+                className={isRefreshing ? "motion-safe:animate-spin" : ""}
+              />
+            </Button>
+          </>
+        )}
       </header>
       <section
         aria-label={m.mail_conversations()}
@@ -116,6 +154,8 @@ export const ConversationList = ({
                 email={email}
                 folder={folder}
                 now={new Date(query.dataUpdatedAt)}
+                onToggle={toggle}
+                selected={selected}
               />
               {query.hasNextPage ? (
                 <MoreConversations

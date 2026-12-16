@@ -15,6 +15,9 @@ export const foldersQuery = () =>
     retry: retryRead,
   });
 
+export const conversationsKey = (folder: string) =>
+  api.mail.conversations.key({ input: { query: { folder } }, type: "query" });
+
 type Page = number | null;
 
 const FIRST_PAGE: Page = null;
@@ -51,10 +54,7 @@ export const conversationsQuery = (folder: string) =>
         },
         { signal }
       ),
-    queryKey: api.mail.conversations.key({
-      input: { query: { folder } },
-      type: "query",
-    }),
+    queryKey: conversationsKey(folder),
     refetchInterval: NEW_MAIL_CHECK_MS,
     retry: retryRead,
     select: distinct,
