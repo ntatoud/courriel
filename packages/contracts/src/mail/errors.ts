@@ -9,8 +9,6 @@ export const MailCredentialsRefused = Schema.TaggedStruct(
 
 export const MailUnreachable = Schema.TaggedStruct("MailUnreachable", {});
 
-export const MessageNotFound = Schema.TaggedStruct("MessageNotFound", {});
-
 export const FolderNotFound = Schema.TaggedStruct("FolderNotFound", {});
 
 export const ConversationNotFound = Schema.TaggedStruct(

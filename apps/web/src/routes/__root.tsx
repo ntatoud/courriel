@@ -2,7 +2,6 @@ import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
 
-import { AppLayout } from "#/modules/app/app-layout.tsx";
 import { pageTitle } from "#/modules/app/page-title.ts";
 import { CATCH_INSTALL_PROMPT } from "#/modules/pwa/install-prompt.ts";
 import { RootDocument } from "#/modules/root/root-document.tsx";
@@ -13,11 +12,7 @@ import "#/styles.css";
 const REGISTER_SERVICE_WORKER = `if (!navigator.userAgent.includes("Electron/")) addEventListener("load", () => navigator.serviceWorker?.register("/sw.js").catch(() => null));`;
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  component: () => (
-    <AppLayout>
-      <Outlet />
-    </AppLayout>
-  ),
+  component: Outlet,
   head: () => ({
     links: [
       {

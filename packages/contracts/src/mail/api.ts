@@ -17,11 +17,8 @@ import {
   MailCredentialsRefused,
   MailNotConnected,
   MailUnreachable,
-  MessageNotFound,
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
-import { MessagePage } from "#/mail/message-page.ts";
-import { Message } from "#/mail/message.ts";
 
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
@@ -67,28 +64,6 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.delete("disconnect", "/account").annotateMerge(
       OpenApi.annotations({ description: "Forgets the connected account." })
-    ),
-    HttpApiEndpoint.get("messages", "/messages", {
-      error: readErrors,
-      query: { page: PositiveFromString },
-      success: MessagePage,
-    }).annotateMerge(
-      OpenApi.annotations({
-        description:
-          "A page of every message but those in Spam and Trash, the newest first.",
-      })
-    ),
-    HttpApiEndpoint.get("message", "/messages/:uid", {
-      error: [
-        ...readErrors,
-        MessageNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
-      ],
-      params: { uid: PositiveFromString },
-      success: Message,
-    }).annotateMerge(
-      OpenApi.annotations({
-        description: "One message, with its body. Reading it changes no flag.",
-      })
     ),
     HttpApiEndpoint.get("folders", "/folders", {
       error: readErrors,

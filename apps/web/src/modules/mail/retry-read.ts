@@ -1,9 +1,10 @@
 const MAX_RETRIES = 3;
 
 const FINAL = new Set([
+  "ConversationNotFound",
+  "FolderNotFound",
   "MailCredentialsRefused",
   "MailNotConnected",
-  "MessageNotFound",
 ]);
 
 /** Retries a read of the mail, unless asking again gives the same answer: each refused try is a failed login at Google. */

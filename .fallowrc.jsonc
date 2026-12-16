@@ -8,6 +8,8 @@
     "scripts/check-tolerated.ts",
     // `vpr agent-context` runs it, in `static`: `agent-context.json` against the agent text it measures.
     "scripts/agent-context.ts",
+    // `vp run @courriel/server#demo-gmail` runs it: a mailbox to try the app with, without a Gmail account.
+    "apps/server/scripts/demo-gmail.ts",
     // `vp run @courriel/desktop#dev` runs it.
     "apps/desktop/scripts/dev.ts",
     // The service worker's source: `service-worker-plugin.ts` reads it to write `/sw.js` at build.

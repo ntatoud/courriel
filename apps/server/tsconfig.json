@@ -1,5 +1,5 @@
 {
-  "include": ["src"],
+  "include": ["src", "scripts"],
   "compilerOptions": {
     "target": "esnext",
     "lib": ["es2023", "DOM", "DOM.Iterable"],

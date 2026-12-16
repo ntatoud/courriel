@@ -34,7 +34,7 @@ const noData = {
   loaderData: undefined,
   match: rootMatch,
   matches: [],
-  params: {},
+  params: { folder: "inbox" },
 };
 
 const inStartRequest = async <T>(run: () => Promise<T>) => {

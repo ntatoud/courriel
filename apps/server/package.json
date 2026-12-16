@@ -11,14 +11,14 @@
     "./handler": "./src/handler.ts"
   },
   "scripts": {
+    "demo-gmail": "node scripts/demo-gmail.ts",
     "test": "vp test --passWithNoTests",
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
     "@courriel/contracts": "workspace:*",
     "effect": "catalog:",
-    "imapflow": "catalog:",
-    "postal-mime": "catalog:"
+    "imapflow": "catalog:"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",

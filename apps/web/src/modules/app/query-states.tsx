@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { QueryKey, UseQueryOptions } from "@tanstack/react-query";
+import type {
+  QueryKey,
+  QueryObserverResult,
+  UseQueryOptions,
+} from "@tanstack/react-query";
 import type { Array as Arr, Option } from "effect";
 import type { ReactElement, ReactNode } from "react";
 
@@ -25,12 +29,25 @@ interface LoadingProps {
   readonly skeleton: ReactNode;
 }
 
-interface QueryProps<Fetched, Failure, Loaded, Key extends QueryKey> {
+interface Shown {
   readonly className?: string;
   readonly messages: QueryMessages;
-  readonly options: UseQueryOptions<Fetched, Failure, Loaded, Key>;
   /** Stands in for the content while it loads; give its root `aria-hidden="true"`. */
   readonly skeleton: ReactNode;
+}
+
+interface QueryProps<
+  Fetched,
+  Failure,
+  Loaded,
+  Key extends QueryKey,
+> extends Shown {
+  readonly options: UseQueryOptions<Fetched, Failure, Loaded, Key>;
+}
+
+interface ListProps<Item> {
+  readonly children: (items: Arr.NonEmptyReadonlyArray<Item>) => ReactElement;
+  readonly empty: ReactElement;
 }
 
 const loadingCases = ({
@@ -117,17 +134,23 @@ export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
 
 /** `QueryStates` for a list: `empty` without an item, `children` given at least one. */
 export const ListQueryStates = <Fetched, Failure, Item, Key extends QueryKey>({
+  options,
+  ...props
+}: ListProps<Item> &
+  Omit<QueryProps<Fetched, Failure, readonly Item[], Key>, keyof Shown> &
+  Shown) => <ListResultStates {...props} query={useQuery(options)} />;
+
+export const ListResultStates = <Failure, Item>({
   children,
   className,
   empty,
   messages,
-  options,
+  query,
   skeleton,
-}: QueryProps<Fetched, Failure, readonly Item[], Key> & {
-  readonly children: (items: Arr.NonEmptyReadonlyArray<Item>) => ReactElement;
-  readonly empty: ReactElement;
-}) => {
-  const query = useQuery(options);
+}: ListProps<Item> &
+  Shown & {
+    readonly query: QueryObserverResult<readonly Item[], Failure>;
+  }) => {
   const offline = useOffline();
 
   const refreshed = (

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { Correspondent } from "#/mail/message-summary.ts";
+import { Correspondent } from "#/mail/correspondent.ts";
 
 /**
  * A conversation as a list shows it, from its messages outside Spam and Trash unless the list is one of those.

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { Correspondent } from "#/mail/message-summary.ts";
+import { Correspondent } from "#/mail/correspondent.ts";
 
 export const Attachment = Schema.Struct({
   name: Schema.String,
