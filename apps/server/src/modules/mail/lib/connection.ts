@@ -1,12 +1,15 @@
 import { Effect, Predicate, Redacted } from "effect";
 import { constVoid } from "effect/Function";
 import { ImapFlow } from "imapflow";
+import type { ListResponse } from "imapflow";
 
 import type { MailCredentials } from "@courriel/contracts/mail/credentials";
 import {
+  FolderNotFound,
   MailCredentialsRefused,
   MailUnreachable,
 } from "@courriel/contracts/mail/errors";
+import type { FolderRole } from "@courriel/contracts/mail/folder";
 
 const withoutSpaces = (appPassword: string) =>
   appPassword.replaceAll(/\s/gu, "");
@@ -35,11 +38,30 @@ const logIn = (client: ImapFlow) =>
     )
   );
 
-/**
- * A connection to the mailbox that holds every message, closed with its scope. Gmail names that mailbox in the
- * account's language, so its `\All` role finds it; an account that hides it from IMAP falls back to its inbox.
- */
-export const openMailbox = Effect.fn("openMailbox")(function* openMailbox(
+const SPECIAL_USES = new Map<string, FolderRole>([
+  [String.raw`\All`, "all"],
+  [String.raw`\Drafts`, "drafts"],
+  [String.raw`\Flagged`, "starred"],
+  [String.raw`\Inbox`, "inbox"],
+  [String.raw`\Junk`, "spam"],
+  [String.raw`\Sent`, "sent"],
+  [String.raw`\Trash`, "trash"],
+]);
+
+/** Which of Gmail's own folders a mailbox is: Gmail names them in the account's language, so their role finds them. */
+export const roleOf = ({ flags, specialUse = "" }: ListResponse) =>
+  flags.has(String.raw`\Important`)
+    ? "important"
+    : (SPECIAL_USES.get(specialUse) ?? null);
+
+export interface Connection {
+  readonly client: ImapFlow;
+  readonly paths: Readonly<Partial<Record<FolderRole, string>>>;
+  /** The start of the text of the messages already read, by the id Gmail gives each: a message never changes. */
+  readonly snippets: Map<string, string>;
+}
+
+export const openAccount = Effect.fn("openAccount")(function* openAccount(
   server: { host: string; port: number; secure: boolean },
   { appPassword, email }: MailCredentials
 ) {
@@ -69,14 +91,48 @@ export const openMailbox = Effect.fn("openMailbox")(function* openMailbox(
 
   const mailboxes = yield* attempt(async () => await client.list());
 
-  const all = mailboxes.find(
-    ({ specialUse }) => specialUse === String.raw`\All`
+  const paths = Object.fromEntries(
+    mailboxes.flatMap((mailbox) => {
+      const role = roleOf(mailbox);
+
+      return role === null ? [] : [[role, mailbox.path]];
+    })
   );
 
-  yield* attempt(
-    async () =>
-      await client.mailboxOpen(all?.path ?? "INBOX", { readOnly: true })
-  );
-
-  return client;
+  return { client, paths, snippets: new Map() } satisfies Connection;
 });
+
+/** Runs `use` with the mailbox at `path` selected, after the uses of the connection before it. */
+export const withMailbox = <Answer>(
+  client: ImapFlow,
+  path: string,
+  use: () => Promise<Answer>
+) =>
+  Effect.acquireUseRelease(
+    Effect.tryPromise(async () => await client.getMailboxLock(path)).pipe(
+      Effect.catch(
+        Effect.fnUntraced(function* refuse({ cause }) {
+          // WARNING: a label may be gone since the last listing: taken for a failure, it would drop the connection.
+          if (Predicate.hasProperty(cause, "serverResponseCode")) {
+            return yield* Effect.fail(FolderNotFound.make({}));
+          }
+
+          return yield* failed(cause);
+        })
+      )
+    ),
+    () => attempt(use),
+    (lock) =>
+      Effect.sync(() => {
+        lock.release();
+      })
+  );
+
+/** WARNING: the IMAP client answers `false`, and throws nothing, when the server refuses a command. */
+export const done = <Answer>(answer: Answer | false | undefined) => {
+  if (answer === false || answer === undefined) {
+    throw new Error("The IMAP server refused a command");
+  }
+
+  return answer;
+};

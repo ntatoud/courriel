@@ -27,13 +27,50 @@ export const MailHandlers = HttpApiBuilder.group(
           }),
         };
       }),
+      attachment: Effect.fn("MailHandlers.attachment")(function* attachment({
+        params,
+        query,
+      }) {
+        const credentials = yield* connectedAccount;
+
+        return yield* gmail.attachment(credentials, { ...params, ...query });
+      }),
+      changeConversations: Effect.fn("MailHandlers.changeConversations")(
+        function* changeConversations({ payload }) {
+          const credentials = yield* connectedAccount;
+
+          yield* gmail.change(credentials, payload);
+        }
+      ),
       connect: Effect.fn("MailHandlers.connect")(function* connect({
         payload,
       }) {
         yield* gmail.check(payload);
         yield* keepAccount(payload);
       }),
+      conversation: Effect.fn("MailHandlers.conversation")(
+        function* conversation({ params, query }) {
+          const credentials = yield* connectedAccount;
+
+          return yield* gmail.conversation(credentials, {
+            ...params,
+            ...query,
+          });
+        }
+      ),
+      conversations: Effect.fn("MailHandlers.conversations")(
+        function* conversations({ query }) {
+          const credentials = yield* connectedAccount;
+
+          return yield* gmail.conversations(credentials, query);
+        }
+      ),
       disconnect: () => forgetAccount,
+      folders: Effect.fn("MailHandlers.folders")(function* folders() {
+        const credentials = yield* connectedAccount;
+
+        return yield* gmail.folders(credentials);
+      }),
       message: Effect.fn("MailHandlers.message")(function* message({ params }) {
         const credentials = yield* connectedAccount;
 
