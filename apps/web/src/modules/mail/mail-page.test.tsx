@@ -71,6 +71,29 @@ describe(MailPage, () => {
   });
 });
 
+describe("MailPage, its app password revoked", () => {
+  it("asks Google once, as each try is a failed login", async () => {
+    let tries = 0;
+
+    stubApi(({ path }) => {
+      if (path === ACCOUNT) {
+        return { body: { email: "ada@example.com" }, status: 200 };
+      }
+
+      tries += 1;
+
+      return { body: { _tag: "MailCredentialsRefused" }, status: 403 };
+    });
+
+    await renderRoutes({ "/": Mail });
+
+    await expect
+      .element(page.getByText(/Could not load your messages/u))
+      .toBeVisible();
+    expect(tries).toBe(1);
+  });
+});
+
 describe("MailPage, offline", () => {
   it("says the messages are not available offline", async () => {
     stubApi(() => unreachable);

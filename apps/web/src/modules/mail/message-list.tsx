@@ -12,6 +12,7 @@ import { QueryStates } from "#/modules/app/query-states.tsx";
 import { MessageListSkeleton } from "#/modules/mail/message-list-skeleton.tsx";
 import { MessagePages } from "#/modules/mail/message-pages.tsx";
 import { MessageRow } from "#/modules/mail/message-row.tsx";
+import { retryRead } from "#/modules/mail/retry-read.ts";
 
 export const MessageList = ({ page }: { readonly page: number }) => {
   const queryClient = useQueryClient();
@@ -45,6 +46,7 @@ export const MessageList = ({ page }: { readonly page: number }) => {
         }}
         options={api.mail.messages.queryOptions({
           input: { query: { page } },
+          retry: retryRead,
         })}
         skeleton={<MessageListSkeleton />}
       >

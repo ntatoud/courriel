@@ -10,6 +10,7 @@ import { api } from "#/lib/api.ts";
 import { PageHeader } from "#/modules/app/page-header.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { MessageBody } from "#/modules/mail/message-body.tsx";
+import { retryRead } from "#/modules/mail/retry-read.ts";
 import { senderName } from "#/modules/mail/sender-name.ts";
 
 export const MessagePage = ({
@@ -37,7 +38,10 @@ export const MessagePage = ({
         loadFailed: m.mail_message_failed,
         loading: m.mail_message_loading,
       }}
-      options={api.mail.message.queryOptions({ input: { params: { uid } } })}
+      options={api.mail.message.queryOptions({
+        input: { params: { uid } },
+        retry: retryRead,
+      })}
       skeleton={<Skeleton aria-hidden="true" className="h-96" />}
     >
       {({ attachments, date, from, html, subject, text, to }) => (
