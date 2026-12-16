@@ -12,7 +12,7 @@ export const OfflineBanner = () => {
   }
 
   return (
-    <output className="bg-muted text-muted-foreground mb-4 flex items-center justify-center gap-2 self-center rounded-full px-3 py-1.5 text-xs">
+    <output className="bg-muted text-muted-foreground mb-4 flex items-center justify-center gap-2 self-center rounded-2xl px-3 py-1.5 text-xs">
       <RiWifiOffLine aria-hidden className="size-3.5" />
       {m.offline_banner()}
     </output>

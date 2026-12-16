@@ -53,7 +53,7 @@ const calendarSelectClassName =
 const day = ({ date }: { date: string }) => (
   <CalendarDay
     value={date}
-    className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 aria-selected:bg-primary aria-selected:text-primary-foreground data-today:not-aria-selected:bg-muted data-outside:text-muted-foreground size-9 rounded-full text-center text-sm tabular-nums outline-none focus-visible:ring-3 data-disabled:pointer-events-none data-disabled:opacity-50 data-today:font-semibold data-unavailable:line-through pointer-coarse:size-10"
+    className="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 aria-selected:bg-primary aria-selected:text-primary-foreground data-today:not-aria-selected:bg-muted data-outside:text-muted-foreground size-9 rounded-2xl text-center text-sm tabular-nums outline-none focus-visible:ring-3 data-disabled:pointer-events-none data-disabled:opacity-50 data-today:font-semibold data-unavailable:line-through pointer-coarse:size-10"
   />
 );
 
