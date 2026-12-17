@@ -233,6 +233,28 @@ describe(mailToolkit, () => {
     expect(text).toContain(told);
   });
 
+  it("sets a signature in Markdown or in HTML, not in both", async () => {
+    const { call } = await start({
+      askPage: async ({ ask }) =>
+        await Promise.resolve(
+          ask._tag === "Check"
+            ? { _tag: "Proposal", before: "", html: "<b>A</b>", text: "A" }
+            : { _tag: "Signature", html: "<b>A</b>" }
+        ),
+    });
+
+    await expect(
+      call("set_signature", { html: "<b>A</b>" })
+    ).resolves.toMatchObject({
+      text: JSON.stringify({ account: ADA, html: "<b>A</b>" }),
+    });
+
+    const both = await call("set_signature", { html: "A", markdown: "A" });
+
+    expect(both.isError).toBeTruthy();
+    expect(both.text).toContain("not both");
+  });
+
   it("says that a label of Gmail is what it refuses", async () => {
     const { call, sent } = await start();
 

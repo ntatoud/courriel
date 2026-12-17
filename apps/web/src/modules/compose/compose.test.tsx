@@ -1,3 +1,4 @@
+import { Schema } from "effect";
 import {
   beforeEach,
   describe,
@@ -332,6 +333,10 @@ describe("a message left", () => {
 
 const LOGO = "data:image/png;base64,AAEC";
 
+const decodeSent = Schema.decodeUnknownSync(
+  Schema.Struct({ html: Schema.String, text: Schema.String })
+);
+
 describe("a signature with an image", () => {
   it("starts a new message, a reply and a forward, and is nothing written", async () => {
     const sent = await stubMail();
@@ -357,6 +362,36 @@ describe("a signature with an image", () => {
 
     expect(requests(sent)).not.toContain("drafts");
     expect(keptDraft(me.address)).toBeNull();
+  });
+
+  it("is sent with the layout of its HTML, and nothing of it runs", async () => {
+    const sent = await stubMail();
+    onTestFinished(() => {
+      localStorage.clear();
+    });
+    keepSignature(
+      me.address,
+      `<div class="courriel_signature"><table>
+        <tbody><tr><td style="padding: 4px;"><p>Ada</p></td><td><img width="80" style="height: 40px;" src="${LOGO}" alt="Logo" onerror="x()"></td></tr></tbody>
+      </table></div>`
+    );
+    await renderMail(`${MAILBOX}/inbox/1`);
+    await expect.element(button("Reply")).toBeVisible();
+    await userEvent.keyboard("r");
+    await expect.element(body.getByRole("cell", { name: "Ada" })).toBeVisible();
+    await userEvent.click(body.getByRole("paragraph").first());
+    await userEvent.keyboard("Hello");
+    await userEvent.click(button("Send"));
+    await userEvent.click(sendNow);
+
+    await expect.element(page.getByText("Message sent")).toBeVisible();
+    const { html, text } = decodeSent(sent.at(-1)?.body);
+    expect(html).toContain(
+      '<td style="padding: 4px;"><p>Ada</p></td><td><img src="'
+    );
+    expect(html).toContain('style="height: 40px;"');
+    expect(html).not.toContain("onerror");
+    expect(text).toMatch(/^Hello\n+Ada\n+Logo/u);
   });
 
   it("comes back with a draft this device has no room to keep whole", () => {

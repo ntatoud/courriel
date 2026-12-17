@@ -1,13 +1,17 @@
 import type { AgentAnswer, AgentQuestion } from "@courriel/contracts/agents";
-import type { SignatureRefused } from "@courriel/contracts/signature";
+import type {
+  SignatureRefused,
+  SignatureSource,
+} from "@courriel/contracts/signature";
 
+import { isHtmlSignature } from "#/modules/compose/html-signature.ts";
 import { imagesOf } from "#/modules/compose/message-html.ts";
 import {
   keptSignature,
   openSignature,
   replaceSignature,
 } from "#/modules/compose/signature.ts";
-import { openMarkdown } from "#/modules/signature/signature-html.ts";
+import { openHtml, openMarkdown } from "#/modules/signature/signature-html.ts";
 import { hasRoomFor } from "#/modules/signature/signature-limit.ts";
 import { toldSignature } from "#/modules/signature/told-signature.ts";
 
@@ -16,13 +20,19 @@ type Answer = typeof AgentAnswer.Type;
 const refused = (reason: (typeof SignatureRefused.Type)["reason"]) =>
   ({ _tag: "SignatureRefused", reason }) satisfies Answer;
 
-const signatureOf = (account: string) =>
-  ({
-    _tag: "Signature",
-    markdown: openMarkdown(keptSignature(account)).source,
-  }) satisfies Answer;
+const signatureOf = (account: string) => {
+  const html = keptSignature(account);
 
-const propose = (account: string, written: string) => {
+  return (
+    isHtmlSignature(html)
+      ? { _tag: "Signature", html: openHtml(html).source }
+      : { _tag: "Signature", markdown: openMarkdown(html).source }
+  ) satisfies Answer;
+};
+
+const propose = (account: string, signature: typeof SignatureSource.Type) => {
+  const isHtml = "html" in signature;
+  const written = isHtml ? signature.html : signature.markdown;
   const before = keptSignature(account);
 
   if (!openSignature(account).isKept) {
@@ -33,11 +43,11 @@ const propose = (account: string, written: string) => {
     return refused("TooLarge");
   }
 
-  const markdown = openMarkdown(before);
-  const html = markdown.toHtml(written);
+  const opened = isHtml ? openHtml(before) : openMarkdown(before);
+  const html = opened.toHtml(written);
   const known = new Set(imagesOf(before));
 
-  const stranger = [...markdown.imagesIn(written), ...imagesOf(html)].find(
+  const stranger = [...opened.imagesIn(written), ...imagesOf(html)].find(
     (src) => !known.has(src)
   );
 
@@ -82,7 +92,5 @@ export const answerAgent = (
     return signatureOf(account);
   }
 
-  return ask._tag === "Check"
-    ? propose(account, ask.markdown)
-    : keep(account, ask);
+  return ask._tag === "Check" ? propose(account, ask) : keep(account, ask);
 };

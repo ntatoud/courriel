@@ -417,7 +417,7 @@ const withBreaks = (node: JSONContent): JSONContent[] => {
   return [{ ...node, content: isEmpty ? [] : content.flatMap(withBreaks) }];
 };
 
-const imageNamed = (src: string, images: readonly string[]) =>
+export const imageNamed = (src: string, images: readonly string[]) =>
   src.startsWith(NAME) ? images[Number(src.slice(NAME.length)) - 1] : undefined;
 
 /** The images some Markdown writes: each itself when `images` has its name, else the address or the name written. */
