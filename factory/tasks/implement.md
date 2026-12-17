@@ -17,7 +17,7 @@ The thread stays open after you end: Review runs send it their findings, the PR 
 5. When the diff changes what a screen shows or does (`apps/web/src`, `packages/ui/src`, outside tests), [capture](#capture-the-ui) the After. Tests do not replace it: they prove the behaviour, the capture shows the human what changed. Done when you hold an After file, and a Before file unless the screen is new.
 6. Open the PR against `main`, ready for review, with `pull_request_create` (`base` `main`): it pushes BRANCH and links the PR to this thread.
    - title `<type>(<scope>): <summary> (#ISSUE)`;
-   - body written as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> -->`, where `<id>` is this thread's id (`currentThreadId` in the answer of `t3_thread_list`). A Review run finds this thread by that line.
+   - body written as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> <environmentId> -->`: this thread's id (`currentThreadId` in the answer of `t3_thread_list`) and its machine's (`t3_environment_read`). A Review run, maybe on another machine, finds this thread by that line.
 
 7. With captures from step 5, [attach them](#attach-captures). `pull_request_create` takes no files. Done when `gh pr view <pr> --json body` shows each capture as a `github.com/user-attachments` link, not a local path. A Review fails a UI change whose Evidence has none.
 
@@ -40,8 +40,8 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 
 4. Run the checks as in Build step 4.
 5. Commit the fixes (`fix: <finding IDs> (#ISSUE)`) and push.
-6. When you pushed, or a finding asks for a change to the PR body, bring the body up to date with the code: rewrite its Evidence (`pull_request_update` with `body`), starting from the current body (`gh pr view <pr> --json body`) so the attached captures keep their links. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and [attach it](#attach-captures) in place of the old one. The `<!-- factory:thread <id> -->` line stays last.
-7. Ask for the next round in the Review thread, with a fresh context: `t3_thread_send` to its id with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing, having only contested findings or edited the body. With no Review thread named, add the label instead: `pull_request_update` with `addLabels: ["factory:review"]`.
+6. When you pushed, or a finding asks for a change to the PR body, bring the body up to date with the code: rewrite its Evidence (`pull_request_update` with `body`), starting from the current body (`gh pr view <pr> --json body`) so the attached captures keep their links. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and [attach it](#attach-captures) in place of the old one. The `<!-- factory:thread … -->` line stays last.
+7. Ask for the next round in the Review thread, with a fresh context: `t3_thread_send` to its id and `environmentId` with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing, having only contested findings or edited the body. With no Review thread named, or its machine out of reach from this one, add the label instead: `pull_request_update` with `addLabels: ["factory:review"]`.
 
 End with one line: the IDs you fixed and the IDs you contested.
 
@@ -83,7 +83,7 @@ When a tool here is missing or errors, write in the PR's Evidence which one and 
 ## Attach captures
 
 1. Write the PR body to `body.md` in the folder of the captures. Its Evidence references each one by a relative path, as open-pr says: `**Before:** ![Tabs at phone width](./before-phone.png)`.
-2. `gh pr edit <pr> --repo ntatoud/courriel --body-file <folder>/body.md --attach <folder>/<file>`, one `--attach` per capture. `gh` uploads each file and rewrites its reference to the uploaded asset; the `<!-- factory:thread <id> -->` line stays last.
+2. `gh pr edit <pr> --repo ntatoud/courriel --body-file <folder>/body.md --attach <folder>/<file>`, one `--attach` per capture. `gh` uploads each file and rewrites its reference to the uploaded asset; the `<!-- factory:thread … -->` line stays last.
 3. A non-zero exit still prints the PR's URL: read the body again and attach any capture still referenced by a local path.
 
 ## Hand off

@@ -23,7 +23,7 @@ The skills the runs follow live in `.agents/skills/` (`.claude/skills` links to 
 
 ## How an issue moves
 
-1. Dispatch claims the oldest unblocked `factory:ready` issue while fewer than 2 carry `factory:building`, and launches its Implement thread.
+1. Dispatch claims the oldest unblocked `factory:ready` issue while fewer than 2 carry `factory:building`, and launches its Implement thread on the least loaded linked machine. Dispatch and Review stay on the machine that holds their scheduled tasks.
 2. The Implement thread builds the issue, opens a PR, adds `factory:review` to it, and watches it: only that label starts a Review, so other PRs get none unless a human adds it. The watch wakes the thread on failed checks, conflicts, and a human's comments or reviews, which it fixes or answers until the PR merges.
 3. A failed Review sends its findings to the Implement thread, which fixes or contests each one, then starts the next round in the Review thread, with a fresh context: the next Review reads the answers, drops the findings disproved, resolves their threads on the PR, and keeps the rest.
 4. A Review that passes moves the issue to `factory:done`: the PR waits for a human, its slot goes to the next issue, and the Review thread settles itself. The third failed Review hands it to a human instead, and so does a failed Review whose blocking findings all wait on a human's decision, such as a sign-off: `factory:needs-human` on the issue, and a comment on the PR with what is still open. Both labels wake Dispatch. Either way, the Review sends its findings left to the Implement thread, which fixes them for the human and asks for no further round.
