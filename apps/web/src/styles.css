@@ -149,10 +149,7 @@ body,
     display: inline;
     max-width: 100%;
     height: auto;
-
-    @variant dark {
-      background: white;
-    }
+    background: light-dark(transparent, white);
   }
 
   & hr.ProseMirror-selectednode,
