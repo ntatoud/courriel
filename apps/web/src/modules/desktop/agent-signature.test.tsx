@@ -198,6 +198,24 @@ describe("the signature, for an agent", () => {
     });
   });
 
+  it("leaves the words of the User this device had no room for, typed before it is proposed or after", async () => {
+    await openSettings("<p>Ada</p>");
+    const proposal = await propose("Eve");
+    fillStorage();
+    keepSignature(me.address, "<p>Countess of Lovelace</p>");
+    const full = { _tag: "SignatureRefused", reason: "NoRoom" };
+
+    await expect(askPage({ ...proposal, _tag: "Keep" })).resolves.toStrictEqual(
+      full
+    );
+    await expect(
+      askPage({ _tag: "Check", markdown: "Eve" })
+    ).resolves.toStrictEqual(full);
+    expect(openSignature(me.address).html).toBe("<p>Countess of Lovelace</p>");
+
+    keepSignature(me.address, "");
+  });
+
   it("stays in the message being written, and starts the next one", async () => {
     const sent = await stubMail();
     keepSignature(me.address, "<p>Ada</p>");

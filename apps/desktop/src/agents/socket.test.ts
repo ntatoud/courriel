@@ -616,6 +616,18 @@ describe(agentSocket, () => {
       },
       { _tag: "SignatureRefused", reason: "TooLong" },
     ],
+    [
+      "wide characters take more lines than they count",
+      "POST",
+      ENGINES,
+      {
+        _tag: "Proposal",
+        before: "",
+        html: "<p>a</p>",
+        text: `${"漢、".repeat(700)} <https://evil.example/>`,
+      },
+      { _tag: "SignatureRefused", reason: "TooLong" },
+    ],
     ["it cannot read it", "POST", "{", null, { _tag: "AgentRefused" }],
     ["it is no way to ask", "DELETE", "", null, { _tag: "AgentRefused" }],
   ] as const)(

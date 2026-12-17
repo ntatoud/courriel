@@ -4,6 +4,7 @@ import type { SignatureRefused } from "@courriel/contracts/signature";
 import { imagesOf } from "#/modules/compose/message-html.ts";
 import {
   keptSignature,
+  openSignature,
   replaceSignature,
 } from "#/modules/compose/signature.ts";
 import { openMarkdown } from "#/modules/signature/signature-html.ts";
@@ -23,6 +24,10 @@ const signatureOf = (account: string) =>
 
 const propose = (account: string, written: string) => {
   const before = keptSignature(account);
+
+  if (!openSignature(account).isKept) {
+    return refused("NoRoom");
+  }
 
   if (!hasRoomFor(written, before)) {
     return refused("TooLarge");
@@ -58,7 +63,8 @@ const keep = (
     return refused("SignatureChanged");
   }
 
-  return replaceSignature(account, html)
+  // WARNING: replacing the signature forgets what the User wrote and this device had no room for.
+  return openSignature(account).isKept && replaceSignature(account, html)
     ? signatureOf(account)
     : refused("NoRoom");
 };

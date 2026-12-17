@@ -14,6 +14,11 @@ const ROW = 80;
 
 const MAX_ROWS = 30;
 
+// WARNING: a wide character takes two columns; one past U+FFFF is two code units long, and counts as two already.
+const WIDE = /[\u1100-\u11FF\u2600-\u27BF\u2E80-\uD7FF\uE000-\uFFFF]/gu;
+
+const columnsOf = (line: string) => line.replaceAll(WIDE, "$&$&").length;
+
 const WORDS = {
   Delete: [m.desktop_ask_delete, m.desktop_ask_for_good],
   DeleteLabel: [m.desktop_ask_delete_label, m.desktop_ask_label_for_good],
@@ -35,7 +40,7 @@ const linesOf = (text: string) =>
 /** Whether the dialog shows the whole of a signature: it cannot scroll, and what is past its end would be approved unseen. */
 export const isShownWhole = (text: string) =>
   linesOf(text).reduce(
-    (rows, line) => rows + Math.ceil(line.length / ROW),
+    (rows, line) => rows + Math.ceil(columnsOf(line) / ROW),
     0
   ) <= MAX_ROWS;
 
