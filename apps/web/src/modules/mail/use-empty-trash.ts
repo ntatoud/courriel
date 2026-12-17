@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Array as Arr } from "effect";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { MAX_CONVERSATIONS } from "@courriel/contracts/mail/conversation-change";
 import { m } from "@courriel/i18n/messages";
@@ -16,51 +16,59 @@ import { useOffline } from "#/modules/offline/connection.ts";
 
 const TRASH = "trash";
 
-/** Deletes for good every message of the Trash: Gmail names them first, which takes a while in a full Trash (`isCounting`), so that the count asked about is the one deleted, and none that lands meanwhile goes with them. */
+/** What the question shows while Gmail names what the Trash holds: `null` while it counts, `"failed"` when it could not. */
+export type TrashCount = number | "failed" | null;
+
+/**
+ * Deletes for good every message of the Trash. The question opens at once and shows the count once Gmail has named
+ * every message, which takes a while in a full Trash: only those go, none that lands meanwhile.
+ */
 export const useEmptyTrash = () => {
   const account = useAccount();
   const queryClient = useQueryClient();
   const isOffline = useOffline();
-  const confirm = useConfirm<number>();
+  const confirm = useConfirm<null>();
   const send = useSendChanges(account);
-  const [isCounting, setIsCounting] = useState(false);
+  const [count, setCount] = useState<TrashCount>(null);
+  const asked = useRef(0);
 
   const held = async () => {
-    setIsCounting(true);
+    asked.current += 1;
+    const ask = asked.current;
 
     const named = await api.mail.conversationIds
-      .fetch({ query: { account, folder: TRASH } })
+      .fetch({ query: { account, folder: TRASH, withoutUnread: "true" } })
       .catch(() => null);
 
-    setIsCounting(false);
+    if (ask === asked.current) {
+      setCount(named === null ? "failed" : named.length);
+    }
+
+    if (named?.length === 0) {
+      await queryClient.invalidateQueries({
+        queryKey: conversationsKey(account, TRASH),
+      });
+    }
 
     return named;
   };
 
   const emptyTrash = async () => {
-    if (isOffline || isCounting) {
+    if (isOffline) {
       return;
     }
 
-    const conversations = await held();
+    setCount(null);
 
-    if (conversations === null) {
-      toast.error(m.mail_trash_empty_failed());
+    const named = held();
 
+    if (!(await confirm(null))) {
       return;
     }
 
-    const count = conversations.length;
+    const conversations = await named;
 
-    if (!Arr.isReadonlyArrayNonEmpty(conversations)) {
-      await queryClient.invalidateQueries({
-        queryKey: conversationsKey(account, TRASH),
-      });
-
-      return;
-    }
-
-    if (!(await confirm(count))) {
+    if (conversations === null || !Arr.isReadonlyArrayNonEmpty(conversations)) {
       return;
     }
 
@@ -82,11 +90,11 @@ export const useEmptyTrash = () => {
     );
 
     if (isDone) {
-      toast(m.mail_trash_emptied({ count }));
+      toast(m.mail_trash_emptied({ count: conversations.length }));
     } else {
       toast.error(m.mail_trash_empty_failed());
     }
   };
 
-  return { confirm, emptyTrash, isCounting, isOffline };
+  return { confirm, count, emptyTrash, isOffline };
 };

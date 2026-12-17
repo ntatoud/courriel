@@ -967,6 +967,20 @@ describe("/api/mail/conversations, with categories grouped", () => {
     ]);
     expect(held.map(({ id }) => id)).not.toContain("moved-in");
   });
+
+  it("names the messages alone when told the unread are not wanted", async () => {
+    const { get } = await connected({
+      mails: inboxOf([["club", "promotions"]]),
+    });
+
+    const answer = await get(
+      `conversation-ids?folder=category:promotions&withoutUnread=true&${GROUPED}`
+    );
+
+    expect(decodeHeld(await answer.json())).toMatchObject([
+      { id: "club", unread: [] },
+    ]);
+  });
 });
 
 describe("/api/mail/conversations/changes", () => {

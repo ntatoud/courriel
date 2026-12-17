@@ -10,7 +10,7 @@ import {
   renderMail,
   summary,
 } from "#/lib/test-mail.tsx";
-import { stubApi } from "#/lib/test-utils.tsx";
+import { heldBack, stubApi } from "#/lib/test-utils.tsx";
 import { useEmptyTrash } from "#/modules/mail/use-empty-trash.ts";
 
 const CHANGES = `${CONVERSATIONS}/changes`;
@@ -31,11 +31,11 @@ const trash = {
   unread: 0,
 };
 
-const stubTrash = async () => {
+const stubTrash = async (named?: Promise<void>) => {
   await page.viewport(1280, 800);
   const gone = new Set<string>();
 
-  return stubApi(({ body, path }) => {
+  return stubApi(({ body, path, query }) => {
     if (path === CHANGES) {
       for (const id of readChange(body).ids) {
         gone.add(id);
@@ -45,7 +45,10 @@ const stubTrash = async () => {
     }
 
     if (path === IDS) {
+      expect(query?.withoutUnread).toBe("true");
+
       return {
+        after: named,
         body: [
           { id: "1", messages: ["1-a", "1-b"], unread: [] },
           { id: "2", messages: ["2-a"], unread: [] },
@@ -79,10 +82,15 @@ const empty = page.getByRole("button", { exact: true, name: "Empty Trash" });
 
 describe(useEmptyTrash, () => {
   it("deletes for good what it counted, only once the User agrees", async () => {
-    const sent = await stubTrash();
+    const gmail = heldBack();
+    const sent = await stubTrash(gmail.until);
     await renderMail(`${MAILBOX}/trash`);
 
     await userEvent.click(empty.first());
+    await expect
+      .element(page.getByText("Counting the conversations in Trash…"))
+      .toBeVisible();
+    gmail.letGo();
     await expect
       .element(page.getByText(/Conversations to delete for good: 2\./u))
       .toBeVisible();
