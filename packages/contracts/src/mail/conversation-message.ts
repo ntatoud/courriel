@@ -13,6 +13,7 @@ export const Attachment = Schema.Struct({
 /**
  * `html` comes from the sender as it is: never render it outside a sandbox. `messageId` is its `Message-ID`, which a
  * reply names after `references`, those of the messages it follows.
+ * `received` is false for a draft and for what the User sent, from any of their addresses.
  * `authenticated` is whether Gmail checked that it comes from the domain of `from` (DMARC).
  */
 export class ConversationMessage extends Schema.Class<
@@ -28,6 +29,7 @@ export class ConversationMessage extends Schema.Class<
   from: Schema.NullOr(Correspondent),
   html: Schema.NullOr(Schema.String),
   messageId: Schema.NullOr(Schema.String),
+  received: Schema.Boolean,
   references: Schema.Array(Schema.String),
   replyTo: Schema.Array(Correspondent),
   starred: Schema.Boolean,

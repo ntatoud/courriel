@@ -125,7 +125,13 @@ const matches = (message: Stored, term: string): boolean => {
 export const mailStore = (
   seeds: readonly Seed[],
   initialLabels: readonly string[],
-  categories: Categories = "sorted"
+  {
+    categories = "sorted",
+    hidden = [],
+  }: {
+    readonly categories?: Categories | undefined;
+    readonly hidden?: readonly string[] | undefined;
+  } = {}
 ) => {
   const labels = new Set(initialLabels);
   let lastId = 0;
@@ -178,7 +184,8 @@ export const mailStore = (
     add(seed);
   }
 
-  const paths = () => [...SYSTEM.keys(), ...labels];
+  const paths = () =>
+    [...SYSTEM.keys(), ...labels].filter((path) => !hidden.includes(path));
 
   const addLabel = (name: string) =>
     !paths().includes(name) && labels.add(name).has(name);

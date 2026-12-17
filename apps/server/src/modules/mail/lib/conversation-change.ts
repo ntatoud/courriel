@@ -7,8 +7,13 @@ import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import { done, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
-import { isDraft } from "#/modules/mail/lib/envelope.ts";
+import {
+  newestOf,
+  newestReceivedOf,
+  withInboxLabel,
+} from "#/modules/mail/lib/envelope.ts";
 import { labelsOf, pathOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
+import { bySequence } from "#/modules/mail/lib/scan.ts";
 
 type Action = (typeof ConversationChange.Type)["action"];
 
@@ -16,23 +21,24 @@ const BY_UID = { uid: true } as const;
 
 const LABELS = { uid: true, useLabels: true } as const;
 
-const newestOf = async (client: ImapFlow, range: string) => {
+const oneOfEach = async (
+  client: ImapFlow,
+  range: string,
+  choose: typeof newestOf
+) => {
   const messages = await client.fetchAll(
     range,
     { flags: true, labels: true, threadId: true },
     BY_UID
   );
 
-  const threads = Arr.groupBy(messages, ({ threadId = "" }) => threadId);
+  const threads = Arr.groupBy(
+    Arr.sort(withInboxLabel(client, messages), bySequence),
+    ({ threadId = "" }) => threadId
+  );
 
   return Object.values(threads)
-    .map((thread) => {
-      const sent = thread.filter((message) => !isDraft(message));
-
-      return Math.max(
-        ...(sent.length > 0 ? sent : thread).map(({ uid }) => uid)
-      );
-    })
+    .map((thread) => choose(thread).uid)
     .join(",");
 };
 
@@ -93,7 +99,9 @@ const apply = async (
         read
           ? await client.messageFlagsAdd(range, SEEN, BY_UID)
           : await client.messageFlagsRemove(
-              isExact ? range : await newestOf(client, range),
+              isExact
+                ? range
+                : await oneOfEach(client, range, newestReceivedOf),
               SEEN,
               BY_UID
             )
@@ -105,7 +113,7 @@ const apply = async (
       done(
         starred
           ? await client.messageFlagsAdd(
-              await newestOf(client, range),
+              await oneOfEach(client, range, newestOf),
               STARRED,
               BY_UID
             )

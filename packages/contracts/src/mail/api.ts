@@ -78,14 +78,10 @@ const PositiveFromString = Schema.FiniteFromString.check(
 
 const ofAccount = { account: EmailAddress };
 
-const grouping = {
-  ...ofAccount,
-  grouped: Schema.optionalKey(Schema.Array(Schema.Literals(CATEGORIES))),
-};
-
 const listing = {
-  ...grouping,
+  ...ofAccount,
   folder: Schema.String,
+  grouped: Schema.optionalKey(Schema.Array(Schema.Literals(CATEGORIES))),
   search: Schema.optionalKey(Schema.String),
 };
 
@@ -114,12 +110,12 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.get("folders", "/folders", {
       error: readErrors,
-      query: grouping,
+      query: ofAccount,
       success: Schema.Array(Folder),
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Gmail's own folders, then the labels of the User, each with how many messages it holds. The unread ones of the inbox leave out the `grouped` categories.",
+          "Gmail's own folders, then the labels of the User, each with its `total` of messages. `unread` counts conversations in the inbox (those of Gmail's Primary tab alone), in Spam and in a label, and messages in the other folders.",
       })
     ),
     HttpApiEndpoint.post("createLabel", "/labels", {

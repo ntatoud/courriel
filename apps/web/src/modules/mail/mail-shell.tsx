@@ -32,7 +32,7 @@ import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 const useIsRefused = (account: string, folder: string, query: string) => {
   const grouped = useGrouped();
-  const folders = useQuery(foldersQuery(account, grouped));
+  const folders = useQuery(foldersQuery(account));
 
   const list = useInfiniteQuery(
     conversationsQuery(account, folder, query, grouped)

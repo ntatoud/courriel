@@ -24,7 +24,6 @@ import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
-import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const ROWS = ["one", "two", "three", "four", "five", "six"] as const;
 
@@ -104,7 +103,7 @@ export const FolderNav = ({
               loadFailed: m.mail_folders_failed,
               loading: m.mail_folders_loading,
             }}
-            options={foldersQuery(useAccount(), useGrouped())}
+            options={foldersQuery(useAccount())}
             skeleton={<FoldersSkeleton />}
           >
             {(folders) => <Folders folder={folder} folders={folders} />}

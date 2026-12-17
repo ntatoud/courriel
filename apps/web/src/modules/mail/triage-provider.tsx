@@ -16,7 +16,7 @@ import { ArchiveGroupDialog } from "#/modules/mail/archive-group-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
-import { knownConversations } from "#/modules/mail/mail-cache.ts";
+import { countedAfter, knownConversations } from "#/modules/mail/mail-cache.ts";
 import { TriageContext } from "#/modules/mail/triage-context.ts";
 import { UnsubscribeDialog } from "#/modules/mail/unsubscribe-dialog.tsx";
 import { useClearGroup } from "#/modules/mail/use-clear-group.ts";
@@ -118,7 +118,7 @@ export const TriageProvider = ({
 
     setSelection({ ids: NOTHING, list });
     await leaveOpen(asked, change, targets);
-    announce(saidOf(asked), undo, known);
+    announce(saidOf(asked), undo, countedAfter(known, change));
     await send([change], known);
   };
 

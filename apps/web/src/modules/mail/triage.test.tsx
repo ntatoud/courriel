@@ -164,7 +164,159 @@ const moveDeedsBack = async () => {
   return router;
 };
 
+const FOLDERS = "/api/mail/folders";
+
+const BILLS = "label:Work/Bills";
+
+const counted = (id: string, name: string, unread: number) => ({
+  id,
+  name,
+  role: id === BILLS ? null : id,
+  total: 20,
+  unread,
+});
+
+const stubCounts = async () => {
+  await page.viewport(...DESKTOP);
+
+  const letters = [
+    {
+      ...summary("1", "Invoice"),
+      folders: ["inbox", BILLS],
+      unreadIn: ["inbox", BILLS],
+    },
+    summary("2", "Lunch"),
+    { ...summary("3", "Novels"), primary: false, unreadIn: [] },
+    {
+      ...summary("5", "Photos"),
+      folders: ["inbox", BILLS],
+      unread: false,
+      unreadIn: [],
+    },
+    {
+      ...summary("6", "Coupon"),
+      folders: ["inbox", BILLS],
+      primary: false,
+      unread: false,
+      unreadIn: [],
+    },
+  ];
+
+  const scams = [{ ...summary("4", "Prize"), folders: [], unreadIn: ["spam"] }];
+
+  const gmail = heldBack();
+  const read = new Set<string>();
+
+  stubApi(({ method, path, query }) => {
+    if (method !== "GET") {
+      return { status: 204 };
+    }
+
+    const asked = `${path} ${query?.folder ?? ""}`;
+    const after = read.has(asked) ? gmail.until : undefined;
+    read.add(asked);
+
+    if (path === CONVERSATIONS) {
+      return {
+        after,
+        body: {
+          conversations: query?.folder === "spam" ? scams : letters,
+          next: null,
+        },
+        status: 200,
+      };
+    }
+
+    return {
+      after,
+      body:
+        path === FOLDERS
+          ? [
+              counted("inbox", "INBOX", 7),
+              counted("spam", "Spam", 5),
+              counted(BILLS, "Work/Bills", 4),
+            ]
+          : answers.get(path),
+      status: 200,
+    };
+  });
+};
+
+const choose = async (subject: RegExp, act: string) => {
+  await userEvent.click(row(subject), { button: "right" });
+  await userEvent.click(page.getByRole("menuitem", { name: act }));
+};
+
+const counts = () =>
+  page
+    .getByRole("navigation", { name: "Folders" })
+    .getByRole("link")
+    .elements()
+    .map(({ textContent }) =>
+      Number(/(?<count>\d) unread/u.exec(textContent)?.[1])
+    );
+
 describe(TriageProvider, () => {
+  it.each([
+    { act: "Mark as read", after: [6, 5, 3], subject: /Invoice/u },
+    { act: "Mark as unread", after: [8, 5, 5], subject: /Photos/u },
+    { act: "Mark as read", after: [7, 5, 4], subject: /Novels/u },
+    { act: "Mark as unread", after: [7, 5, 5], subject: /Coupon/u },
+    {
+      act: "Mark as read",
+      after: [7, 4, 4],
+      folder: "spam",
+      subject: /Prize/u,
+    },
+  ])(
+    "changes the counts that hold a conversation before Gmail lists them again: $act $subject",
+    async ({ act, after, folder = "inbox", subject }) => {
+      await stubCounts();
+      await renderMail(`${MAILBOX}/${folder}`);
+
+      await choose(subject, act);
+
+      await expect.poll(counts).toStrictEqual(after);
+    }
+  );
+
+  it.each([
+    { act: "Archive", after: [6, 5, 4], subject: /Invoice/u },
+    { act: "Move to Trash", after: [6, 5, 3], subject: /Invoice/u },
+    { act: "Archive", after: [7, 5, 4], subject: /Novels/u },
+    { act: "Move to Trash", after: [7, 5, 4], subject: /Novels/u },
+  ])(
+    "puts the counts back on Undo: $act $subject",
+    async ({ act, after, subject }) => {
+      await stubCounts();
+      await renderMail();
+
+      await choose(subject, act);
+      await expect.poll(counts).toStrictEqual(after);
+
+      await userEvent.click(page.getByRole("button", { name: "Undo" }));
+      await expect.poll(counts).toStrictEqual([7, 5, 4]);
+    }
+  );
+
+  it("counts each conversation once when it takes back several, filed apart", async () => {
+    await stubCounts();
+    await renderMail();
+
+    const boxes = page.getByRole("checkbox", {
+      name: "Select the conversation",
+    });
+
+    await userEvent.hover(row(/Invoice/u));
+    await userEvent.click(boxes.first());
+    await userEvent.click(boxes.last(), { modifiers: ["Shift"] });
+    await choose(/Lunch/u, "Archive");
+    await expect.poll(counts).toStrictEqual([5, 5, 4]);
+
+    await userEvent.click(page.getByRole("button", { name: "Undo" }));
+    await expect.poll(counts).toStrictEqual([7, 5, 4]);
+  });
+
   it("marks a conversation read once it is open", async () => {
     const sent = await stubMail();
 

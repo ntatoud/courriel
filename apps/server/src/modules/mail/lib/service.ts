@@ -129,10 +129,8 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) => read(credentials, (reading) => deleteLabel(reading, label)),
       discardDraft: (credentials: MailCredentials, messageId: string) =>
         read(credentials, (reading) => discardDraft(reading, messageId)),
-      folders: (
-        credentials: MailCredentials,
-        grouped: Parameters<typeof listFolders>[1]
-      ) => browse(credentials, (browsing) => listFolders(browsing, grouped)),
+      folders: (credentials: MailCredentials) =>
+        browse(credentials, listFolders),
       renameLabel: (
         credentials: MailCredentials,
         change: Parameters<typeof renameLabel>[1]

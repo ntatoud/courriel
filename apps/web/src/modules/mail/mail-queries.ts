@@ -48,8 +48,8 @@ export const isReadDue = (query: Query) =>
 const groupedBy = (grouped: readonly Category[]) =>
   grouped.length > 0 ? { grouped } : {};
 
-export const foldersQuery = (account: string, grouped: readonly Category[]) => {
-  const input = { query: { account, ...groupedBy(grouped) } };
+export const foldersQuery = (account: string) => {
+  const input = { query: { account } };
 
   const options = api.mail.folders.queryOptions({
     ...reading,

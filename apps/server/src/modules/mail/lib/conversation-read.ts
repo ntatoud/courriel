@@ -13,8 +13,10 @@ import {
   dateOf,
   hasFlag,
   isDraft,
+  isReceived,
   peopleOf,
   senderOf,
+  withInboxLabel,
 } from "#/modules/mail/lib/envelope.ts";
 import { foldersOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { headerOf } from "#/modules/mail/lib/headers.ts";
@@ -147,6 +149,7 @@ const messageOf = (
     draft: isDraft(message),
     from,
     messageId: envelope.messageId ?? null,
+    received: isReceived(message),
     references: referencesOf(message),
     replyTo: peopleOf(envelope.replyTo),
     starred: hasFlag(message, "Flagged"),
@@ -201,7 +204,7 @@ const read = async ({ client }: Connection, { folder, id }: Wanted) => {
     }))
   );
 
-  return messages.map((message) => ({
+  return withInboxLabel(client, messages).map((message) => ({
     labels: message.labels ?? new Set<string>(),
     message: messageOf(message, {
       ...contentOf(message, texts, images),

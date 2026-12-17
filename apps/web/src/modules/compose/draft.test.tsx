@@ -26,6 +26,7 @@ const received = {
   from: grace,
   html: "<style>p{color:red}</style><p>Plan</p><script>alert(1)</script>",
   messageId: "<plan@example.com>",
+  received: true,
   references: ["<first@example.com>"],
   replyTo: [],
   starred: false,

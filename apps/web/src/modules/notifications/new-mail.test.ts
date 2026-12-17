@@ -15,12 +15,14 @@ const conversation = (id: string, date: Date | null, unread: boolean) =>
     hasAttachments: false,
     hasDraft: false,
     id,
+    primary: true,
     senders: [],
     snippet: "",
     starred: false,
     subject: id,
     to: [],
     unread,
+    unreadIn: unread ? ["inbox"] : [],
   });
 
 describe(newMailIn, () => {

@@ -75,13 +75,13 @@ const threadsOfUnread = async (
   return done(await client.search(ofThreads([...ids]))).join(",");
 };
 
-/** How many unread messages each place holds: each counts where the newest message of its conversation is. */
+/** How many unread messages each category holds: each counts where the newest message of its conversation is. */
 export const countUnread = async (client: ImapFlow, surveyed: Survey) => {
   const found = await unseen(client);
   const unread = found.filter((seq) => surveyed.listed.has(seq));
 
-  if (!surveyed.isSorted || !Arr.isArrayNonEmpty(unread)) {
-    return (place: Category | null) => (place === null ? unread.length : 0);
+  if (!Arr.isArrayNonEmpty(unread)) {
+    return () => 0;
   }
 
   const isUnread = new Set(unread);
@@ -93,7 +93,7 @@ export const countUnread = async (client: ImapFlow, surveyed: Survey) => {
 
   const places = placesOf(surveyed, messages);
 
-  return (place: Category | null) =>
+  return (place: Category) =>
     messages.filter(
       ({ seq, threadId = "" }) =>
         isUnread.has(seq) && places.get(threadId) === place

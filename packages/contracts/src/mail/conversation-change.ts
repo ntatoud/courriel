@@ -5,8 +5,8 @@ const Folders = Schema.Array(Schema.String);
 export const MAX_CONVERSATIONS = 500;
 
 /**
- * An action on the conversations `ids`, as seen from `folder`. `File` out of `inbox` archives. `MarkRead` unread and `Star`
- * touch only the newest message but a draft, their opposite every one. `Restore` takes out of Spam or Trash, into
+ * An action on the conversations `ids`, as seen from `folder`. `File` out of `inbox` archives. `MarkRead` unread
+ * touches only the newest message received, `Star` the newest but a draft, their opposite every one. `Restore` takes out of Spam or Trash, into
  * `folders`; `Delete` is for good, and refused outside those two. `messages` limits it to those, for an exact undo.
  */
 export const ConversationChange = Schema.Struct({

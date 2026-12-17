@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Struct } from "effect";
+import type { ImapFlow } from "imapflow";
 
 import { categoryOf } from "@courriel/contracts/mail/category";
-import type { Category } from "@courriel/contracts/mail/category";
 import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import {
   Folder,
@@ -14,8 +14,10 @@ import type { FolderRole } from "@courriel/contracts/mail/folder";
 
 import { attempt, roleOf, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
-import { countUnread } from "#/modules/mail/lib/placement.ts";
-import { survey } from "#/modules/mail/lib/scan.ts";
+import {
+  countUnreadByLabel,
+  countUnreadHere,
+} from "#/modules/mail/lib/unread.ts";
 
 const isRole = (id: string): id is FolderRole =>
   FOLDER_ROLES.some((role) => role === id);
@@ -56,37 +58,69 @@ export const pathOf = Effect.fnUntraced(function* pathOf(
   return path ?? (yield* Effect.fail(FolderNotFound.make({})));
 });
 
-/** Gmail's folders, then the labels; the unread messages of the inbox are those of the conversations it lists with `grouped` set apart. */
+const MOST_LABELS_OPENED = 25;
+
+const isUncounted = ({ role, unread }: Folder) =>
+  role === "inbox"
+    ? unread > 0
+    : unread > 1 && (role === null || role === "spam");
+
+const countByLabel = Effect.fnUntraced(
+  function* countByLabel(connection: Connection) {
+    const { client } = connection;
+
+    return yield* withMailbox(
+      client,
+      yield* pathOf(connection, "all"),
+      async () => await countUnreadByLabel(client)
+    );
+  },
+  Effect.catchTag("FolderNotFound", () => Effect.succeed(null))
+);
+
+const countIn = (client: ImapFlow, { name, role, unread }: Folder) =>
+  withMailbox(
+    client,
+    name,
+    async () => await countUnreadHere(client, { isInbox: role === "inbox" })
+  ).pipe(Effect.catchTag("FolderNotFound", () => Effect.succeed(unread)));
+
+/**
+ * Gmail's folders, then the labels. The unread of the inbox, of Spam and of a label are conversations: `STATUS` counts
+ * messages, so it only tells which of them to open. Without All Mail each label is opened in turn: past
+ * `MOST_LABELS_OPENED` they keep the count of `STATUS`, or the folders would time out.
+ */
 export const listFolders = Effect.fn("listFolders")(function* listFolders(
-  connection: Connection,
-  grouped: readonly Category[] = []
+  connection: Connection
 ) {
-  const { client } = connection;
   const folders = yield* readFolders(connection);
 
-  if (grouped.length === 0) {
-    return folders;
-  }
+  const uncounted = folders.filter(isUncounted);
+  const labels = uncounted.filter(({ role }) => role === null);
+  const byLabel = labels.length > 0 ? yield* countByLabel(connection) : null;
 
-  const unread = yield* pathOf(connection, "inbox").pipe(
-    Effect.flatMap((path) =>
-      withMailbox(client, path, async () => {
-        const surveyed = await survey(client, { folder: "inbox", grouped });
-        const unreadIn = await countUnread(client, surveyed);
-
-        return unreadIn(null);
-      })
-    ),
-    Effect.catchTag("FolderNotFound", () => Effect.succeed(null))
+  const left = new Set(
+    byLabel === null ? labels.slice(MOST_LABELS_OPENED) : []
   );
 
-  return unread === null
-    ? folders
-    : folders.map((folder) =>
-        folder.role === "inbox"
-          ? Folder.make(Struct.assign(folder, { unread }))
-          : folder
-      );
+  const counted: Folder[] = [];
+
+  for (const folder of folders) {
+    const ofLabel = folder.role === null ? byLabel : null;
+
+    const count =
+      ofLabel === null
+        ? countIn(connection.client, folder)
+        : Effect.succeed(ofLabel.get(folder.name) ?? 0);
+
+    counted.push(
+      isUncounted(folder) && !left.has(folder)
+        ? Folder.make(Struct.assign(folder, { unread: yield* count }))
+        : folder
+    );
+  }
+
+  return counted;
 });
 
 /**

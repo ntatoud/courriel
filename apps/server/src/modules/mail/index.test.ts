@@ -142,10 +142,12 @@ const workEmail = "ada@engines.example";
 
 const account = async ({
   categories = "sorted",
+  hidden = [],
   mails = messages,
   ...refusal
 }: {
   readonly categories?: "ignored" | "refused" | "sorted";
+  readonly hidden?: readonly string[];
   readonly imap?: string;
   readonly mails?: readonly Seed[];
   readonly smtp?: string;
@@ -154,6 +156,7 @@ const account = async ({
     {
       categories,
       email,
+      hidden,
       labels: ["Work/Bills"],
       messages: mails,
       password,
@@ -491,10 +494,12 @@ describe("/api/mail, reading", () => {
           from: grace,
           html: '<style>p{color:red}</style><p>Réglé</p><img src="data:image/png;base64,AAEC">',
           messageId: "<invoice@example.com>",
+          received: true,
           unread: true,
           unsubscribe: { _tag: "Mail" },
         },
         {
+          received: false,
           references: ["<invoice@example.com>"],
           text: "Thanks Grace",
           to: [grace],
@@ -644,6 +649,58 @@ const pagesOf = async (
     : [...ids, ...(await pagesOf({ list }, query, next))];
 };
 
+describe("/api/mail/folders", () => {
+  it.each([
+    { hidden: [], what: "Gmail shows All Mail" },
+    { hidden: ["[Gmail]/Tous les messages"], what: "Gmail hides All Mail" },
+  ])(
+    "counts an unread conversation once, in the inbox when it is of Primary, when $what",
+    async ({ hidden }) => {
+      const mails = inboxOf([
+        ["letter", "primary"],
+        ["letter", "primary"],
+        ["read", "primary"],
+        ["offer", "promotions"],
+        ["offer", "promotions"],
+        ["scam", "primary"],
+        ["scam", "primary"],
+      ]);
+
+      const { get, list } = await connected({
+        hidden,
+        mails: mails.map((each) => ({
+          ...each,
+          flags: each.thread === "read" ? [SEEN] : [],
+          labels: each.thread === "scam" ? [] : [INBOX, "Work/Bills"],
+          place: each.thread === "scam" ? "spam" : "all",
+        })),
+      });
+
+      const answer = await get("folders");
+      const folders = decodeFolders(await answer.json());
+
+      const countOf = (id: string) =>
+        folders.find((folder) => folder.id === id);
+
+      expect(["inbox", "label:Work/Bills", "spam"].map(countOf)).toMatchObject([
+        { total: 5, unread: 1 },
+        { total: 5, unread: 2 },
+        { total: 2, unread: 1 },
+      ]);
+
+      const { conversations } = await list("folder=inbox");
+
+      expect(
+        conversations.map(({ id, unreadIn }) => [id, unreadIn.toSorted()])
+      ).toStrictEqual([
+        ["offer", ["label:Work/Bills"]],
+        ["read", []],
+        ["letter", ["inbox", "label:Work/Bills"]],
+      ]);
+    }
+  );
+});
+
 describe("/api/mail/conversations, with categories grouped", () => {
   it("shows each conversation in the inbox or in its group, in the one of its newest message, across pages", async () => {
     const mailbox = await connected({
@@ -705,6 +762,31 @@ describe("/api/mail/conversations, with categories grouped", () => {
     ]);
   });
 
+  it("tells where each conversation counts as unread", async () => {
+    const mails = inboxOf([
+      ["archived", "primary"],
+      ["archived", "primary"],
+      ["offer", "promotions"],
+      ["letter", "primary"],
+    ]);
+
+    const { list } = await connected({
+      mails: mails.map((each, index) => ({
+        ...each,
+        flags: index === 1 ? [SEEN] : [],
+        labels: index === 0 ? ["Work/Bills"] : [INBOX],
+      })),
+    });
+
+    const { conversations } = await list("folder=inbox");
+
+    expect(conversations).toMatchObject([
+      { id: "letter", primary: true, unreadIn: ["inbox"] },
+      { id: "offer", primary: false, unreadIn: [] },
+      { id: "archived", primary: true, unreadIn: ["label:Work/Bills"] },
+    ]);
+  });
+
   it("keeps the inbox whole with no category grouped", async () => {
     const { list } = await connected({
       mails: inboxOf([
@@ -727,11 +809,12 @@ describe("/api/mail/conversations, with categories grouped", () => {
         mails: inboxOf([
           ["1", "promotions"],
           ["2", "primary"],
+          ["2", "primary"],
         ]),
       });
 
       const { conversations, groups } = await list(`folder=inbox&${GROUPED}`);
-      const folders = await get(`folders?${GROUPED}`);
+      const folders = await get("folders");
 
       expect(conversations.map(({ id }) => id)).toStrictEqual(["2", "1"]);
       expect(groups).toStrictEqual([]);
@@ -765,14 +848,14 @@ describe("/api/mail/conversations, with categories grouped", () => {
     const { groups } = await list(`folder=inbox&${GROUPED}`);
 
     const [folders, held] = await Promise.all([
-      get(`folders?${GROUPED}`),
+      get("folders"),
       get(`conversation-ids?folder=category:promotions&${GROUPED}`),
     ]);
 
     expect(groups).toMatchObject([{ category: "promotions", unread: 2 }]);
     expect(decodeFolders(await folders.json())[0]).toMatchObject({
       total: 9,
-      unread: 3,
+      unread: 1,
     });
     expect(decodeHeld(await held.json())).toStrictEqual([
       { id: "promotion", messages: ["9", "1"], unread: ["1"] },
@@ -895,6 +978,19 @@ describe("/api/mail/conversations/changes", () => {
     return conversations.map(({ id }) => id);
   };
 
+  const mark = async (read: boolean) =>
+    await mailbox.change({
+      action: { _tag: "MarkRead", read },
+      folder: "inbox",
+      ids: ["900"],
+    });
+
+  const unreadInInbox = async () => {
+    const folders = await mailbox.get("folders");
+
+    return decodeFolders(await folders.json())[0]?.unread;
+  };
+
   beforeEach(async () => {
     mailbox = await connected();
   });
@@ -969,6 +1065,14 @@ describe("/api/mail/conversations/changes", () => {
     ).resolves.toMatchObject({
       conversations: [{ id: "900", starred: false, unread: true }],
     });
+  });
+
+  it("counts in the inbox again a conversation the User answered last, marked unread", async () => {
+    await mark(true);
+    await expect(unreadInInbox()).resolves.toBe(0);
+
+    await mark(false);
+    await expect(unreadInInbox()).resolves.toBe(1);
   });
 
   it("keeps one connection for each kind of read", async () => {
@@ -1143,8 +1247,10 @@ describe("/api/mail, writing", () => {
 
     const thread = await readThread();
 
-    expect(thread).toHaveLength(2);
-    expect(thread.at(-1)).toMatchObject({ starred: true, unread: true });
+    expect(thread).toMatchObject([
+      { starred: false, unread: true },
+      { starred: true, unread: false },
+    ]);
   });
 
   it("deletes a draft over the connection that reads, so that the next read is without it", async () => {

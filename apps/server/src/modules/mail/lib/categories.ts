@@ -1,7 +1,11 @@
-import type { ImapFlow } from "imapflow";
+import type { ImapFlow, SearchObject } from "imapflow";
 
 import { CATEGORIES, categoryOf } from "@courriel/contracts/mail/category";
 import type { Category } from "@courriel/contracts/mail/category";
+
+import { done } from "#/modules/mail/lib/connection.ts";
+
+const BY_UID = { uid: true } as const;
 
 const found = async (client: ImapFlow, search: string) => {
   const answer = await client.search({ gmraw: search });
@@ -47,6 +51,18 @@ export const sortInbox = async (
   }
 
   return sorted;
+};
+
+/** The uids of the messages of the Primary tab among those `search` finds: all of them when Gmail refuses to search a category. */
+export const inPrimary = async (client: ImapFlow, search: SearchObject) => {
+  const primary = await client.search(
+    { ...search, gmraw: "category:primary" },
+    BY_UID
+  );
+
+  return done(
+    primary === false ? await client.search(search, BY_UID) : primary
+  );
 };
 
 /** The categories that decide what `folder` lists: only the inbox is sorted. */

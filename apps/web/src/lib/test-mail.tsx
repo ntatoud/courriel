@@ -29,12 +29,14 @@ export const summary = (id: string, subject: string) => ({
   hasAttachments: false,
   hasDraft: false,
   id,
+  primary: true,
   senders: [grace],
   snippet: "Merci",
   starred: false,
   subject,
   to: [me],
   unread: true,
+  unreadIn: ["inbox"],
 });
 
 export const message = {
@@ -54,6 +56,7 @@ export const message = {
   from: grace,
   html: "<p>Merci</p><script>parent.document.title = 'owned'</script><blockquote type=cite>Before</blockquote>",
   messageId: "<invoice@example.com>",
+  received: true,
   references: [],
   replyTo: [],
   starred: false,
