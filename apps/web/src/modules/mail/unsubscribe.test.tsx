@@ -160,6 +160,21 @@ describe(UnsubscribeButton, () => {
     await expect.element(item).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
 
+    const boxes = page.getByRole("checkbox", {
+      name: "Select the conversation",
+    });
+
+    await userEvent.click(boxes.nth(1));
+    await userEvent.click(boxes.nth(2));
+    await userEvent.click(page.getByRole("link", { name: /Photos/u }), {
+      button: "right",
+    });
+    await expect
+      .element(page.getByRole("menu").getByText("2 selected"))
+      .toBeVisible();
+    await expect.element(item).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
     router.history.push(`${MAILBOX}/spam`);
     await userEvent.click(page.getByRole("link", { name: /Photos/u }), {
       button: "right",
