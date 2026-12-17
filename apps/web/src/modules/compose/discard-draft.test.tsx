@@ -420,6 +420,9 @@ describe(ComposeProvider, () => {
       await expect.element(row).not.toBeInTheDocument();
       await expect.element(drafts.getByText("2 in total")).toBeInTheDocument();
       expect(gmail.discards()).toBe(0);
+
+      await userEvent.click(deleteNow);
+      await expect.poll(gmail.discards).toBe(1);
     });
 
     it("leaves nothing to open in its place", async () => {
