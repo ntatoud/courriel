@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
-import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 import {
   Menu,
   MenuContent,
@@ -18,10 +17,10 @@ import {
 } from "@courriel/ui/menu";
 import { SidebarMenuButton, useSidebar } from "@courriel/ui/sidebar";
 
+import { AccountAvatar } from "#/modules/accounts/account-avatar.tsx";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
 import { useAccountStates } from "#/modules/accounts/use-account-states.ts";
-import { initialOf } from "#/modules/mail/correspondents.ts";
 
 const AccountItem = ({
   email,
@@ -47,6 +46,7 @@ const AccountItem = ({
     }
   >
     <RiCheckLine aria-hidden className={isCurrent ? "" : "invisible"} />
+    <AccountAvatar account={email} size="sm" />
     <span className="min-w-0 flex-1 truncate">{email}</span>
     {isRefused ? (
       <span className="text-destructive text-xs">{m.accounts_refused()}</span>
@@ -81,11 +81,7 @@ export const AccountMenu = () => {
         render={<MenuTrigger />}
         tooltip={m.accounts_current({ email: account })}
       >
-        <Avatar size="sm">
-          <AvatarFallback>
-            {initialOf({ address: account, name: "" })}
-          </AvatarFallback>
-        </Avatar>
+        <AccountAvatar account={account} size="sm" />
         {isCollapsed ? null : (
           <>
             <span className="min-w-0 flex-1 truncate text-left text-xs">

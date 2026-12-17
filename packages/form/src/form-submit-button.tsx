@@ -21,9 +21,10 @@ export function FormSubmitButton({
   children,
   form: formId,
   variant,
+  "aria-label": ariaLabel,
 }: { size?: Size } & Pick<
   ComponentProps<typeof Button>,
-  "children" | "className" | "form" | "variant"
+  "aria-label" | "children" | "className" | "form" | "variant"
 >) {
   const form = useFormContext();
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
@@ -44,6 +45,7 @@ export function FormSubmitButton({
         size={buttonSize[size]}
         variant={variant}
         disabled={isSubmitting || blocked !== null}
+        aria-label={ariaLabel}
         aria-describedby={blocked === null ? undefined : reasonId}
         focusableWhenDisabled
       >

@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@courriel/ui/button";
 import { toast } from "@courriel/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { forgetPicture } from "#/modules/accounts/account-picture.ts";
 import { forgetLastAccount } from "#/modules/accounts/last-account.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
@@ -25,6 +26,7 @@ const forgetOnDevice = (account: string) => {
   keepSignature(account, "");
   forgetLastAccount(account);
   forgetLabelColors(account);
+  forgetPicture(account);
 };
 
 export const AccountSetting = ({

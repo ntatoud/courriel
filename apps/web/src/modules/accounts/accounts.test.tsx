@@ -1,8 +1,8 @@
-import { Deferred, Effect } from "effect";
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { engines, me, renderMail, stubAccounts } from "#/lib/test-mail.tsx";
+import { heldBack } from "#/lib/test-utils.tsx";
 import { AccountMenu } from "#/modules/accounts/account-menu.tsx";
 import { AccountRefused } from "#/modules/accounts/account-refused.tsx";
 import { AccountShortcuts } from "#/modules/accounts/account-shortcuts.tsx";
@@ -21,21 +21,6 @@ const currentAccount = (email: string) =>
   page.getByRole("button", { name: `Account ${email}` });
 
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
-
-const heldBack = () => {
-  const answered = Effect.runSync(Deferred.make<null>());
-
-  const letGo = () => {
-    Effect.runSync(Deferred.succeed(answered, null));
-  };
-
-  onTestFinished(letGo);
-
-  return {
-    letGo,
-    until: Effect.runPromise(Effect.asVoid(Deferred.await(answered))),
-  };
-};
 
 const composer = page.getByRole("dialog");
 

@@ -3,7 +3,7 @@ import { m } from "@courriel/i18n/messages";
 
 type Person = typeof Correspondent.Type;
 
-const isSame = (one: string, other: string) =>
+export const isSame = (one: string, other: string) =>
   one.toLowerCase() === other.toLowerCase();
 
 /** The name someone goes by in full: the User is "me", a sender without a name their address. */

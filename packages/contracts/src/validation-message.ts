@@ -7,6 +7,7 @@ import type { Schema } from "effect";
  */
 export interface ValidationMessages {
   readonly validation_email_invalid: undefined;
+  readonly validation_https_link: undefined;
   readonly validation_required: undefined;
   readonly validation_too_long: { readonly max: number };
   readonly validation_too_short: { readonly min: number };
