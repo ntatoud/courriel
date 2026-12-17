@@ -346,7 +346,11 @@ export const imapCommands = (logIn: LogIn) =>
     [
       "LOGIN",
       ({ args: [user, password], session }) => {
-        const store = logIn(valueOf(user), valueOf(password));
+        const { refusal, store } = logIn(valueOf(user), valueOf(password));
+
+        if (refusal !== undefined) {
+          return refusal;
+        }
 
         if (store === null) {
           return "NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)";

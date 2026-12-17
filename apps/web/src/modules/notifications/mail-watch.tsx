@@ -6,6 +6,7 @@ import { m } from "@courriel/i18n/messages";
 import { usePreference } from "@courriel/ui/preferences";
 
 import { api } from "#/lib/api.ts";
+import type { Account } from "#/modules/accounts/account.ts";
 import {
   unreadIn,
   useAccountStates,
@@ -98,7 +99,7 @@ export const MailWatch = ({
   accounts,
   shown,
 }: {
-  readonly accounts: readonly { readonly email: string }[];
+  readonly accounts: readonly Account[];
   readonly shown: string;
 }) => {
   const unread = unreadIn(useAccountStates(accounts));

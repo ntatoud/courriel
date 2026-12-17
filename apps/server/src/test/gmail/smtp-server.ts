@@ -34,7 +34,13 @@ const conversation = (logIn: LogIn) => {
           .toString()
           .split("\0");
 
-        store = logIn(user, password);
+        const opened = logIn(user, password);
+
+        if (opened.refusal !== undefined) {
+          return opened.refusal;
+        }
+
+        ({ store } = opened);
 
         return store === null
           ? "535 5.7.8 Username and Password not accepted"

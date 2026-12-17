@@ -1,11 +1,10 @@
 import { useQueries } from "@tanstack/react-query";
 
+import type { Account } from "#/modules/accounts/account.ts";
 import { foldersQuery, isRefused } from "#/modules/mail/mail-queries.ts";
 
 /** What waits in the inbox of each account, and whether Google still takes its app password. */
-export const useAccountStates = (
-  accounts: readonly { readonly email: string }[]
-) => {
+export const useAccountStates = (accounts: readonly Account[]) => {
   const results = useQueries({
     queries: accounts.map(({ email }) => foldersQuery(email)),
   });

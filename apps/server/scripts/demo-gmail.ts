@@ -22,7 +22,7 @@ const start = async () => {
     [DEMO_WORK_EMAIL, mailStore(demoWorkMail(now), DEMO_WORK_LABELS)],
   ]);
 
-  const logIn = (user: string) => stores.get(user) ?? null;
+  const logIn = (user: string) => ({ store: stores.get(user) ?? null });
 
   const [imap, smtp] = await Promise.all([
     startImapServer(logIn, IMAP_PORT),

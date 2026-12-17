@@ -24,13 +24,30 @@ const failed = (cause: unknown) =>
 export const attempt = <Answer>(command: () => Promise<Answer>) =>
   Effect.tryPromise(command).pipe(Effect.catch(({ cause }) => failed(cause)));
 
+const ABOUT_PASSWORD = /AUTHENTICATIONFAILED|invalid credentials|password/iu;
+
+// WARNING: the IMAP client calls any refused login an authentication failure, also when Gmail is only too busy for it.
+const isPasswordRefused = (cause: unknown) => {
+  if (!Predicate.hasProperty(cause, "authenticationFailed")) {
+    return false;
+  }
+
+  const code = Predicate.hasProperty(cause, "serverResponseCode")
+    ? cause.serverResponseCode
+    : "";
+
+  const text = Predicate.hasProperty(cause, "response") ? cause.response : "";
+
+  return ABOUT_PASSWORD.test(`${String(code)} ${String(text)}`);
+};
+
 const logIn = (client: ImapFlow) =>
   Effect.tryPromise(async () => {
     await client.connect();
   }).pipe(
     Effect.catch(
       Effect.fnUntraced(function* refuse({ cause }) {
-        if (Predicate.hasProperty(cause, "authenticationFailed")) {
+        if (isPasswordRefused(cause)) {
           return yield* Effect.fail(MailCredentialsRefused.make({}));
         }
 

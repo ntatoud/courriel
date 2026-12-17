@@ -3,13 +3,15 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
 
+import type { Account } from "#/modules/accounts/account.ts";
+
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 /** A key for each of the first nine accounts, in the order of the menu; a single account has nowhere to go. */
 export const AccountShortcuts = ({
   accounts,
 }: {
-  readonly accounts: readonly { readonly email: string }[];
+  readonly accounts: readonly Account[];
 }) => {
   const navigate = useNavigate();
 

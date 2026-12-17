@@ -1,5 +1,6 @@
 import { Navigate } from "@tanstack/react-router";
 
+import type { Account } from "#/modules/accounts/account.ts";
 import { accountToShow } from "#/modules/accounts/last-account.ts";
 import type { MailSearch } from "#/modules/mail/mail-search.ts";
 
@@ -11,7 +12,7 @@ export const ToMailbox = ({
   folder,
   search = NO_SEARCH,
 }: {
-  readonly accounts: readonly { readonly email: string }[];
+  readonly accounts: readonly Account[];
   readonly conversation?: string | undefined;
   readonly folder: string;
   readonly search?: typeof MailSearch.Type;

@@ -9,6 +9,7 @@ import { SidebarProvider } from "@courriel/ui/sidebar";
 import { AccountContext } from "#/modules/accounts/account-context.ts";
 import { AccountRefused } from "#/modules/accounts/account-refused.tsx";
 import { AccountShortcuts } from "#/modules/accounts/account-shortcuts.tsx";
+import type { Account } from "#/modules/accounts/account.ts";
 import { keepLastAccount } from "#/modules/accounts/last-account.ts";
 import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { RestoreDraft } from "#/modules/compose/restore-draft.tsx";
@@ -48,7 +49,7 @@ export const MailShell = ({
   openId,
   search,
 }: {
-  readonly accounts: readonly { readonly email: string }[];
+  readonly accounts: readonly Account[];
   readonly children: ReactNode;
   readonly email: string;
   readonly folder: string;

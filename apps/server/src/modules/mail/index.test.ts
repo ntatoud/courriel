@@ -129,9 +129,11 @@ const messages = [
 const password = "abcdefghijklmnop";
 const workEmail = "ada@engines.example";
 
-const account = async () => {
+const account = async (
+  refusal: { readonly imap?: string; readonly smtp?: string } = {}
+) => {
   const gmail = await fakeGmail([
-    { email, labels: ["Work/Bills"], messages, password },
+    { email, labels: ["Work/Bills"], messages, password, refusal },
     {
       email: workEmail,
       messages: [
@@ -192,8 +194,8 @@ type Body =
   | { readonly messageId: string }
   | { readonly name: string; readonly to?: string };
 
-const connected = async () => {
-  const { gmail, handler } = await account();
+const connected = async (refusal?: Parameters<typeof account>[0]) => {
+  const { gmail, handler } = await account(refusal);
   const response = await connect(handler, "abcd efgh ijkl mnop");
   const [cookie = ""] = response.headers.getSetCookie();
   const headers = { cookie: cookie.split(";")[0] ?? "" };
@@ -260,6 +262,24 @@ describe("/api/mail/accounts", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+
+  it.each([
+    [403, "NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)"],
+    [403, "NO [ALERT] Invalid credentials (Failure)"],
+    [403, "NO [ALERT] Application-specific password required (Failure)"],
+    [502, "NO [ALERT] Too many simultaneous connections. (Failure)"],
+    [502, "NO [ALERT] Account exceeded command or bandwidth limits. (Failure)"],
+    [502, "NO [OVERQUOTA] Account exceeded command or bandwidth limits."],
+    [502, "NO [UNAVAILABLE] Temporary authentication failure"],
+    [502, "NO [INUSE] Mailbox in use"],
+    [502, "NO Lookup failed"],
+    [502, "BAD Server busy"],
+  ])("answers %i to a login Gmail answers: %s", async (status, imap) => {
+    const { handler } = await account({ imap });
+    const response = await connect(handler, password);
+
+    expect(response.status).toBe(status);
   });
 
   it("tells Gmail out of reach from a refused password", async () => {
@@ -624,6 +644,19 @@ describe("/api/mail, writing", () => {
 
     return decodeConversation(await response.json()).messages;
   };
+
+  it.each([
+    [403, "535 5.7.8 Username and Password not accepted"],
+    [403, "534 5.7.9 Application-specific password required"],
+    [502, "454 4.7.0 Too many login attempts, please try again later"],
+    [502, "454 4.7.0 Temporary authentication failure"],
+    [502, "421 4.7.0 Try again later, closing connection"],
+  ])("answers %i to a send Gmail answers: %s", async (status, smtp) => {
+    const { post } = await connected({ smtp });
+    const response = await post("messages", written);
+
+    expect(response.status).toBe(status);
+  });
 
   it("sends a reply under the name of the User, in its conversation, its hidden recipients hidden", async () => {
     const response = await mailbox.post("messages", written);

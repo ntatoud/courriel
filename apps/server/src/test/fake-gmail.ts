@@ -10,6 +10,7 @@ interface Account {
   readonly labels?: readonly string[];
   readonly messages: readonly Seed[];
   readonly password: string;
+  readonly refusal?: { readonly imap?: string; readonly smtp?: string };
 }
 
 /**
@@ -19,27 +20,39 @@ interface Account {
 export const fakeGmail = async (accounts: readonly Account[]) => {
   const logins = new Map<string, number>();
 
-  const known = accounts.map(({ email, labels = [], messages, password }) => ({
-    email,
-    password,
-    store: mailStore(messages, labels),
-  }));
+  const known = accounts.map(
+    ({ email, labels = [], messages, password, refusal = {} }) => ({
+      email,
+      password,
+      refusal,
+      store: mailStore(messages, labels),
+    })
+  );
 
-  const open = (user: string, given: string) =>
-    known.find(({ email, password }) => user === email && given === password)
-      ?.store ?? null;
+  const open = (protocol: "imap" | "smtp", user: string, given: string) => {
+    const found = known.find(
+      ({ email, password }) => user === email && given === password
+    );
+
+    return {
+      refusal: found?.refusal[protocol],
+      store: found?.store ?? null,
+    };
+  };
 
   const imap = await startImapServer((user, given) => {
-    const store = open(user, given);
+    const opened = open("imap", user, given);
 
-    if (store !== null) {
+    if (opened.store !== null && opened.refusal === undefined) {
       logins.set(user, (logins.get(user) ?? 0) + 1);
     }
 
-    return store;
+    return opened;
   });
 
-  const smtp = await startSmtpServer(open);
+  const smtp = await startSmtpServer((user, given) =>
+    open("smtp", user, given)
+  );
 
   afterAll(() => {
     imap.stop();
