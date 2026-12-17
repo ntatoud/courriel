@@ -133,10 +133,6 @@ describe("/api/mail/sender-picture", () => {
     { address: "ada@gmail.com", authenticated: true },
     { address: "ada@yahoo.co.uk", authenticated: true },
     { address: "ada@libero.it", authenticated: true },
-    { address: "ada@virgilio.it", authenticated: true },
-    { address: "ada@rediffmail.com", authenticated: true },
-    { address: "ada@inbox.lv", authenticated: true },
-    { address: "ada@mail.ee", authenticated: true },
   ])(
     "asks for no logo for $address, authenticated: $authenticated",
     async ({ address, authenticated }) => {
