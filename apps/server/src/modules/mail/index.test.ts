@@ -4,16 +4,21 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
+import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import { testApp } from "#/test/harness.ts";
 
 const decodeConversation = Schema.decodeUnknownSync(Conversation);
+
+const decodeDraft = Schema.decodeUnknownSync(
+  Schema.Struct({ messageId: Schema.String })
+);
+
 const decodeList = Schema.decodeUnknownSync(ConversationList);
 
 const MAIL = "http://localhost/api/mail";
 const ACCOUNT = `${MAIL}/account`;
-const CHANGES = `${MAIL}/conversations/changes`;
 
 const email = "ada@example.com";
 const grace = { address: "grace@example.com", name: "Grace Hopper" };
@@ -124,7 +129,7 @@ const account = async () => {
     password,
   });
 
-  return { gmail, handler: testApp({ COURRIEL_IMAP_URL: gmail.url }) };
+  return { gmail, handler: testApp(gmail.env) };
 };
 
 const connect = async (
@@ -138,6 +143,11 @@ const connect = async (
       method: "POST",
     })
   );
+
+type Body =
+  | typeof ConversationChange.Encoded
+  | typeof OutgoingMessage.Encoded
+  | { readonly messageId: string };
 
 const connected = async () => {
   const { gmail, handler } = await account();
@@ -154,20 +164,24 @@ const connected = async () => {
     return decodeList(await answer.json());
   };
 
+  const post = async (path: string, body: Body) =>
+    await handler(
+      new Request(`${MAIL}/${path}`, {
+        body: JSON.stringify(body),
+        headers: { ...headers, "content-type": "application/json" },
+        method: "POST",
+      })
+    );
+
   return {
     change: async (body: typeof ConversationChange.Encoded) =>
-      await handler(
-        new Request(CHANGES, {
-          body: JSON.stringify(body),
-          headers: { ...headers, "content-type": "application/json" },
-          method: "POST",
-        })
-      ),
+      await post("conversations/changes", body),
     cookie,
     get,
     gmail,
     handler,
     list,
+    post,
   };
 };
 
@@ -417,5 +431,145 @@ describe("/api/mail/conversations/changes", () => {
     await mailbox.get("conversations/900?folder=inbox");
 
     expect(mailbox.gmail.stats.logins).toBe(logins + 1);
+  });
+});
+
+describe("/api/mail, writing", () => {
+  let mailbox: Connected;
+
+  beforeEach(async () => {
+    mailbox = await connected();
+  });
+
+  const written = {
+    bcc: [{ address: "hidden@example.com", name: "" }],
+    cc: [],
+    files: [
+      {
+        content: Buffer.from("Hello").toString("base64"),
+        name: "note.txt",
+        type: "text/plain",
+      },
+    ],
+    forwarded: [],
+    html: "<p>See <b>you</b></p>",
+    inReplyTo: "<invoice@example.com>",
+    references: ["<invoice@example.com>"],
+    replaces: null,
+    subject: "Re: Invoice",
+    text: "See you",
+    to: [grace],
+  };
+
+  const keep = async (replaces: string | null) => {
+    const response = await mailbox.post("drafts", { ...written, replaces });
+
+    return decodeDraft(await response.json()).messageId;
+  };
+
+  const readThread = async () => {
+    const response = await mailbox.get("conversations/900?folder=inbox");
+
+    return decodeConversation(await response.json()).messages;
+  };
+
+  it("sends a reply under the name of the User, in its conversation, its hidden recipients hidden", async () => {
+    const response = await mailbox.post("messages", written);
+
+    expect(response.status).toBe(204);
+
+    const thread = await readThread();
+
+    expect(thread.at(-1)).toMatchObject({
+      attachments: [{ name: "note.txt", type: "text/plain" }],
+      bcc: [],
+      draft: false,
+      from: me,
+      html: "<p>See <b>you</b></p>",
+      references: ["<invoice@example.com>"],
+      text: "See you",
+      to: [grace],
+    });
+  });
+
+  it("forwards a file of a message already in the account", async () => {
+    const [invoiced] = await readThread();
+
+    await mailbox.post("messages", {
+      ...written,
+      files: [],
+      forwarded: [{ folder: "inbox", part: "2", uid: invoiced?.uid ?? 0 }],
+    });
+
+    const after = await readThread();
+
+    expect(after.at(-1)?.attachments).toMatchObject([
+      { name: "page.html", type: "text/html" },
+    ]);
+  });
+
+  it("keeps a draft whole, replaces it, then sends it and leaves none behind", async () => {
+    const messageId = await keep(await keep(null));
+    const drafts = await mailbox.list("folder=drafts");
+    const thread = await readThread();
+
+    expect(drafts.conversations).toMatchObject([{ id: "900" }]);
+    expect(thread.at(-1)).toMatchObject({
+      bcc: written.bcc,
+      draft: true,
+      messageId,
+    });
+
+    await mailbox.post("messages", { ...written, replaces: messageId });
+
+    await expect(mailbox.list("folder=drafts")).resolves.toMatchObject({
+      conversations: [],
+    });
+    await expect(mailbox.list("folder=trash")).resolves.toMatchObject({
+      conversations: [],
+    });
+  });
+
+  it("deletes a draft for good, and no other message", async () => {
+    const messageId = await keep(null);
+
+    await mailbox.post("drafts/discard", { messageId });
+    await mailbox.post("drafts/discard", {
+      messageId: "<invoice@example.com>",
+    });
+
+    await expect(readThread()).resolves.toHaveLength(2);
+  });
+
+  it("tells a recipient Gmail refuses, and keeps the draft", async () => {
+    const messageId = await keep(null);
+
+    const response = await mailbox.post("messages", {
+      ...written,
+      bcc: [],
+      replaces: messageId,
+      to: [{ address: "grace@nowhere.invalid", name: "" }],
+    });
+
+    expect(response.status).toBe(422);
+    await expect(mailbox.list("folder=drafts")).resolves.toMatchObject({
+      conversations: [{ id: "900" }],
+    });
+  });
+
+  it("lists who the User writes to, the most written to first", async () => {
+    await mailbox.post("messages", {
+      ...written,
+      bcc: [],
+      cc: [{ address: "GRACE@example.com", name: "" }],
+      to: [{ address: "linus@example.com", name: "Linus" }],
+    });
+
+    const response = await mailbox.get("contacts");
+
+    await expect(response.json()).resolves.toStrictEqual([
+      { address: "GRACE@example.com", name: "Grace Hopper" },
+      { address: "linus@example.com", name: "Linus" },
+    ]);
   });
 });

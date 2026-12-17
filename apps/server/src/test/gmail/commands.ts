@@ -34,7 +34,11 @@ const listOf = (token: Token | undefined) =>
 
 const isIn = (set: string, id: number) =>
   set.split(",").some((range) => {
-    const [first = 0, last = first] = range.split(":").map(Number);
+    const [first = 0, last = first] = range
+      .split(":")
+      .map((bound) =>
+        bound === "*" ? Number.POSITIVE_INFINITY : Number(bound)
+      );
 
     return id >= first && id <= last;
   });
@@ -145,6 +149,17 @@ const readKey = (
   const [value, ...after] = rest;
 
   switch (valueOf(name)) {
+    case "HEADER": {
+      const [wanted, ...left] = after;
+
+      return [
+        ({ message }) =>
+          message.entity.headers.get(valueOf(value).toLowerCase()) ===
+          valueOf(wanted),
+        left,
+      ];
+    }
+
     case "OR": {
       const [one, others] = readKey(store, rest);
       const [other, left] = readKey(store, others);
@@ -223,6 +238,21 @@ export const imapCommands = (
   };
 
   return new Map<string, (call: Call) => string>([
+    [
+      "APPEND",
+      ({ args }) => {
+        const [, flags] = args;
+
+        store.add({
+          date: new Date().toISOString(),
+          flags: listOf(flags).map(valueOf),
+          labels: [String.raw`\Draft`],
+          source: valueOf(args.at(-1)),
+        });
+
+        return DONE;
+      },
+    ],
     [
       "CAPABILITY",
       ({ session }) => {

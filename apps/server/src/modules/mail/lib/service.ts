@@ -2,29 +2,40 @@ import { Context, Effect, Layer, RcMap } from "effect";
 
 import type { MailCredentials } from "@courriel/contracts/mail/credentials";
 import { MailUnreachable } from "@courriel/contracts/mail/errors";
+import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
-import { imapServer } from "#/env.ts";
+import { imapServer, smtpServer } from "#/env.ts";
 import { readAttachment } from "#/modules/mail/lib/attachment.ts";
 import { openAccount } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
+import { listContacts } from "#/modules/mail/lib/contacts.ts";
 import { changeConversations } from "#/modules/mail/lib/conversation-change.ts";
 import { listConversations } from "#/modules/mail/lib/conversation-list.ts";
 import { readConversation } from "#/modules/mail/lib/conversation-read.ts";
+import { discardDraft, saveDraft } from "#/modules/mail/lib/draft.ts";
 import { listFolders } from "#/modules/mail/lib/folders.ts";
+import { sendMessage } from "#/modules/mail/lib/send.ts";
 
-type Lane = "browsing" | "reading";
+type Lane = "browsing" | "reading" | "writing";
+
+const PATIENCE = {
+  browsing: "20 seconds",
+  reading: "20 seconds",
+  writing: "3 minutes",
+} as const;
 
 type Use<Answer, Failure> = (
   connection: Connection
 ) => Effect.Effect<Answer, Failure>;
 
 /**
- * Reads and files the mail of a Gmail account over IMAP. Browsing a folder and reading conversations go over a
- * connection each, so neither waits for the other.
+ * Reads and files the mail of a Gmail account over IMAP, and sends it over SMTP. Browsing a folder, reading
+ * conversations and writing go over a connection each, so none waits for the files of another.
  */
 export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
   make: Effect.gen(function* make() {
     const server = yield* imapServer;
+    const sender = yield* smtpServer;
 
     const connections = yield* RcMap.make({
       idleTimeToLive: "5 minutes",
@@ -42,7 +53,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
           Effect.flatMap(use),
           Effect.scoped,
           Effect.timeoutOrElse({
-            duration: "20 seconds",
+            duration: PATIENCE[lane],
             orElse: () => Effect.fail(MailUnreachable.make({})),
           }),
           // WARNING: the map keeps a failed or dropped connection until it idles out: every later read would fail with it.
@@ -55,6 +66,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
 
     const browse = over("browsing");
     const read = over("reading");
+    const write = over("writing");
 
     return {
       attachment: (
@@ -67,6 +79,8 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) => read(credentials, (reading) => changeConversations(reading, wanted)),
       check: (credentials: MailCredentials) =>
         read(credentials, () => Effect.void),
+      contacts: (credentials: MailCredentials) =>
+        write(credentials, listContacts),
       conversation: (
         credentials: MailCredentials,
         wanted: Parameters<typeof readConversation>[1]
@@ -80,8 +94,24 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
             listConversations({ browsing, reading }, wanted)
           )
         ),
+      discardDraft: (credentials: MailCredentials, messageId: string) =>
+        write(credentials, (writing) => discardDraft(writing, messageId)),
       folders: (credentials: MailCredentials) =>
         browse(credentials, listFolders),
+      saveDraft: (
+        credentials: MailCredentials,
+        message: typeof OutgoingMessage.Type
+      ) =>
+        write(credentials, (writing) =>
+          saveDraft(writing, { from: credentials.email, message })
+        ),
+      send: (
+        credentials: MailCredentials,
+        message: typeof OutgoingMessage.Type
+      ) =>
+        write(credentials, (writing) =>
+          sendMessage(writing, { credentials, message, server: sender })
+        ),
     };
   }),
 }) {
