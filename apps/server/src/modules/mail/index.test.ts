@@ -831,6 +831,15 @@ describe("/api/mail, writing", () => {
     await expect(readThread()).resolves.toHaveLength(2);
   });
 
+  it("deletes a draft over the connection that reads, so that the next read is without it", async () => {
+    await readThread();
+    const logins = mailbox.gmail.logins.get(email) ?? 0;
+
+    await mailbox.post("drafts/discard", { messageId: "<none@example.com>" });
+
+    expect(mailbox.gmail.logins.get(email)).toBe(logins);
+  });
+
   it("tells a recipient Gmail refuses, and keeps the draft", async () => {
     const messageId = await keep(null);
 
