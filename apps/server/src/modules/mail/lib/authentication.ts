@@ -1,22 +1,29 @@
 const GMAIL = "mx.google.com";
 
-const VERDICT =
-  /;\s*dmarc=(?<result>\w+)\s*(?:\([^()]*\)\s*)?header\.from=(?<domain>[^\s;]+)/iu;
+const QUOTED = /"(?:[^"\\]|\\.)*"/gu;
+const COMMENT = /\([^()]*\)/gu;
+const UNCLOSED = /["()\\]/u;
+
+const VERDICT = /^dmarc=pass\s+header\.from=(?<domain>\S+)$/iu;
 
 /** `results` is the header on top of the message: the sender may have written those below it. */
 export const isAuthenticated = (results: string, address: string) => {
-  const [server = ""] = results.split(";");
+  // WARNING: Gmail quotes addresses the sender chose, and one may hold a verdict: only what is outside them is Gmail's.
+  const written = results.replaceAll(QUOTED, "_").replaceAll(COMMENT, " ");
 
-  // WARNING: Gmail quotes addresses the sender chose, and one may hold a verdict of its own: two of them prove nothing.
-  if (server.trim() !== GMAIL || results.split(/dmarc\s*=/iu).length !== 2) {
+  const [server = "", ...verdicts] = written
+    .split(";")
+    .map((each) => each.trim());
+
+  if (server !== GMAIL || UNCLOSED.test(written)) {
     return false;
   }
 
-  const { domain = "", result = "" } = VERDICT.exec(results)?.groups ?? {};
+  const given = verdicts.filter((each) => /\bdmarc\s*=/iu.test(each));
+  const domain = VERDICT.exec(given.join(";"))?.groups?.domain;
   const from = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
 
   return (
-    result.toLowerCase() === "pass" &&
-    `.${from}`.endsWith(`.${domain.toLowerCase()}`)
+    domain !== undefined && `.${from}`.endsWith(`.${domain.toLowerCase()}`)
   );
 };

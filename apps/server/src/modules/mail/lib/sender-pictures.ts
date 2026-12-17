@@ -41,8 +41,19 @@ const gravatar = async (
 const UNANSWERED = { freshFor: TEN_MINUTES, picture: null };
 const NOTHING = { freshFor: A_DAY, picture: null };
 
+// WARNING: a resolver keeps the DNS servers of its creation: one shared by every lookup stops at a change of network.
+const openResolver = (server: Option.Option<string>) => {
+  const resolver = new Resolver({ timeout: DNS_PATIENCE_MS, tries: 2 });
+
+  if (Option.isSome(server)) {
+    resolver.setServers([server.value]);
+  }
+
+  return resolver;
+};
+
 const remembered = (
-  resolver: Resolver,
+  server: Option.Option<string>,
   source: (
     resolver: Resolver,
     key: string,
@@ -52,7 +63,7 @@ const remembered = (
   Cache.makeWith(
     (key: string) =>
       Effect.tryPromise(
-        async (signal) => await source(resolver, key, signal)
+        async (signal) => await source(openResolver(server), key, signal)
       ).pipe(
         Effect.timeout(PATIENCE),
         Effect.map((picture) => ({ freshFor: A_DAY, picture })),
@@ -75,15 +86,9 @@ export class SenderPictures extends Context.Service<SenderPictures>()(
   "@courriel/server/SenderPictures",
   {
     make: Effect.gen(function* make() {
-      const resolver = new Resolver({ timeout: DNS_PATIENCE_MS, tries: 2 });
       const server = yield* dnsServer;
-
-      if (Option.isSome(server)) {
-        resolver.setServers([server.value]);
-      }
-
-      const logos = yield* remembered(resolver, brandLogo);
-      const gravatars = yield* remembered(resolver, gravatar);
+      const logos = yield* remembered(server, brandLogo);
+      const gravatars = yield* remembered(server, gravatar);
 
       return {
         find: Effect.fn("SenderPictures.find")(function* find({

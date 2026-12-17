@@ -132,6 +132,11 @@ describe("/api/mail/sender-picture", () => {
     { address: "ceo@forged.example", authenticated: false },
     { address: "ada@gmail.com", authenticated: true },
     { address: "ada@yahoo.co.uk", authenticated: true },
+    { address: "ada@libero.it", authenticated: true },
+    { address: "ada@virgilio.it", authenticated: true },
+    { address: "ada@rediffmail.com", authenticated: true },
+    { address: "ada@inbox.lv", authenticated: true },
+    { address: "ada@mail.ee", authenticated: true },
   ])(
     "asks for no logo for $address, authenticated: $authenticated",
     async ({ address, authenticated }) => {
@@ -230,6 +235,17 @@ const fails = "dmarc=fail (p=NONE sp=NONE dis=NONE) header.from=bank.com";
 const results = (...values: readonly string[]) =>
   values.map((value) => `Authentication-Results: ${value}`);
 
+const readMessage = async (
+  headers: readonly string[],
+  from = "news@bank.com"
+) => {
+  const read = await open([
+    [...headers, `From: Bank <${from}>`, "Subject: Hi", "", "Hi"].join("\r\n"),
+  ]);
+
+  return await read("conversations/1", { folder: "inbox" });
+};
+
 describe("/api/mail/conversations/:id, authenticated", () => {
   it.each([
     ["Gmail says so", true, results(`${GMAIL};\r\n       spf=pass; ${passes}`)],
@@ -238,6 +254,13 @@ describe("/api/mail/conversations/:id, authenticated", () => {
       true,
       results(`${GMAIL}; ${passes}`),
       "news@mail.bank.com",
+    ],
+    [
+      "Gmail says so beside a signature it quotes",
+      true,
+      results(
+        `${GMAIL};\r\n       dkim=pass header.i=@bank.com header.s=s1 header.b="Ab/+c=";\r\n       spf=pass (google.com: domain of "a;b"@bank.com designates 192.0.2.1 as permitted sender) smtp.mailfrom="a;b"@bank.com;\r\n       ${passes}`
+      ),
     ],
     ["nobody says so", false, []],
     ["Gmail says no", false, results(`${GMAIL}; ${fails}`)],
@@ -264,20 +287,28 @@ describe("/api/mail/conversations/:id, authenticated", () => {
       false,
       results(`${GMAIL}; ${passes.replace("bank.com", "evil.com")}`),
     ],
-  ])(
-    "when %s: %s",
-    async (_case, expected, headers, from = "news@bank.com") => {
-      const read = await open([
-        [...headers, `From: Bank <${from}>`, "Subject: Hi", "", "Hi"].join(
-          "\r\n"
-        ),
-      ]);
+  ])("when %s: %s", async (_case, expected, headers, from?: string) => {
+    const response = await readMessage(headers, from);
 
-      const response = await read("conversations/1", { folder: "inbox" });
+    await expect(response.json()).resolves.toMatchObject({
+      messages: [{ authenticated: expected }],
+    });
+  });
 
-      await expect(response.json()).resolves.toMatchObject({
-        messages: [{ authenticated: expected }],
-      });
-    }
-  );
+  it.each([
+    `dkim=pass header.i="; ${passes} "@evil.com`,
+    `spf=pass smtp.mailfrom="; ${passes}; "@evil.com`,
+    String.raw`spf=pass smtp.mailfrom="\"; ${passes}; "@evil.com`,
+    `spf=pass (google.com: domain of "); ${passes}; ("@evil.com designates 192.0.2.1 as permitted sender)`,
+    `spf=pass (google.com: domain of ; ${passes}; @evil.com)`,
+    `spf=pass (a (nested) comment; ${passes}; )`,
+    `spf=pass smtp.mailfrom="; ${passes};`,
+    `spf=pass smtp.mailfrom=x ${passes}`,
+  ])("when the only verdict is the sender's: %s", async (quoted) => {
+    const response = await readMessage(results(`${GMAIL}; ${quoted}`));
+
+    await expect(response.json()).resolves.toMatchObject({
+      messages: [{ authenticated: false }],
+    });
+  });
 });
