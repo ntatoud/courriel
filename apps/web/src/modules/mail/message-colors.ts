@@ -1,146 +1,148 @@
-import { ACCENT_DARK_CARD_COLOR } from "@courriel/brand/background-color";
+import { ACCENT_DARK_SURFACE_COLOR } from "@courriel/brand/background-color";
 import type { ColorSchemeValue } from "@courriel/ui/preferences";
 
+import { legacyColor } from "#/modules/mail/legacy-color.ts";
+
 export interface MessageLook {
-  readonly accent: keyof typeof ACCENT_DARK_CARD_COLOR;
+  readonly accent: keyof typeof ACCENT_DARK_SURFACE_COLOR;
   readonly scheme: ColorSchemeValue;
+  readonly surface: "card" | "popover";
 }
 
-type Darken = (color: string) => string;
+type Use = "ground" | "line" | "text";
 
-const WHITE = /^(?:white|#f{3,8}|rgb\(255, 255, 255\))$/iu;
+const STRING = String.raw`"(?:[^"\\\n]|\\[^])*"|'(?:[^'\\\n]|\\[^])*'`;
+
+const inParentheses = (inner: string) =>
+  String.raw`\((?:${STRING}|[^()"']${inner})*\)`;
+
+const PARENTHESES = inParentheses(
+  `|${inParentheses(`|${inParentheses(`|${inParentheses("")}`)}`)}`
+);
+
+const COMMENT = new RegExp(
+  String.raw`(?<string>${STRING})|/\*[^]*?(?:\*/|$)`,
+  "gu"
+);
+
+const DECLARATION = new RegExp(
+  String.raw`(?<=^|[;{}])(?<before>\s*)(?<name>--[^\s:;{}()]+|-?[a-z-]+)\s*:(?<value>(?:${STRING}|${PARENTHESES}|[^;{}"'()])*)(?=[;}]|$)`,
+  "giu"
+);
+
+const VARIABLE = /^var\(\s*--[^\s,()]+$/iu;
+
+const COLOR_PART = new RegExp(
+  String.raw`${STRING}|url${PARENTHESES}|var\(\s*--[^\s,()]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)${PARENTHESES}|#[\da-f]+|[a-z-]+`,
+  "giu"
+);
 
 const KEPT =
-  /^(?:|auto|currentcolor|inherit|initial|none|revert|revert-layer|transparent|unset)$/iu;
+  /^(?:currentcolor|inherit|initial|revert|revert-layer|transparent|unset)$/iu;
 
-const COLORS_OF_BACKGROUND =
-  /var\([^()]*\)|url\((?:"[^"]*"|'[^']*'|[^)]*)\)|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|#[\da-f]+|[a-z-]+/giu;
-
-const LEGACY_COLOR = /^(?:#?[\da-f]{3,8}|[a-z]+)$/iu;
+const WHITE =
+  /^(?:white|#f{3,4}|#f{6}|#f{8}|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(?:,\s*1\s*)?\))$/iu;
 
 const SCHEME_QUERY = /\(\s*prefers-color-scheme\s*:\s*(?:dark|light)\s*\)/giu;
 
-const inTheDark = (color: string, dark: string) =>
-  KEPT.test(color) ? color : `light-dark(${color}, ${dark})`;
+const DARK = {
+  ground: "min(l, 0.81 - 0.62 * l)",
+  line: "max(0.35, min(l, 0.81 - 0.62 * l))",
+  text: "max(l, 0.97 - 0.386 * l)",
+} as const satisfies Record<Use, string>;
 
-const text: Darken = (color) =>
-  inTheDark(color, `oklch(from ${color} max(l, 0.97 - 0.386 * l) c h)`);
+const darkVariable = (name: string, use: Use) => `${name}--dark-${use}`;
 
-const line: Darken = (color) =>
-  inTheDark(
-    color,
-    `oklch(from ${color} max(0.35, min(l, 0.81 - 0.62 * l)) c h)`
-  );
-
-const groundOver = (card: string) => (color: string) =>
-  inTheDark(
-    color,
-    WHITE.test(color)
-      ? card
-      : `oklch(from ${color} min(l, 0.81 - 0.62 * l) c h)`
-  );
-
-const darkenBackground = (background: string, ground: Darken) =>
-  background.replaceAll(COLORS_OF_BACKGROUND, (part) =>
-    !part.startsWith("url(") && CSS.supports("color", part)
-      ? ground(part)
-      : part
-  );
-
-const darkenOf = (property: string, ground: Darken) => {
-  if (property === "background-image") {
-    return (image: string) => darkenBackground(image, ground);
-  }
-
-  if (property === "background-color") {
-    return ground;
-  }
-
-  if (/^(?:border|outline|column-rule)-.*color$/u.test(property)) {
-    return line;
-  }
-
-  return /(?:^|-)color$/u.test(property) && !property.startsWith("--")
-    ? text
-    : (color: string) => color;
-};
-
-const darkenStyle = (style: CSSStyleDeclaration, ground: Darken) => {
-  // WARNING: a shorthand with a variable in it leaves its longhands empty: only the shorthand has the color.
-  const hasVariable =
-    style.getPropertyValue("background-color") === "" &&
-    style.getPropertyValue("background") !== "";
-
-  if (hasVariable) {
-    style.setProperty(
-      "background",
-      darkenBackground(style.getPropertyValue("background"), ground),
-      style.getPropertyPriority("background")
-    );
-  }
-
-  for (const property of style) {
-    const color = style.getPropertyValue(property);
-    const dark = darkenOf(property, ground)(color);
-
-    if (dark !== color) {
-      style.setProperty(property, dark, style.getPropertyPriority(property));
-    }
-  }
-};
-
-const darkenRules = (rules: CSSRuleList, ground: Darken) => {
-  for (const rule of rules) {
-    if ("style" in rule && rule.style instanceof CSSStyleDeclaration) {
-      darkenStyle(rule.style, ground);
+const darken = (value: string, use: Use, surface: string) =>
+  value.replaceAll(COLOR_PART, (part) => {
+    if (VARIABLE.test(part)) {
+      return darkVariable(part, use);
     }
 
-    if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) {
-      darkenRules(rule.cssRules, ground);
+    if (KEPT.test(part) || !CSS.supports("color", part)) {
+      return part;
     }
+
+    const dark =
+      use === "ground" && WHITE.test(part)
+        ? surface
+        : `oklch(from ${part} ${DARK[use]} c h)`;
+
+    return `light-dark(${part}, ${dark})`;
+  });
+
+const purposeOf = (property: string) => {
+  if (/^(?:background(?:-color|-image)?|text-shadow)$/u.test(property)) {
+    return "ground";
   }
-};
 
-const darkenSheet = (css: string, ground: Darken) => {
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(css);
-  darkenRules(sheet.cssRules, ground);
-
-  return Array.from(sheet.cssRules, ({ cssText }) => cssText)
-    .join("\n")
-    .replaceAll("</", String.raw`<\/`);
-};
-
-const legacyColor = (value: string) =>
-  [value, `#${value}`].find(
-    (color) => LEGACY_COLOR.test(value) && CSS.supports("color", color)
-  );
-
-const attributeRules = (page: Document, ground: Darken) =>
-  (
-    [
-      ["bgcolor", "", "background-color", ground],
-      ["color", "", "color", text],
-      ["text", "", "color", text],
-      ["link", " a:any-link", "color", text],
-    ] as const
-  ).flatMap(([attribute, inside, property, darken]) =>
-    Array.from(
-      new Set(
-        Array.from(
-          page.querySelectorAll(`[${attribute}]`),
-          (element) => element.getAttribute(attribute) ?? ""
-        )
-      ),
-      (value) => {
-        const color = legacyColor(value);
-
-        return color === undefined
-          ? ""
-          : `:where([${attribute}="${value}"]${inside}){${property}:${darken(color)}}`;
-      }
+  if (
+    /^(?:border|outline|column-rule)(?!.*(?:image|radius|style|width))/u.test(
+      property
     )
-  );
+  ) {
+    return "line";
+  }
+
+  return /(?:^|-)color$|^text-decoration$|-text-stroke$/u.test(property)
+    ? "text"
+    : null;
+};
+
+const darkenDeclaration = (name: string, value: string, surface: string) => {
+  if (name.startsWith("--")) {
+    const variables = (["ground", "line", "text"] as const).map(
+      (use) => `${darkVariable(name, use)}:${darken(value, use, surface)}`
+    );
+
+    return [`${name}:${value}`, ...variables].join(";");
+  }
+
+  const use = purposeOf(name.toLowerCase());
+
+  return `${name}:${use === null ? value : darken(value, use, surface)}`;
+};
+
+const adaptCss = (css: string, surface: string | null) =>
+  css
+    .replaceAll(COMMENT, (_, string?: string) => string ?? " ")
+    .replaceAll(
+      DECLARATION,
+      (declaration, before: string, name: string, value: string) => {
+        if (name.toLowerCase() === "color-scheme") {
+          return before;
+        }
+
+        return surface === null
+          ? declaration
+          : `${before}${darkenDeclaration(name, value, surface)}`;
+      }
+    );
+
+const ATTRIBUTES = [
+  ["bgcolor", "", "background-color"],
+  ["bordercolor", "", "border-color"],
+  ["color", ":not(hr)", "color"],
+  ["color", ":is(hr)", "border-color"],
+  ["text", "", "color"],
+  ["link", " a:any-link", "color"],
+] as const;
+
+const attributeRules = (page: Document, surface: string) =>
+  ATTRIBUTES.flatMap(([attribute, target, property]) => {
+    const values = Array.from(
+      page.querySelectorAll(`[${attribute}]`),
+      (element) => element.getAttribute(attribute) ?? ""
+    );
+
+    return Array.from(new Set(values), (value) => {
+      const color = legacyColor(value);
+
+      return color === null
+        ? ""
+        : `:where([${attribute}="${CSS.escape(value)}"]${target}){${darkenDeclaration(property, color, surface)}}`;
+    });
+  });
 
 const answerScheme = (query: string, scheme: ColorSchemeValue) =>
   scheme === "system"
@@ -157,9 +159,10 @@ const answerScheme = (query: string, scheme: ColorSchemeValue) =>
  */
 export const adaptColors = (
   page: Document,
-  { accent, scheme }: MessageLook
+  { accent, scheme, surface }: MessageLook
 ) => {
-  const ground = groundOver(ACCENT_DARK_CARD_COLOR[accent]);
+  const dark =
+    scheme === "light" ? null : ACCENT_DARK_SURFACE_COLOR[accent][surface];
 
   for (const element of page.querySelectorAll("[media]")) {
     element.setAttribute(
@@ -169,19 +172,21 @@ export const adaptColors = (
   }
 
   for (const element of page.querySelectorAll("style")) {
-    const css = answerScheme(element.textContent, scheme);
-    element.textContent = scheme === "light" ? css : darkenSheet(css, ground);
+    element.textContent = adaptCss(
+      answerScheme(element.textContent, scheme),
+      dark
+    );
   }
 
-  const root = `:root{color-scheme:${scheme === "system" ? "light dark" : scheme}!important;color:light-dark(#000,#f5f5f5)}`;
-
-  if (scheme === "light") {
-    return root;
+  for (const element of page.querySelectorAll("[style]")) {
+    element.setAttribute(
+      "style",
+      adaptCss(element.getAttribute("style") ?? "", dark)
+    );
   }
 
-  for (const { style } of page.querySelectorAll<HTMLElement>("[style]")) {
-    darkenStyle(style, ground);
-  }
-
-  return [root, ...attributeRules(page, ground)].join("");
+  return [
+    `:root{color-scheme:${scheme === "system" ? "light dark" : scheme};color:light-dark(#000,#f5f5f5)}`,
+    ...(dark === null ? [] : attributeRules(page, dark)),
+  ].join("");
 };

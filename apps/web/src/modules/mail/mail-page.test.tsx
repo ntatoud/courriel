@@ -76,6 +76,7 @@ const DESKTOP = [1280, 800] as const;
 
 const DARKER_THAN = 110;
 const LIGHTER_THAN = 145;
+const BORDER_LIFT = 20;
 
 const brightness = (layers: readonly string[]) => {
   const canvas = new OffscreenCanvas(1, 1).getContext("2d");
@@ -124,15 +125,19 @@ const drawMessage = async (scheme: "dark" | "light", html: string) => {
 
   const text = document
     .querySelector("iframe")
-    ?.contentDocument?.querySelector("p, font");
+    ?.contentDocument?.querySelector("p, font, td:not(:has(p, font))");
 
   if (!text) {
     throw new Error("The message shows no text.");
   }
 
+  const { backgroundImage, borderTopColor, color } = getComputedStyle(text);
+
   return {
     backgrounds: backgroundsUnder(text),
-    color: getComputedStyle(text).color,
+    border: borderTopColor,
+    color,
+    image: backgroundImage,
   };
 };
 
@@ -376,6 +381,18 @@ describe(ConversationPage, () => {
       "<style>:root{--ink:#111;--paper:#fff}p{background:var(--paper);color:var(--ink)}</style><p>Merci</p>",
     ],
     [
+      "a color-scheme of its own",
+      '<style>:root{color-scheme:light only!important}</style><p style="color-scheme:light;background:#fff;color:#222">Merci</p>',
+    ],
+    [
+      "attributes with spaces",
+      '<table><tr><td bgcolor="#ffffff "><font color=" #000000 ">Merci</font></td></tr></table>',
+    ],
+    [
+      "attributes of an odd length",
+      '<table><tr><td bgcolor="#fffff"><font color="#00">Merci</font></td></tr></table>',
+    ],
+    [
       "dark colors of its own",
       "<style>p{background:#fff;color:#000}@media (prefers-color-scheme: dark){p{background:#101010;color:#fafafa}}</style><p>Merci</p>",
     ],
@@ -386,6 +403,51 @@ describe(ConversationPage, () => {
 
       expect(brightness([color])).toBeGreaterThan(LIGHTER_THAN);
       expect(brightness(backgrounds)).toBeLessThan(DARKER_THAN);
+    }
+  );
+
+  it.each([
+    ["a style", '<p style="border:1px solid #111">Merci</p>'],
+    [
+      "a variable",
+      "<style>p{--i:#111;border:1px solid var(--i)}</style><p>Merci</p>",
+    ],
+    [
+      "an attribute",
+      '<table border="1" bordercolor="#000000"><tr><td>Merci</td></tr></table>',
+    ],
+  ])(
+    "keeps a dark border apart from the card in the dark, set by %s",
+    async (_by, html) => {
+      const { backgrounds, border } = await drawMessage("dark", html);
+
+      expect(brightness([border])).toBeGreaterThan(
+        brightness(backgrounds) + BORDER_LIFT
+      );
+    }
+  );
+
+  it.each([
+    [
+      "an image",
+      "<style>:root{--i:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)}p{background:var(--i) #fff}</style><p>Merci</p>",
+      "data:image/gif",
+    ],
+    [
+      "a part of a color",
+      "<style>:root{--i:255,255,255}p{background:rgba(var(--i),1)}</style><p>Merci</p>",
+      "none",
+    ],
+  ])(
+    "keeps a background in the dark when its variable names %s",
+    async (_by, html, named) => {
+      const { backgrounds, image: drawnImage } = await drawMessage(
+        "dark",
+        html
+      );
+
+      expect(drawnImage).toContain(named);
+      expect(backgrounds.at(-1)).not.toBe("rgba(0, 0, 0, 0)");
     }
   );
 

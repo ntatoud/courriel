@@ -5,6 +5,7 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { usePreference } from "@courriel/ui/preferences";
 
+import type { MessageLook } from "#/modules/mail/message-colors.ts";
 import { documentOf, loadsRemote } from "#/modules/mail/message-document.ts";
 import { PlainText } from "#/modules/mail/plain-text.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
@@ -40,8 +41,10 @@ const fitHeight = (frame: HTMLIFrameElement) => {
  */
 export const MessageBody = ({
   html,
+  surface,
   text,
-}: Pick<ConversationMessage, "html" | "text">) => {
+}: Pick<ConversationMessage, "html" | "text"> &
+  Pick<MessageLook, "surface">) => {
   const preferences = usePreferences();
   const { value } = usePreference(preferences.remoteImages);
   const accent = usePreference(preferences.accent).value;
@@ -75,6 +78,7 @@ export const MessageBody = ({
           srcDoc={documentOf(html, m.mail_quote(), isRemote, {
             accent,
             scheme,
+            surface,
           })}
           title={m.mail_message_body()}
         />

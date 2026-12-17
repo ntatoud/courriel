@@ -13,12 +13,12 @@ export const ACCENT_BACKGROUND_COLOR = {
   violet: { dark: "#0e0c14", light: "#f7f5ff" },
 } as const;
 
-/** `--card` of `theme.css` in the dark, in sRGB: for a page inside the page, which can't read the theme. */
-export const ACCENT_DARK_CARD_COLOR = {
-  blue: "#101822",
-  green: "#0e1a12",
-  neutral: "#141414",
-  orange: "#1f150c",
-  rose: "#211316",
-  violet: "#181521",
+/** `--card` and `--popover` of `theme.css` in the dark, in sRGB: for a page inside the page, which can't read the theme. */
+export const ACCENT_DARK_SURFACE_COLOR = {
+  blue: { card: "#101822", popover: "#141e2a" },
+  green: { card: "#0e1a12", popover: "#122117" },
+  neutral: { card: "#141414", popover: "#191919" },
+  orange: { card: "#1f150c", popover: "#271a0f" },
+  rose: { card: "#211316", popover: "#28171b" },
+  violet: { card: "#181521", popover: "#1e1a29" },
 } as const;

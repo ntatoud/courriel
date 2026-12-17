@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 
 import {
   ACCENT_BACKGROUND_COLOR,
-  ACCENT_DARK_CARD_COLOR,
+  ACCENT_DARK_SURFACE_COLOR,
 } from "@courriel/brand/background-color";
 import { ACCENTS } from "@courriel/brand/presets";
 
@@ -259,14 +259,18 @@ describe("the theme, its accents", () => {
     }
   );
 
-  it.each(ACCENTS)("has a message follow its card with %s", async (accent) => {
-    expect.hasAssertions();
-    const { background } = await setAccent(accent, "dark");
+  it.each(ACCENTS)(
+    "has a message follow its surface with %s",
+    async (accent) => {
+      expect.hasAssertions();
+      const { background } = await setAccent(accent, "dark");
 
-    expect(paintedHex(background("bg-card text-muted-foreground"))).toBe(
-      ACCENT_DARK_CARD_COLOR[accent]
-    );
-  });
+      expect({
+        card: paintedHex(background("bg-card text-muted-foreground")),
+        popover: paintedHex(background("bg-popover text-muted-foreground")),
+      }).toStrictEqual(ACCENT_DARK_SURFACE_COLOR[accent]);
+    }
+  );
 
   it.each(ACCENTS.filter((accent) => accent !== "neutral"))(
     "gives %s to a part with its own scheme, but not to the preview of another accent",

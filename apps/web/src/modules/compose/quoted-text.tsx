@@ -38,7 +38,9 @@ export const QuotedText = ({
           </Button>
         ) : null}
       </div>
-      {isOpen ? <MessageBody html={quote} text={null} /> : null}
+      {isOpen ? (
+        <MessageBody html={quote} surface="popover" text={null} />
+      ) : null}
     </div>
   );
 };
