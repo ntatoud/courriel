@@ -13,6 +13,7 @@ import { Correspondent } from "#/mail/correspondent.ts";
 import { MailCredentials } from "#/mail/credentials.ts";
 import { EmailAddress } from "#/mail/email-address.ts";
 import {
+  AgentRefused,
   ApprovalRefused,
   ApprovalUnanswered,
   AttachmentNotFound,
@@ -57,7 +58,8 @@ const labelErrors = [
   LabelRefused.pipe(HttpApiSchema.status(CONFLICT)),
 ] as const;
 
-const approvalErrors = [
+const agentErrors = [
+  AgentRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
   ApprovalRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
   ApprovalUnanswered.pipe(HttpApiSchema.status(FORBIDDEN)),
 ] as const;
@@ -122,7 +124,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("deleteLabel", "/labels/delete", {
-      error: [...labelErrors, ...approvalErrors],
+      error: [...labelErrors, ...agentErrors],
       payload: Schema.Struct({ name: Schema.String }),
       query: ofAccount,
     }).annotateMerge(
@@ -158,7 +160,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("changeConversations", "/conversations/changes", {
-      error: [...conversationErrors, ...approvalErrors],
+      error: [...conversationErrors, ...agentErrors],
       payload: ConversationChange,
       query: ofAccount,
     }).annotateMerge(

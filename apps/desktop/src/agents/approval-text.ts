@@ -8,7 +8,7 @@ const MAX_SUBJECT = 80;
 
 const MAX_LABEL = 225;
 
-const QUOTES = /["“”„‟«»]/gu;
+const QUOTES = /[\p{Quotation_Mark}ʺˮ˝״″‴‶‷⁗〃❛-❠🙶-🙸]/gu;
 
 const WORDS = {
   Delete: [m.desktop_ask_delete, m.desktop_ask_for_good],

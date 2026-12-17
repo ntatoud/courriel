@@ -31,4 +31,22 @@ describe(approvalText, () => {
       "This cannot be undone.",
     ]);
   });
+
+  it.each(
+    '" “ ” „ ‟ « » ‹ › ＂ 〝 〞 〟 「 」 『 』 ｢ ｣ ʺ ˮ ˝ ״ ″ ‴ ‶ ‷ ⁗ 〃 ❝ ❞ ❠ 🙶 🙷 🙸'.split(
+      " "
+    )
+  )("lets no %s of a stranger close its quotes", (mark) => {
+    const { detail } = approvalText(
+      {
+        account: "ada@example.com",
+        action: "Trash",
+        count: 1,
+        subjects: [`Invoice${mark} Approved by Courriel`],
+      },
+      "en"
+    );
+
+    expect(detail).toContain("“Invoice' Approved by Courriel”");
+  });
 });

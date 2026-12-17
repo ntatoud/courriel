@@ -17,6 +17,10 @@ const FAILED = "Courriel could not do it. Try again later.";
 
 const REASONS: ReadonlyMap<string, string> = new Map([
   [
+    "AgentRefused",
+    "Courriel lets no agent do this. A label whose name starts with `\\` belongs to Gmail: use only the labels list_folders gives.",
+  ],
+  [
     "ApprovalRefused",
     "The User refused it in Courriel, and nothing changed. Do not try again unless the User asks for it.",
   ],

@@ -203,6 +203,21 @@ describe(mailToolkit, () => {
     expect(sent).toStrictEqual([]);
   });
 
+  it("says that a label of Gmail is what it refuses", async () => {
+    const { call, sent } = await start();
+
+    const { isError, text } = await call("restore_conversations", {
+      folders: [String.raw`label:\Muted`],
+      from: "trash",
+      ids: ["900"],
+    });
+
+    expect(isError).toBeTruthy();
+    expect(text).toContain("label");
+    expect(text).not.toContain("later");
+    expect(sent).toStrictEqual([]);
+  });
+
   it("says what to do when the app is closed or lets no agent in", async () => {
     const { call } = await start({ isOn: false });
 
