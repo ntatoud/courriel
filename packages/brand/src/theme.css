@@ -1,7 +1,7 @@
 /* `@courriel/ui` draws every component with these: an app rebrands here, not in its components.
    The default look: grays without a tint, near-black for what acts (near-white in dark), and nearly
-   square corners, so color is left to what reports a state: destructive, warning, success. The User
-   may give what acts an accent, and round the corners: the presets at the end. */
+   square corners, so color is left to what reports a state (destructive, warning, success) and to
+   the labels the User colors. The User may give what acts an accent, and round the corners: the presets at the end. */
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/nunito";
 
@@ -32,6 +32,23 @@
   --warning: light-dark(oklch(0.666 0.179 58.318), oklch(0.828 0.189 84.429));
   /* Not in the shadcn preset: the ui components draw successes with it. */
   --success: light-dark(oklch(0.56 0.15 152), oklch(0.78 0.16 152));
+  /* What a label is told by: its icon or dot, and the tint of its badge, under the text of `--secondary-foreground`. */
+  --label-red: light-dark(oklch(0.58 0.2 25), oklch(0.7 0.18 22));
+  --label-red-tint: light-dark(oklch(0.91 0.055 20), oklch(0.37 0.1 22));
+  --label-orange: light-dark(oklch(0.65 0.17 50), oklch(0.76 0.15 55));
+  --label-orange-tint: light-dark(oklch(0.92 0.065 60), oklch(0.38 0.085 50));
+  --label-yellow: light-dark(oklch(0.64 0.135 90), oklch(0.86 0.15 92));
+  --label-yellow-tint: light-dark(oklch(0.93 0.1 96), oklch(0.4 0.08 92));
+  --label-green: light-dark(oklch(0.58 0.15 150), oklch(0.77 0.16 150));
+  --label-green-tint: light-dark(oklch(0.91 0.075 152), oklch(0.36 0.08 152));
+  --label-teal: light-dark(oklch(0.58 0.1 195), oklch(0.78 0.11 192));
+  --label-teal-tint: light-dark(oklch(0.91 0.055 195), oklch(0.36 0.06 197));
+  --label-blue: light-dark(oklch(0.56 0.18 257), oklch(0.71 0.14 255));
+  --label-blue-tint: light-dark(oklch(0.91 0.05 250), oklch(0.37 0.09 257));
+  --label-purple: light-dark(oklch(0.56 0.2 300), oklch(0.73 0.15 302));
+  --label-purple-tint: light-dark(oklch(0.91 0.055 302), oklch(0.38 0.11 300));
+  --label-pink: light-dark(oklch(0.6 0.2 352), oklch(0.75 0.16 350));
+  --label-pink-tint: light-dark(oklch(0.92 0.055 350), oklch(0.39 0.1 352));
   --border: light-dark(oklch(0.91 0 0), oklch(1 0 0 / 10%));
   --input: light-dark(oklch(0.88 0 0), oklch(1 0 0 / 15%));
   --chart-1: light-dark(oklch(0.25 0 0), oklch(0.95 0 0));

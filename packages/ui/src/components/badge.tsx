@@ -12,17 +12,25 @@ const badgeVariants = cva(
     },
     variants: {
       variant: {
+        blue: "bg-label-blue-tint text-secondary-foreground",
         default:
           "bg-primary text-primary-foreground [a]:hover:bg-primary-hover bg-(image:--primary-sheen)",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+        green: "bg-label-green-tint text-secondary-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        orange: "bg-label-orange-tint text-secondary-foreground",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        pink: "bg-label-pink-tint text-secondary-foreground",
+        purple: "bg-label-purple-tint text-secondary-foreground",
+        red: "bg-label-red-tint text-secondary-foreground",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        teal: "bg-label-teal-tint text-secondary-foreground",
+        yellow: "bg-label-yellow-tint text-secondary-foreground",
       },
     },
   }
