@@ -2,7 +2,7 @@
   "include": ["src", "scripts", "vite.config.ts"],
   "compilerOptions": {
     "target": "esnext",
-    "lib": ["es2023", "DOM", "DOM.Iterable"],
+    "lib": ["es2024", "DOM", "DOM.Iterable"],
     "module": "preserve",
     "moduleResolution": "bundler",
     "moduleDetection": "force",

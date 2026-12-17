@@ -12,6 +12,8 @@
     "apps/server/scripts/demo-gmail.ts",
     // `vp run @courriel/desktop#dev` runs it.
     "apps/desktop/scripts/dev.ts",
+    // An agent's MCP client runs it, built as `dist/mcp.js`: the mail tools, next to the app.
+    "apps/desktop/src/mcp.ts",
     // The service worker's source: `service-worker-plugin.ts` reads it to write `/sw.js` at build.
     "apps/web/src/modules/pwa/service-worker/sw.js",
     // Read by the Paraglide compile script and the Vite plugin of apps/web.

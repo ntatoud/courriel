@@ -20,12 +20,14 @@
   },
   "devDependencies": {
     "@courriel/brand": "workspace:*",
+    "@courriel/contracts": "workspace:*",
     "@courriel/i18n": "workspace:*",
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
     "electron": "45.7.0",
     "electron-builder": "26.17.0",
+    "htmlparser2": "catalog:",
     "vite-plus": "catalog:"
   },
   "productName": "Courriel"
