@@ -102,6 +102,20 @@
 [data-accent]:not([data-accent="neutral"]),
 [data-accent]:not([data-accent="neutral"]) [data-color-scheme] {
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
+  /* The page takes a tint too: faint behind what is read, stronger on the sidebar. `background-color.ts` copies the
+     first. */
+  --background: light-dark(
+    oklch(from var(--primary) 0.98 0.01 h),
+    oklch(from var(--primary) 0.155 0.012 h)
+  );
+  --sidebar: light-dark(
+    oklch(from var(--primary) 0.95 0.028 h),
+    oklch(from var(--primary) 0.205 0.03 h)
+  );
+  --sidebar-accent: light-dark(
+    oklch(from var(--primary) 0.9 0.05 h),
+    oklch(from var(--primary) 0.29 0.05 h)
+  );
 }
 
 /* The corner styles of `presets.ts`: every radius of the ui components is a multiple of this one. */

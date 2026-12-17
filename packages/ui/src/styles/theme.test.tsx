@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { cdp, page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
+import { ACCENT_BACKGROUND_COLOR } from "@courriel/brand/background-color";
 import { ACCENTS } from "@courriel/brand/presets";
 
 type ColorScheme = "light" | "dark";
@@ -120,7 +121,7 @@ const linear = (channel: number) =>
 
 const pageBackground = () => getComputedStyle(document.body).backgroundColor;
 
-function relativeLuminance(color: string) {
+function paint(color: string) {
   const canvas = new OffscreenCanvas(1, 1).getContext("2d");
 
   if (canvas === null) {
@@ -132,7 +133,11 @@ function relativeLuminance(color: string) {
     canvas.fillRect(0, 0, 1, 1);
   }
 
-  const [red = 0, green = 0, blue = 0] = canvas.getImageData(0, 0, 1, 1).data;
+  return canvas.getImageData(0, 0, 1, 1).data;
+}
+
+function relativeLuminance(color: string) {
+  const [red = 0, green = 0, blue = 0] = paint(color);
 
   return (
     0.2126 * linear(red / 255) +
@@ -152,6 +157,25 @@ function contrast(element: Element) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function paintedHex(color: string) {
+  const [red = 0, green = 0, blue = 0] = paint(color);
+
+  const channels = [red, green, blue].map((channel) =>
+    channel.toString(16).padStart(2, "0")
+  );
+
+  return `#${channels.join("")}`;
+}
+
+const READABLE = [
+  "bg-primary text-primary-foreground",
+  "bg-primary-hover text-primary-foreground",
+  "bg-background text-primary",
+  "bg-background text-muted-foreground",
+  "bg-sidebar text-muted-foreground",
+  "bg-sidebar-accent text-sidebar-accent-foreground",
+] as const;
+
 async function setAccent(accent: string, scheme: ColorScheme) {
   onTestFinished(() => {
     delete document.documentElement.dataset["accent"];
@@ -160,15 +184,11 @@ async function setAccent(accent: string, scheme: ColorScheme) {
   await setup(scheme, scheme);
   await render(
     <>
-      <div data-testid="action" className="bg-primary text-primary-foreground">
-        Send
-      </div>
-      <div
-        data-testid="hovered"
-        className="bg-primary-hover text-primary-foreground"
-      >
-        Send
-      </div>
+      {READABLE.map((colors) => (
+        <div key={colors} data-testid={colors} className={colors}>
+          Send
+        </div>
+      ))}
       <div data-color-scheme={scheme}>
         <div data-testid="part" className="bg-primary">
           Part
@@ -183,26 +203,45 @@ async function setAccent(accent: string, scheme: ColorScheme) {
   );
 
   return {
-    action: page.getByTestId("action").element(),
     background: (id: string) =>
       getComputedStyle(page.getByTestId(id).element()).backgroundColor,
-    hovered: page.getByTestId("hovered").element(),
+    contrasts: () =>
+      READABLE.map((colors) => ({
+        colors,
+        ratio: contrast(page.getByTestId(colors).element()),
+      })),
   };
 }
 
-describe("the theme, its accents", () => {
-  it.each(
-    ACCENTS.flatMap((accent) => [
-      [accent, "light"] as const,
-      [accent, "dark"] as const,
-    ])
-  )("keeps the text on %s readable in %s", async (accent, scheme) => {
-    expect.hasAssertions();
-    const { action, hovered } = await setAccent(accent, scheme);
+const EVERY_LOOK = ACCENTS.flatMap((accent) => [
+  [accent, "light"] as const,
+  [accent, "dark"] as const,
+]);
 
-    expect(contrast(action)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-    expect(contrast(hovered)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-  });
+describe("the theme, its accents", () => {
+  it.each(EVERY_LOOK)(
+    "keeps the text readable with %s in %s",
+    async (accent, scheme) => {
+      expect.hasAssertions();
+      const { contrasts } = await setAccent(accent, scheme);
+
+      expect(
+        contrasts().filter(({ ratio }) => ratio < MIN_TEXT_CONTRAST)
+      ).toStrictEqual([]);
+    }
+  );
+
+  it.each(EVERY_LOOK)(
+    "has the title bar follow the page with %s in %s",
+    async (accent, scheme) => {
+      expect.hasAssertions();
+      await setAccent(accent, scheme);
+
+      expect(paintedHex(pageBackground())).toBe(
+        ACCENT_BACKGROUND_COLOR[accent][scheme]
+      );
+    }
+  );
 
   it.each(ACCENTS.filter((accent) => accent !== "neutral"))(
     "gives %s to a part with its own scheme, but not to the preview of another accent",
@@ -210,8 +249,10 @@ describe("the theme, its accents", () => {
       expect.hasAssertions();
       const { background } = await setAccent(accent, "light");
 
-      expect(background("part")).toBe(background("action"));
-      expect(background("preview")).not.toBe(background("action"));
+      expect(background("part")).toBe(
+        background("bg-primary text-primary-foreground")
+      );
+      expect(background("preview")).not.toBe(background("part"));
     }
   );
 });

@@ -12,7 +12,7 @@
   "color_scheme_light": "Light",
   "color_scheme_dark": "Dark",
   "accent_label": "Accent color",
-  "accent_description": "Colors the buttons, the links and what is selected.",
+  "accent_description": "Colors the buttons and the links, and tints the background.",
   "accent_neutral": "Neutral",
   "accent_blue": "Blue",
   "accent_green": "Green",
