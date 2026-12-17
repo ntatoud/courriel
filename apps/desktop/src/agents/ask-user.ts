@@ -13,7 +13,7 @@ const APPROVE = 1;
 /** Asks in a dialog of the app's window, brought back first. A `hidden` app asks nothing, as nobody could answer. */
 export const askUser =
   (origin: string, options: WindowOptions) =>
-  async (...[deletion, signal]: Parameters<AskUser>) => {
+  async (...[act, signal]: Parameters<AskUser>) => {
     if (options.hidden) {
       return "unanswered";
     }
@@ -24,7 +24,7 @@ export const askUser =
     const { response } = await dialog.showMessageBox(
       showWindow(origin, options),
       {
-        ...approvalText(deletion, locale),
+        ...approvalText(act, locale),
         buttons: [
           m.common_cancel({}, { locale }),
           m.desktop_approve({}, { locale }),

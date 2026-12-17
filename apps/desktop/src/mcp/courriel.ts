@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { Api } from "@courriel/contracts/api";
+import { AgentApi } from "@courriel/contracts/signature";
 
 import { refuse } from "#/mcp/refused.ts";
 import { socketFetch } from "#/mcp/socket-fetch.ts";
@@ -29,6 +29,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "Courriel asked the User to approve it, and got no answer: nothing changed. Ask the User to be at Courriel before you try again.",
   ],
   [
+    "AccountUnknown",
+    "This account is not connected in Courriel. Call list_accounts for those that are.",
+  ],
+  [
     "AttachmentNotFound",
     "This file does not exist. Read the conversation again for the files of its messages.",
   ],
@@ -41,6 +45,14 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "This folder does not exist. Call list_folders for the ids of the folders.",
   ],
   [
+    "ImageNew",
+    "Nothing changed: an agent adds no image to a signature, neither a file nor an address. Use only the images read_signature gives, and ask the User to add others in Settings.",
+  ],
+  [
+    "ImageUnknown",
+    "Nothing changed: no image of the signature has this name. Call read_signature for the names of its images.",
+  ],
+  [
     "LabelRefused",
     "Gmail refused this label: the name is taken or kept by Gmail, or no label of the User has it.",
   ],
@@ -50,6 +62,26 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ],
   ["MailNotConnected", "This account is not connected in Courriel."],
   ["MailUnreachable", "Courriel cannot reach Gmail. Try again in a moment."],
+  [
+    "NoRoom",
+    "Nothing changed: this device has no room left to keep the signature. Tell the User.",
+  ],
+  [
+    "PageNotReady",
+    "The window of Courriel is closed or still loading, and did not answer. Ask the User to open it, then call read_signature before you try again.",
+  ],
+  [
+    "SignatureChanged",
+    "Nothing changed: the signature became another while the User was asked. Call read_signature, then try again.",
+  ],
+  [
+    "TooLarge",
+    "Nothing changed: a signature holds up to 500 KB, images included. Make it shorter, or remove an image.",
+  ],
+  [
+    "TooLong",
+    "Nothing changed: the User has to see the whole signature to approve it, about 30 lines of 80 characters. Make it shorter.",
+  ],
   ["TransportError", CLOSED],
 ]);
 
@@ -60,15 +92,25 @@ interface Failure {
 
 const isTagged = Schema.is(Schema.Struct({ _tag: Schema.String }));
 
-const explain = ({ _tag, reason }: Failure) =>
-  refuse(REASONS.get(isTagged(reason) ? reason._tag : _tag) ?? FAILED);
+const isName = Schema.is(Schema.String);
+
+const nameOf = ({ _tag, reason }: Failure) => {
+  if (isName(reason)) {
+    return reason;
+  }
+
+  return isTagged(reason) ? reason._tag : _tag;
+};
+
+const explain = (failure: Failure) =>
+  refuse(REASONS.get(nameOf(failure)) ?? FAILED);
 
 /** The API of the running app, as far as its gate lets an agent go. `onAccount` acts on the account asked for, or on the only one: with several, an agent has to name it. */
 export class Courriel extends Context.Service<Courriel>()(
   "@courriel/desktop/Courriel",
   {
     make: Effect.gen(function* make() {
-      const { mail } = yield* HttpApiClient.make(Api, { baseUrl: BASE_URL });
+      const client = yield* HttpApiClient.make(AgentApi, { baseUrl: BASE_URL });
 
       const onAccount = Effect.fnUntraced(function* onAccount<
         Answer,
@@ -76,11 +118,14 @@ export class Courriel extends Context.Service<Courriel>()(
       >(
         asked: string | undefined,
         use: (
-          client: typeof mail,
+          courriel: typeof client,
           query: { readonly account: string }
         ) => Effect.Effect<Answer, Error>
       ) {
-        const accounts = yield* mail.accounts().pipe(Effect.catch(explain));
+        const accounts = yield* client.mail
+          .accounts()
+          .pipe(Effect.catch(explain));
+
         const emails = accounts.map(({ email }) => email);
 
         const account =
@@ -96,7 +141,7 @@ export class Courriel extends Context.Service<Courriel>()(
           );
         }
 
-        const answer = yield* use(mail, { account }).pipe(
+        const answer = yield* use(client, { account }).pipe(
           Effect.catch(explain)
         );
 
@@ -104,7 +149,7 @@ export class Courriel extends Context.Service<Courriel>()(
       });
 
       return {
-        accounts: mail.accounts().pipe(Effect.catch(explain)),
+        accounts: client.mail.accounts().pipe(Effect.catch(explain)),
         onAccount,
       };
     }),

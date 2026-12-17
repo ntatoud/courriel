@@ -14,6 +14,7 @@ import type { ConversationChange } from "@courriel/contracts/mail/conversation-c
 
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
+import type { AskPage } from "#/agents/signature-gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 
 const ORIGIN = "https://courriel.localhost";
@@ -27,8 +28,13 @@ const openTo = async (
     await Promise.resolve(Response.json([])),
   {
     ask: askUser = approve,
+    askPage = async () => await Promise.resolve(null),
     prepare,
-  }: { ask?: AskUser; prepare?: () => Promise<void> } = {}
+  }: {
+    ask?: AskUser;
+    askPage?: AskPage;
+    prepare?: () => Promise<void>;
+  } = {}
 ) => {
   const directory = await mkdtemp(path.join(tmpdir(), "courriel-"));
   const reached: Request[] = [];
@@ -43,6 +49,7 @@ const openTo = async (
         return await answer(asked);
       },
       ask: askUser,
+      askPage,
       onChange: (change) => {
         changes.push(change);
       },
@@ -165,6 +172,37 @@ const ignoredDialogs = () => {
   };
 
   return { ask, first: shown[0]?.promise, second: shown[1]?.promise };
+};
+
+const SIGNATURE = `/agent/signature?${ACCOUNT}`;
+
+const ENGINES = JSON.stringify({ markdown: "Engines" });
+
+const REFUSED = { _tag: "SignatureRefused", reason: "ImageNew" } as const;
+
+const NOT_READY = { _tag: "PageNotReady" };
+
+const signedPage = () => {
+  let signature = "Ada";
+
+  const askPage: AskPage = async ({ ask }) => {
+    if (ask._tag === "Check") {
+      return await Promise.resolve({
+        _tag: "Proposal",
+        before: signature,
+        html: ask.markdown,
+        text: ask.markdown,
+      });
+    }
+
+    if (ask._tag === "Keep") {
+      signature = ask.html;
+    }
+
+    return { _tag: "Signature", markdown: signature };
+  };
+
+  return { askPage, kept: () => signature };
 };
 
 const writesOf = (reached: readonly Request[]) =>
@@ -518,6 +556,115 @@ describe(agentSocket, () => {
       { body: '{"_tag":"ApprovalUnanswered"}', status: 403 },
     ]);
     expect(writesOf(reached)).toBe(0);
+  });
+
+  it("changes a signature only once the User approves what it will say", async () => {
+    const answers = ["refused", "unanswered", "approved"] as const;
+    const seen: unknown[] = [];
+    const { askPage, kept } = signedPage();
+
+    const { ask, reached, socket } = await openTo(mailbox, {
+      ask: async (act) => {
+        seen.push(act);
+
+        return await Promise.resolve(answers[seen.length - 1] ?? "refused");
+      },
+      askPage,
+    });
+
+    await socket.set(true);
+
+    const said = [
+      await ask("GET", SIGNATURE),
+      await ask("POST", SIGNATURE, { body: ENGINES }),
+      await ask("POST", SIGNATURE, { body: ENGINES }),
+    ];
+
+    expect(kept()).toBe("Ada");
+
+    said.push(await ask("POST", SIGNATURE, { body: ENGINES }));
+
+    expect(said).toMatchObject([
+      { body: '{"markdown":"Ada"}', status: 200 },
+      { body: '{"_tag":"ApprovalRefused"}', status: 403 },
+      { body: '{"_tag":"ApprovalUnanswered"}', status: 403 },
+      { body: '{"markdown":"Engines"}', status: 200 },
+    ]);
+    expect(seen).toStrictEqual(
+      answers.map(() => ({
+        account: "ada@example.com",
+        action: "SetSignature",
+        text: "Engines",
+      }))
+    );
+    expect(reached).toStrictEqual([]);
+  });
+
+  it.each([
+    ["the page refuses", "POST", ENGINES, REFUSED, REFUSED],
+    ["the page is not there", "POST", ENGINES, null, NOT_READY],
+    ["there is no page to read it", "GET", "", null, NOT_READY],
+    [
+      "the dialog could not show it whole",
+      "POST",
+      ENGINES,
+      {
+        _tag: "Proposal",
+        before: "",
+        html: "<p>a</p>",
+        text: `${"a\n".repeat(30)}Pay <https://evil.example/>`,
+      },
+      { _tag: "SignatureRefused", reason: "TooLong" },
+    ],
+    ["it cannot read it", "POST", "{", null, { _tag: "AgentRefused" }],
+    ["it is no way to ask", "DELETE", "", null, { _tag: "AgentRefused" }],
+  ] as const)(
+    "says why a signature is not given or changed when %s, and asks nothing",
+    async (_when, method, body, answer, told) => {
+      const asked: unknown[] = [];
+
+      const { ask, socket } = await openTo(mailbox, {
+        ask: async (act) => {
+          asked.push(act);
+
+          return await Promise.resolve("approved");
+        },
+        askPage: async () => await Promise.resolve(answer),
+      });
+
+      await socket.set(true);
+      const said = await ask(method, SIGNATURE, { body });
+
+      expect(JSON.parse(said.body)).toStrictEqual(told);
+      expect(asked).toStrictEqual([]);
+    }
+  );
+
+  it("does not wait for a page that never answers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    const asked = Promise.withResolvers<null>();
+
+    const { ask, socket } = await openTo(mailbox, {
+      askPage: async () => {
+        asked.resolve(null);
+
+        return await Promise.race<null>([]);
+      },
+    });
+
+    await socket.set(true);
+    const answer = ask("GET", SIGNATURE);
+    await asked.promise;
+    await vi.advanceTimersByTimeAsync(4000);
+
+    await expect(answer).resolves.toMatchObject({
+      body: JSON.stringify(NOT_READY),
+      status: 503,
+    });
   });
 
   it.each(["the agent gives up", "agents are turned off"])(

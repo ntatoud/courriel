@@ -35,7 +35,7 @@ Run by a coding agent (`AI_AGENT` is set), the Electron app of `vpr dev` and `vp
 
 ## Let an agent sort your mail
 
-The desktop app lets an agent of the same computer (Claude Code, Codex...) read and sort the mail of the accounts connected in it, over [MCP](https://modelcontextprotocol.io). The agent can search, read, archive, label, star, mark, trash, restore and delete, and manage labels. It cannot send, reply, or write a draft, and never gets an app password.
+The desktop app lets an agent of the same computer (Claude Code, Codex...) read and sort the mail of the accounts connected in it, over [MCP](https://modelcontextprotocol.io). The agent can search, read, archive, label, star, mark, trash, restore and delete, and manage labels. It can also read the signature of an account with `read_signature`, and change or remove it with `set_signature`. It cannot send, reply, or write a draft, and never gets an app password.
 
 1. In the desktop app, open Settings, then Agents, and turn on "Agents on this computer". It is off by default.
 2. Copy the command for your agent, and run it once in a terminal. It looks like this, with the paths of your machine:
@@ -51,16 +51,19 @@ The desktop app lets an agent of the same computer (Claude Code, Codex...) read 
 
 `vpr dev` names its server `courriel-dev`, next to the one of the installed app. If you move the app, copy the command again.
 
-Courriel asks you before an agent deletes anything, in a dialog of its window, each time and whatever the number of conversations:
+Courriel asks you before an agent deletes anything or changes a signature, in a dialog of its window, each time and whatever the number of conversations:
 
 | Waits for your approval | Goes through |
 | --- | --- |
 | Moving conversations to the trash, or to spam | Searching and reading |
 | Deleting conversations for good | Archiving, labelling and restoring |
 | Deleting a label | Marking as read, and starring |
-|  | Creating and renaming a label |
+| Changing or removing a signature | Creating and renaming a label |
+|  | Reading a signature |
 
-Nothing is deleted when you refuse, or when you give no answer within 50 seconds. No setting turns it off, and an approval covers one call only.
+Nothing is deleted or changed when you refuse, or when you give no answer within 50 seconds. No setting turns it off, and an approval covers one call only.
+
+The dialog shows the whole new signature, with the full address of each link; one over about 30 lines is refused. An agent can keep, move or remove the images of a signature, but adds none. Signatures stay on this device, so the window of Courriel has to be open.
 
 A message can carry instructions meant for the agent. Courriel marks what it hands over as untrusted and refuses every way to send, but an agent with other tools could still be talked into using them: review what it wants to do outside Courriel.
 

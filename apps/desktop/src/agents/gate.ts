@@ -3,8 +3,11 @@ import { Option, Schema } from "effect";
 import type { AgentChange } from "@courriel/contracts/agents";
 import { Api } from "@courriel/contracts/api";
 
+import { approvals } from "#/agents/approval.ts";
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGuard, refuseAgent } from "#/agents/guard.ts";
+import { SIGNATURE_PATH, signatureGate } from "#/agents/signature-gate.ts";
+import type { AskPage } from "#/agents/signature-gate.ts";
 
 const { endpoints } = Api.groups.mail;
 
@@ -90,21 +93,25 @@ const withoutHeaders = (response: Response) => {
 
 /**
  * Passes an agent's request on to the API, `answer`, when it asks for an endpoint an agent may use, and refuses any
- * other. What deletes waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
+ * other. A signature is the page's to answer, which `askPage` asks. What deletes or signs waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
  * request's headers goes through, and nothing of the answer's but its type: no cookie, either way.
  */
 export const agentGate = ({
   answer,
   ask,
+  askPage,
   onChange,
   origin,
 }: {
   readonly answer: (request: Request) => Promise<Response>;
   readonly ask: AskUser;
+  readonly askPage: AskPage;
   readonly onChange: (change: typeof AgentChange.Type) => void;
   readonly origin: string;
 }) => {
-  const guard = agentGuard({ answer, ask });
+  const inApproval = approvals(ask);
+  const guard = agentGuard({ answer, inApproval });
+  const signature = signatureGate({ askPage, inApproval });
 
   const write = async (
     name: (typeof WRITES)[number],
@@ -142,6 +149,10 @@ export const agentGate = ({
 
     if (url === null) {
       return refuseAgent();
+    }
+
+    if (url.pathname === SIGNATURE_PATH) {
+      return await signature({ body, method, url }, signal);
     }
 
     if (endpointOf(READS, method, url.pathname) !== undefined) {

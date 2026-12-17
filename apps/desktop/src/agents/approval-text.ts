@@ -1,7 +1,7 @@
 import { m } from "@courriel/i18n/messages";
 import type { Locale } from "@courriel/i18n/runtime";
 
-import type { Deletion } from "#/agents/approval.ts";
+import type { Act } from "#/agents/approval.ts";
 import { oneLine } from "#/one-line.ts";
 
 const MAX_SUBJECT = 80;
@@ -10,20 +10,43 @@ const MAX_LABEL = 225;
 
 const QUOTES = /[\p{Quotation_Mark}ʺˮ˝״″‴‶‷⁗〃❛-❠🙶-🙸]/gu;
 
+const ROW = 80;
+
+const MAX_ROWS = 30;
+
 const WORDS = {
   Delete: [m.desktop_ask_delete, m.desktop_ask_for_good],
   DeleteLabel: [m.desktop_ask_delete_label, m.desktop_ask_label_for_good],
+  RemoveSignature: [m.desktop_ask_signature_remove, m.desktop_ask_for_good],
+  SetSignature: [m.desktop_ask_signature, m.desktop_ask_signature_for_all],
   Spam: [m.desktop_ask_spam, m.desktop_ask_for_a_while],
   Trash: [m.desktop_ask_trash, m.desktop_ask_for_a_while],
 } as const satisfies Record<
-  Deletion["action"],
+  Act["action"] | "RemoveSignature",
   readonly [typeof m.desktop_ask_trash, typeof m.desktop_ask_for_a_while]
 >;
 
+const linesOf = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => oneLine(line, Infinity))
+    .filter((line) => line !== "");
+
+/** Whether the dialog shows the whole of a signature: it cannot scroll, and what is past its end would be approved unseen. */
+export const isShownWhole = (text: string) =>
+  linesOf(text).reduce(
+    (rows, line) => rows + Math.ceil(line.length / ROW),
+    0
+  ) <= MAX_ROWS;
+
 /** WARNING: a stranger wrote the subjects, and the agent the label: out of their quotes, they could pass for the app. */
-export const approvalText = (deletion: Deletion, locale: Locale) => {
+export const approvalText = (act: Act, locale: Locale) => {
   const language = { locale };
-  const [ask, warn] = WORDS[deletion.action];
+
+  const isRemoval =
+    act.action === "SetSignature" && linesOf(act.text).length === 0;
+
+  const [ask, warn] = WORDS[isRemoval ? "RemoveSignature" : act.action];
 
   const quoted = (text: string, length: number) =>
     m.desktop_ask_quoted(
@@ -32,13 +55,22 @@ export const approvalText = (deletion: Deletion, locale: Locale) => {
     );
 
   const about = () => {
-    if (deletion.action === "DeleteLabel") {
-      const label = quoted(deletion.label, MAX_LABEL);
+    if (act.action === "SetSignature") {
+      return isRemoval
+        ? []
+        : [
+            m.desktop_ask_signature_new({}, language),
+            ...linesOf(act.text).map((line) => quoted(line, Infinity)),
+          ];
+    }
+
+    if (act.action === "DeleteLabel") {
+      const label = quoted(act.label, MAX_LABEL);
 
       return [m.desktop_ask_label({ label }, language)];
     }
 
-    const { count, subjects } = deletion;
+    const { count, subjects } = act;
     const rest = count - subjects.length;
 
     return [
@@ -54,7 +86,7 @@ export const approvalText = (deletion: Deletion, locale: Locale) => {
 
   return {
     detail: [
-      m.desktop_ask_account({ account: deletion.account }, language),
+      m.desktop_ask_account({ account: act.account }, language),
       ...about(),
       "",
       warn({}, language),
