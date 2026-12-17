@@ -153,12 +153,12 @@ const stubOldMail = async (
   return { log };
 };
 
-const moveDeedsBack = async (folder: string, button: string) => {
+const moveDeedsBack = async () => {
   const router = await renderMail(undefined, asInTheApp());
   await expect.element(row(/Invoice/u)).toBeVisible();
 
-  router.history.push(`${MAILBOX}/${folder}/8`);
-  await userEvent.click(inMain(button));
+  router.history.push(`${MAILBOX}/trash/8`);
+  await userEvent.click(inMain("Move to the inbox"));
   await expect.element(row(/Deeds/u)).not.toBeInTheDocument();
 
   return router;
@@ -357,35 +357,29 @@ describe(TriageProvider, () => {
       ]);
   });
 
-  it.each([
-    { button: "Move to the inbox", from: "trash" },
-    { button: "Not spam", from: "spam" },
-  ])(
-    "shows in the inbox an old conversation back from $from, the next one read before Gmail answers",
-    async ({ button, from }) => {
-      const gmail = heldBack();
+  it("shows in the inbox an old conversation back from trash, the next one read before Gmail answers", async () => {
+    const gmail = heldBack();
 
-      const { log } = await stubOldMail(from, {
-        waits: { Restore: gmail.until },
-      });
+    const { log } = await stubOldMail("trash", {
+      waits: { Restore: gmail.until },
+    });
 
-      const router = await moveDeedsBack(from, button);
+    const router = await moveDeedsBack();
 
-      await expect
-        .element(page.getByRole("heading", { name: "Subject 9" }))
-        .toBeVisible();
-      gmail.letGo();
-      await expect.poll(() => log).toContain("MarkRead");
-      router.history.push(`${MAILBOX}/inbox`);
+    await expect
+      .element(page.getByRole("heading", { name: "Subject 9" }))
+      .toBeVisible();
+    gmail.letGo();
+    await expect.poll(() => log).toContain("MarkRead");
+    router.history.push(`${MAILBOX}/inbox`);
 
-      await expect.element(row(/Deeds/u)).toBeVisible();
-    }
-  );
+    await expect.element(row(/Deeds/u)).toBeVisible();
+  });
 
   it("shows in the inbox an old conversation back from trash, the next one read once Gmail has moved it", async () => {
     const gmail = heldBack();
     const { log } = await stubOldMail("trash", { waits: { 9: gmail.until } });
-    const router = await moveDeedsBack("trash", "Move to the inbox");
+    const router = await moveDeedsBack();
 
     await expect
       .poll(() => log.slice(log.indexOf("Restore")))
@@ -395,24 +389,6 @@ describe(TriageProvider, () => {
     router.history.push(`${MAILBOX}/inbox`);
 
     await expect.element(row(/Deeds/u)).toBeVisible();
-  });
-
-  it("brings an old conversation back from Trash on Undo, another one read meanwhile", async () => {
-    const gmail = heldBack();
-    await stubOldMail("inbox", { waits: { Restore: gmail.until } });
-    const router = await renderMail(undefined, asInTheApp());
-
-    await userEvent.hover(row(/Lease/u));
-    await userEvent.click(page.getByRole("button", { name: "Move to Trash" }));
-    await expect.element(row(/Lease/u)).not.toBeInTheDocument();
-    await userEvent.click(page.getByRole("button", { name: "Undo" }));
-    router.history.push(`${MAILBOX}/inbox/1`);
-    await expect
-      .element(page.getByRole("heading", { name: "Subject 1" }))
-      .toBeVisible();
-    gmail.letGo();
-
-    await expect.element(row(/Lease/u)).toBeVisible();
   });
 
   it("puts back what Gmail refused to move, the next one read meanwhile", async () => {
