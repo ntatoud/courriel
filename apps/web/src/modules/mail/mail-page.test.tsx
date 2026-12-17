@@ -15,7 +15,8 @@ import {
   renderMail,
   summary,
 } from "#/lib/test-mail.tsx";
-import { pngFile, stubApi, unreachable } from "#/lib/test-utils.tsx";
+import { heldBack, pngFile, stubApi, unreachable } from "#/lib/test-utils.tsx";
+import type { SentRequest } from "#/lib/test-utils.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 
@@ -766,6 +767,49 @@ describe(ConversationPage, () => {
     expect(document.querySelector("[data-slot=conversation]")?.scrollTop).toBe(
       0
     );
+  });
+
+  it("shows what the list told of a conversation while its messages load", async () => {
+    const gmail = heldBack();
+
+    stubApi(async ({ path }) => {
+      if (path.startsWith(`${CONVERSATIONS}/`)) {
+        await gmail.until;
+      }
+
+      return { body: answers.get(path), status: 200 };
+    });
+    await renderMail();
+
+    await userEvent.click(
+      page.getByRole("link", { name: /Grace Hopper.*Invoice/u })
+    );
+
+    await expect
+      .element(page.getByRole("main").getByText("Invoice"))
+      .toBeVisible();
+  });
+
+  it("opens on a phone a conversation of the list read before it is tapped, Gmail out of reach since", async () => {
+    await page.viewport(...PHONE);
+    const reads: SentRequest[] = [];
+
+    stubApi(({ path }) => ({ body: answers.get(path), status: 200 }), {
+      reads,
+    });
+    await renderMail();
+    await expect
+      .poll(() => reads.some(({ path }) => path === `${CONVERSATIONS}/900`))
+      .toBe(true);
+    stubApi(() => unreachable);
+
+    await userEvent.click(
+      page.getByRole("link", { name: /Grace Hopper.*Invoice/u })
+    );
+
+    await expect
+      .element(page.getByRole("heading", { name: "Invoice" }))
+      .toBeVisible();
   });
 
   it("goes back to the list on a phone", async () => {

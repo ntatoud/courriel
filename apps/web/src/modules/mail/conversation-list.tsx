@@ -28,6 +28,7 @@ import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
 import { SearchBar } from "#/modules/mail/search-bar.tsx";
 import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { useReadAhead } from "#/modules/mail/use-read-ahead.ts";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
@@ -150,6 +151,13 @@ export const ConversationList = ({
     folder === "trash" &&
     gmailQuery === "" &&
     conversationsOf(query.data).length > 0;
+
+  useReadAhead(
+    folder,
+    query.status === "success"
+      ? conversationsOf(query.data).map(({ id }) => id)
+      : []
+  );
 
   const toggle = (id: string, isRange: boolean) => {
     const ids = conversationsOf(query.data).map(

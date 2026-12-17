@@ -43,7 +43,7 @@ type Answer = {
 export const unreachable: Answer = { unreachable: true };
 
 /** A request the page sent: its JSON body, and its query, are left out when it had none. */
-interface SentRequest {
+export interface SentRequest {
   body?: unknown;
   contentType?: string;
   readonly method: string;

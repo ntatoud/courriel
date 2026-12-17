@@ -1,5 +1,5 @@
 import { RiArrowLeftLine } from "@remixicon/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Array as Arr } from "effect";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
+import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 import { buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
@@ -14,9 +15,11 @@ import { Skeleton } from "@courriel/ui/skeleton";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
+import { ConversationPreview } from "#/modules/mail/conversation-preview.tsx";
 import { keepPlace, SCROLLER } from "#/modules/mail/keep-place.ts";
 import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 import { lastSentOf } from "#/modules/mail/last-sent.ts";
+import { knownConversations } from "#/modules/mail/mail-cache.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { NothingOpen } from "#/modules/mail/nothing-open.tsx";
@@ -108,12 +111,22 @@ const draftsThenNewest = ({ messages }: Conversation) => {
 const Triage = ({
   conversation,
   hasFailed,
+  listed,
 }: {
   readonly conversation: Conversation | undefined;
   readonly hasFailed: boolean;
+  readonly listed: ConversationSummary | undefined;
 }) => {
   if (conversation === undefined) {
-    return hasFailed ? null : <div aria-hidden className="h-9 w-45" />;
+    if (hasFailed) {
+      return null;
+    }
+
+    return listed === undefined ? (
+      <div aria-hidden className="h-9 w-45" />
+    ) : (
+      <TriageBar conversations={[listed]} />
+    );
   }
 
   return conversation.messages.length === 0 ? null : (
@@ -143,12 +156,18 @@ export const ConversationPage = ({
   readonly id: string;
 }) => {
   const account = useAccount();
+  const queryClient = useQueryClient();
 
   const {
     data: conversation,
     isError,
     isFetching,
   } = useQuery(conversationQuery(account, folder, id));
+
+  const [listed] =
+    conversation === undefined
+      ? knownConversations(queryClient, account, [id])
+      : [];
 
   const last = conversation && lastSentOf(conversation);
 
@@ -167,7 +186,11 @@ export const ConversationPage = ({
           </Link>
         </Floating>
         <Floating>
-          <Triage conversation={conversation} hasFailed={isError} />
+          <Triage
+            conversation={conversation}
+            hasFailed={isError}
+            listed={listed}
+          />
         </Floating>
         {last === undefined ? null : (
           <Floating>
@@ -187,7 +210,13 @@ export const ConversationPage = ({
               loading: m.mail_message_loading,
             }}
             options={conversationQuery(account, folder, id)}
-            skeleton={<ConversationSkeleton />}
+            skeleton={
+              listed === undefined ? (
+                <ConversationSkeleton />
+              ) : (
+                <ConversationPreview summary={listed} />
+              )
+            }
           >
             {(loaded) =>
               loaded.messages.length === 0 ? (
