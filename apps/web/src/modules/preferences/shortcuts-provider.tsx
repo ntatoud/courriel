@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { usePreference } from "@courriel/ui/preferences";
 
+import { UndoKey } from "#/modules/app/undo-toast.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 import {
@@ -36,6 +37,7 @@ export const ShortcutsProvider = ({
       suspendCharacterKeys={value === "off"}
     >
       {children}
+      <UndoKey />
     </HotkeysProvider>
   );
 };

@@ -12,9 +12,10 @@ import type { ReactNode } from "react";
 import { expect, onTestFinished } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
 
-import { Toaster, toast } from "@courriel/ui/toast";
+import { toast } from "@courriel/ui/toast";
 
 import { worker } from "#/lib/test-worker.ts";
+import { AppToaster } from "#/modules/app/undo-toast.tsx";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
@@ -187,7 +188,7 @@ export const renderRoutes = async (
   await render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
-      {toasts ? <Toaster side="bottom" /> : null}
+      {toasts ? <AppToaster /> : null}
     </QueryClientProvider>
   );
 

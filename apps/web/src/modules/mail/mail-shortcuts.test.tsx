@@ -32,6 +32,27 @@ describe(MailShortcuts, () => {
       });
   });
 
+  it("takes back what the toast offers to with Ctrl or Cmd and Z, outside a text field", async () => {
+    await stubMail();
+    await renderMail(`${MAILBOX}/inbox/2`);
+    await expect.element(row(/Lunch/u)).toBeVisible();
+    await userEvent.keyboard("#");
+    await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
+    await expect.element(page.getByText(/^(?:⌘|Ctrl\+)\s?Z$/u)).toBeVisible();
+
+    const undo = page.getByRole("button", { name: "Undo" });
+    await userEvent.keyboard("/");
+    await userEvent.keyboard("{ControlOrMeta>}z{/ControlOrMeta}");
+    await expect.element(undo).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(page.getByRole("main"));
+    await userEvent.keyboard("{ControlOrMeta>}z{/ControlOrMeta}");
+
+    await expect.element(row(/Lunch/u)).toBeVisible();
+    await expect.element(undo).not.toBeInTheDocument();
+  });
+
   it("acts on the selection rather than on the open conversation", async () => {
     const sent = await stubMail();
     await renderMail(`${MAILBOX}/inbox/1`);
