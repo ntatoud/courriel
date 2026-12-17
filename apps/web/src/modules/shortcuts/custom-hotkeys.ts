@@ -53,6 +53,8 @@ export const keptCustomHotkeys = () => {
   }
 };
 
+const watchers = new Set<() => void>();
+
 export const keepCustomHotkeys = (custom: CustomHotkeys) => {
   try {
     if (Object.keys(custom).length === 0) {
@@ -63,12 +65,19 @@ export const keepCustomHotkeys = (custom: CustomHotkeys) => {
   } catch {
     // WARNING: a full or blocked storage keeps the keys for this visit only.
   }
+
+  // WARNING: `storage` fires in the other tabs only; unaware of its own write, this one would take their reset for no change.
+  for (const onChange of watchers) {
+    onChange();
+  }
 };
 
 export const watchCustomHotkeys = (onChange: () => void) => {
+  watchers.add(onChange);
   globalThis.addEventListener("storage", onChange);
 
   return () => {
+    watchers.delete(onChange);
     globalThis.removeEventListener("storage", onChange);
   };
 };

@@ -13,6 +13,13 @@ describe(readCustomHotkeys, () => {
     ["the first key of another's sequence", '{"mail.archive":"G"}'],
     ["a fixed key", '{"mail.archive":"ArrowDown"}'],
     ["a letter that would send while typing", '{"compose.send":"S"}'],
+    ["a key that deletes a word", '{"compose.send":"Control+Backspace"}'],
+    ["a key that deletes forward", '{"compose.send":"Mod+Delete"}'],
+    ["a key that moves by a word", '{"compose.send":"Control+ArrowLeft"}'],
+    ["a key that moves to the end", '{"compose.send":"Control+Shift+End"}'],
+    ["a key that scrolls", '{"compose.send":"Control+PageDown"}'],
+    ["a key that makes a list", '{"compose.send":"Mod+Shift+9"}'],
+    ["a key that makes plain text", '{"compose.send":"Mod+Alt+0"}'],
   ])("falls back to the defaults on %s", (_, kept) => {
     expect(readCustomHotkeys(kept)).toStrictEqual({});
   });

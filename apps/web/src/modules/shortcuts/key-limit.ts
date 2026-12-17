@@ -1,5 +1,6 @@
 import {
   areHotkeysEqual,
+  detectPlatform,
   isHotkeySequence,
   parseHotkey,
 } from "@tanstack/react-hotkeys";
@@ -8,10 +9,6 @@ import type { AppHotkeyId, Hotkey, HotkeyChord } from "@tanstack/react-hotkeys";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 const FIXED = [
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
   "Enter",
   "Escape",
   "Space",
@@ -28,11 +25,55 @@ const FIXED = [
   "Mod+Z",
   "Mod+Shift+7",
   "Mod+Shift+8",
+  "Mod+Shift+9",
+  "Mod+Alt+0",
+  "Mod+Alt+C",
   "Mod+Shift+B",
   "Mod+Shift+S",
   "Mod+Shift+V",
   "Mod+Shift+Z",
 ] as const;
+
+const FIXED_ON_MAC = [
+  "Control+A",
+  "Control+B",
+  "Control+D",
+  "Control+E",
+  "Control+F",
+  "Control+H",
+  "Control+K",
+  "Control+N",
+  "Control+O",
+  "Control+P",
+  "Control+T",
+  "Control+V",
+  "Control+Y",
+] as const;
+
+const FIXED_WITH_ANY_MODIFIER = new Set([
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "Backspace",
+  "Delete",
+  "End",
+  "Home",
+  "PageDown",
+  "PageUp",
+]);
+
+const isFixed = (step: HotkeyChord) => {
+  const fixed =
+    detectPlatform() === "mac" ? [...FIXED, ...FIXED_ON_MAC] : FIXED;
+
+  const { code = "", key = code } = parseHotkey(step);
+
+  return (
+    FIXED_WITH_ANY_MODIFIER.has(key) ||
+    fixed.some((taken) => areHotkeysEqual(taken, step))
+  );
+};
 
 const stepsOf = (hotkey: Hotkey) =>
   isHotkeySequence(hotkey) ? hotkey : ([hotkey] as const);
@@ -44,7 +85,7 @@ const isTyped = (step: HotkeyChord) => {
 };
 
 /**
- * Why a shortcut cannot take a key that no other has: the key is `fixed`, such as an arrow or the editor's own, or it
+ * Why a shortcut cannot take a key that no other has: the key is `fixed`, such as an arrow or one that edits text, or it
  * would be `typed` in the message that the shortcut sends.
  */
 export const keyLimit = (id: AppHotkeyId, hotkey: Hotkey) => {
@@ -54,7 +95,7 @@ export const keyLimit = (id: AppHotkeyId, hotkey: Hotkey) => {
 
   const steps = stepsOf(hotkey);
 
-  if (steps.some((step) => FIXED.some((key) => areHotkeysEqual(key, step)))) {
+  if (steps.some(isFixed)) {
     return "fixed";
   }
 

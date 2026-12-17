@@ -93,9 +93,9 @@ describe(ShortcutsList, () => {
       await record(name, keys);
       await expect.element(page.getByRole("alert").getByText(by)).toBeVisible();
 
-      await userEvent.keyboard("{Control>}y{/Control}{Enter}");
+      await userEvent.keyboard("{Control>}j{/Control}{Enter}");
       await expect.element(page.getByText(by)).not.toBeInTheDocument();
-      await expect.element(keyOf(name)).toHaveAccessibleDescription(/Y$/u);
+      await expect.element(keyOf(name)).toHaveAccessibleDescription(/J$/u);
     }
   );
 
@@ -127,6 +127,17 @@ describe(ShortcutsList, () => {
     );
     await expect.element(keyOf("Archive")).toHaveAccessibleDescription("E");
     await expect.element(keyOf("Star")).toHaveAccessibleDescription("S");
+  });
+
+  it("forgets the keys it recorded once another tab resets them", async () => {
+    await openSettings();
+    await record("Archive", "y{Enter}");
+    await expect.element(keyOf("Archive")).toHaveAccessibleDescription("Y");
+
+    localStorage.clear();
+    globalThis.dispatchEvent(new StorageEvent("storage"));
+
+    await expect.element(keyOf("Archive")).toHaveAccessibleDescription("E");
   });
 
   it("leaves the keys as they were on Escape", async () => {
