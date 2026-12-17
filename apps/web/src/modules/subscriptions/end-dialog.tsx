@@ -105,7 +105,9 @@ const UnsubscribeQuestion = ({
           }}
         />
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={boxId}>{m.subscriptions_also_trash({ count })}</Label>
+          <Label className="leading-snug" htmlFor={boxId}>
+            {m.subscriptions_also_trash({ count })}
+          </Label>
           <p className="text-muted-foreground text-sm" id={helpId}>
             {m.subscriptions_also_trash_help()}
           </p>
