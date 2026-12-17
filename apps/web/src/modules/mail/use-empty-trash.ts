@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Array as Arr } from "effect";
+import { useState } from "react";
 
 import { MAX_CONVERSATIONS } from "@courriel/contracts/mail/conversation-change";
 import { m } from "@courriel/i18n/messages";
@@ -15,26 +16,29 @@ import { useOffline } from "#/modules/offline/connection.ts";
 
 const TRASH = "trash";
 
-/** Deletes for good every message of the Trash: Gmail names them first, so that the count asked about is the one deleted, and none that lands meanwhile goes with them. */
+/** Deletes for good every message of the Trash: Gmail names them first, which takes a while in a full Trash (`isCounting`), so that the count asked about is the one deleted, and none that lands meanwhile goes with them. */
 export const useEmptyTrash = () => {
   const account = useAccount();
   const queryClient = useQueryClient();
   const isOffline = useOffline();
   const confirm = useConfirm<number>();
   const send = useSendChanges(account);
+  const [isCounting, setIsCounting] = useState(false);
 
   const held = async () => {
-    try {
-      return await api.mail.conversationIds.fetch({
-        query: { account, folder: TRASH },
-      });
-    } catch {
-      return null;
-    }
+    setIsCounting(true);
+
+    const named = await api.mail.conversationIds
+      .fetch({ query: { account, folder: TRASH } })
+      .catch(() => null);
+
+    setIsCounting(false);
+
+    return named;
   };
 
   const emptyTrash = async () => {
-    if (isOffline) {
+    if (isOffline || isCounting) {
       return;
     }
 
@@ -84,5 +88,5 @@ export const useEmptyTrash = () => {
     }
   };
 
-  return { confirm, emptyTrash, isOffline };
+  return { confirm, emptyTrash, isCounting, isOffline };
 };
