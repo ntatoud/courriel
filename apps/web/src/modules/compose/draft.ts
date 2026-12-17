@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 
+import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { Correspondent } from "@courriel/contracts/mail/correspondent";
 import { formatDateTime } from "@courriel/i18n/format";
@@ -8,6 +9,7 @@ import { m } from "@courriel/i18n/messages";
 import { quoteOf, splitQuote } from "#/modules/compose/message-html.ts";
 import { isUnwritten } from "#/modules/compose/signature.ts";
 import { distinct, keyOf } from "#/modules/mail/correspondents.ts";
+import { DraftHome } from "#/modules/mail/hidden-drafts.ts";
 
 const People = Schema.Array(Correspondent);
 
@@ -20,11 +22,14 @@ const ForwardedFile = Schema.Struct({
   uid: Schema.Number,
 });
 
-/** The words of a message being written, which this device keeps; `quote` is what it answers or forwards. */
+/** The words of a message being written, which this device keeps; `quote` is what it answers or forwards, `home` the conversation of a draft Gmail has. */
 export const DraftWords = Schema.Struct({
   bcc: People,
   cc: People,
   forwarded: Schema.Array(ForwardedFile),
+  home: Schema.NullOr(DraftHome).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null))
+  ),
   html: Schema.String,
   id: Schema.String,
   inReplyTo: Schema.NullOr(Schema.String),
@@ -59,6 +64,7 @@ export const blankDraft = (account: string) =>
     cc: [],
     files: [],
     forwarded: [],
+    home: null,
     html: "",
     id: newId(),
     inReplyTo: null,
@@ -168,7 +174,11 @@ export const forwardDraft = (
 /** A draft Gmail keeps, to write on: the one that takes its place carries its files over. */
 export const reopenedDraft = (
   message: ConversationMessage,
-  { account, folder }: Origin
+  {
+    account,
+    conversation: { id, messages },
+    folder,
+  }: Origin & { readonly conversation: Conversation }
 ) => {
   const { own, quote } = splitQuote(message);
 
@@ -177,6 +187,11 @@ export const reopenedDraft = (
     bcc: message.bcc,
     cc: message.cc,
     forwarded: carried(message, folder),
+    home: {
+      folder,
+      id,
+      messages: messages.map(({ draft, messageId }) => ({ draft, messageId })),
+    },
     html: own,
     inReplyTo: message.references.at(-1) ?? null,
     quote,

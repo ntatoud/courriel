@@ -1,5 +1,6 @@
 import { RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 
+import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
@@ -10,9 +11,11 @@ import { reopenedDraft } from "#/modules/compose/draft.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 export const DraftBar = ({
+  conversation,
   folder,
   message,
 }: {
+  readonly conversation: Conversation;
   readonly folder: string;
   readonly message: ConversationMessage;
 }) => {
@@ -24,7 +27,7 @@ export const DraftBar = ({
     <div className="flex gap-2">
       <Button
         onClick={() => {
-          write(reopenedDraft(message, { account, folder }));
+          write(reopenedDraft(message, { account, conversation, folder }));
         }}
       >
         <RiEditLine aria-hidden />
@@ -35,7 +38,7 @@ export const DraftBar = ({
         disabled={isOffline}
         focusableWhenDisabled
         onClick={() => {
-          discard(reopenedDraft(message, { account, folder }));
+          discard(reopenedDraft(message, { account, conversation, folder }));
         }}
         size="icon"
         variant="ghost"

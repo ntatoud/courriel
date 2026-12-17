@@ -9,6 +9,12 @@ import { api } from "#/lib/api.ts";
 import type { Draft } from "#/modules/compose/draft.ts";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
 import { outgoingOf } from "#/modules/compose/outgoing.ts";
+import {
+  markDeleted,
+  hideDraft,
+  markNewerDraft,
+  revealDraft,
+} from "#/modules/mail/draft-cache.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 
 /** Hands messages over to the account of Gmail each is written in; `reopen` gives back one it did not take. */
@@ -52,13 +58,23 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
         discard({ payload: { messageId }, query: { account } }).pipe(
           Effect.match({
             onFailure: () => {
+              revealDraft(queryClient, draft);
               toast.error(m.compose_discard_failed());
             },
-            onSuccess: () => null,
+            onSuccess: () => {
+              markDeleted(queryClient, draft);
+            },
           })
         )
       );
       await refreshMail(queryClient, account);
+    },
+    hide: (draft: Draft) => {
+      hideDraft(queryClient, draft);
+    },
+    reveal: (draft: Draft) => {
+      revealDraft(queryClient, draft);
+      void refreshMail(queryClient, draft.account);
     },
     save: async (draft: Draft, isLast: () => boolean) => {
       const payload = await outgoingOf(draft);
@@ -70,6 +86,7 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
       );
 
       if (isSaved) {
+        markNewerDraft(queryClient, draft);
         await show(m.compose_saved(), draft, isLast);
       } else {
         giveBack(draft, m.compose_save_failed());

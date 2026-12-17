@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { m } from "@courriel/i18n/messages";
 
@@ -10,10 +11,12 @@ import { MessageDetails } from "#/modules/mail/message-details.tsx";
 import { MessageHeader } from "#/modules/mail/message-header.tsx";
 
 export const MessageCard = ({
+  conversation,
   folder,
   defaultOpen,
   message,
 }: {
+  readonly conversation: Conversation;
   readonly folder: string;
   readonly defaultOpen: boolean;
   readonly message: ConversationMessage;
@@ -45,7 +48,13 @@ export const MessageCard = ({
             folder={folder}
             uid={message.uid}
           />
-          {draft ? <DraftBar folder={folder} message={message} /> : null}
+          {draft ? (
+            <DraftBar
+              conversation={conversation}
+              folder={folder}
+              message={message}
+            />
+          ) : null}
           {unsubscribe === null ? null : (
             <a
               className="text-muted-foreground hover:text-foreground self-start text-xs underline underline-offset-4"

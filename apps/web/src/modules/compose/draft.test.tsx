@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 
 import {
@@ -127,16 +128,24 @@ describe("a draft", () => {
 
     expect(sent.text).toMatch(/^Hello\n\nAda\n\nOn /u);
 
-    const again = reopenedDraft(
-      ConversationMessage.make({
-        ...received,
-        draft: true,
-        html: sent.html,
-        messageId: "<draft@example.com>",
-        references: sent.references,
+    const kept = ConversationMessage.make({
+      ...received,
+      draft: true,
+      html: sent.html,
+      messageId: "<draft@example.com>",
+      references: sent.references,
+    });
+
+    const again = reopenedDraft(kept, {
+      account: me.address,
+      conversation: Conversation.make({
+        folders: [],
+        id: "1",
+        messages: [kept],
+        subject: "Plan",
       }),
-      { account: me.address, folder: "drafts" }
-    );
+      folder: "drafts",
+    });
 
     expect(again).toMatchObject({
       inReplyTo: written.inReplyTo,

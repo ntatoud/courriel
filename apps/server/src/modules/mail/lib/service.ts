@@ -120,7 +120,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
         label: Parameters<typeof deleteLabel>[1]
       ) => read(credentials, (reading) => deleteLabel(reading, label)),
       discardDraft: (credentials: MailCredentials, messageId: string) =>
-        write(credentials, (writing) => discardDraft(writing, messageId)),
+        read(credentials, (reading) => discardDraft(reading, messageId)),
       folders: (credentials: MailCredentials) =>
         browse(credentials, listFolders),
       renameLabel: (

@@ -18,7 +18,7 @@ export const neighbourOf = (
     readonly folder: string;
     readonly openId: string;
     readonly query: string;
-    readonly targets: readonly Target[];
+    readonly targets: readonly Pick<Target, "id">[];
   }
 ) => {
   const gone = new Set(targets.map(({ id }) => id));
