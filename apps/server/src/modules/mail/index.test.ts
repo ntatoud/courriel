@@ -1089,20 +1089,21 @@ describe("/api/mail/conversations/changes", () => {
     await expect(unreadInInbox()).resolves.toBe(1);
   });
 
-  it("keeps one connection for each kind of read", async () => {
+  it("keeps one connection for each kind of read, a conversation opened over one apart from the lists", async () => {
     const logins = mailbox.gmail.logins.get(email) ?? 0;
 
     await mailbox.list("folder=inbox");
     await mailbox.list("folder=all");
     await mailbox.get("conversations/900?folder=inbox");
+    await mailbox.get("conversations/900?folder=inbox");
 
-    expect(mailbox.gmail.logins.get(email)).toBe(logins + 1);
+    expect(mailbox.gmail.logins.get(email)).toBe(logins + 2);
   });
 
   it("downloads files over a connection apart, so that no read waits for them", async () => {
+    await mailbox.get("conversations/900?folder=inbox");
     const logins = mailbox.gmail.logins.get(email) ?? 0;
 
-    await mailbox.get("conversations/900?folder=inbox");
     await mailbox.get("messages/1/attachments/2?folder=inbox");
     await mailbox.get("messages/1/attachments/3?folder=inbox");
 

@@ -7,11 +7,18 @@ import { dnsServer, imapServer, smtpServer } from "#/env.ts";
 import { openAccount } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 
-type Lane = "browsing" | "files" | "reading" | "subscriptions" | "writing";
+type Lane =
+  | "browsing"
+  | "files"
+  | "opening"
+  | "reading"
+  | "subscriptions"
+  | "writing";
 
 const PATIENCE = {
   browsing: "20 seconds",
   files: "3 minutes",
+  opening: "20 seconds",
   reading: "20 seconds",
   subscriptions: "4 minutes",
   writing: "3 minutes",
@@ -24,8 +31,9 @@ const DROPPED = new Set([
 ]);
 
 /**
- * Reads and files the mail of a Gmail account over IMAP. Browsing a folder, reading conversations, downloading files,
- * writing and looking for subscriptions go over a connection each, so none waits for the files of another. `smtp` is
+ * Reads and files the mail of a Gmail account over IMAP. Browsing a folder, opening a conversation, reading and filing
+ * conversations, downloading files, writing and looking for subscriptions go over a connection each, so none waits for
+ * the files of another: a conversation the User opens never waits behind a list read again or a change. `smtp` is
  * where, and through whose DNS, the mail is sent.
  */
 export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
@@ -63,6 +71,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
     return {
       browse: over("browsing"),
       download: over("files"),
+      open: over("opening"),
       read: over("reading"),
       smtp,
       sortLists: over("subscriptions"),

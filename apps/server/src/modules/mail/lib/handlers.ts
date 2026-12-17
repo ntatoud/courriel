@@ -44,7 +44,9 @@ export const MailHandlers = HttpApiBuilder.group(
   Api,
   "mail",
   Effect.fn(function* MailHandlers(handlers) {
-    const { browse, download, read, smtp, sortLists, write } = yield* Gmail;
+    const { browse, download, open, read, smtp, sortLists, write } =
+      yield* Gmail;
+
     const pictures = yield* SenderPictures;
 
     return handlers.handleAll({
@@ -71,8 +73,8 @@ export const MailHandlers = HttpApiBuilder.group(
         ),
       conversation: ({ params, query }) =>
         onAccount(query.account, (credentials) =>
-          read(credentials, (reading) =>
-            readConversation(reading, { ...params, ...query })
+          open(credentials, (opening) =>
+            readConversation(opening, { ...params, ...query })
           )
         ),
       conversationIds: ({ query }) =>
