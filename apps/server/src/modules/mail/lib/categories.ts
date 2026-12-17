@@ -62,19 +62,3 @@ export const categoriesFor = (
         (category) => category === shown || grouped.includes(category)
       );
 };
-
-/** How many unread messages of the inbox are in none of `categories`; `null` when Gmail refuses the search. */
-export const unreadOutside = async (
-  client: ImapFlow,
-  categories: readonly Category[]
-) => {
-  const seqs = await found(
-    client,
-    [
-      "is:unread",
-      ...categories.map((category) => `-category:${category}`),
-    ].join(" ")
-  );
-
-  return seqs?.length ?? null;
-};

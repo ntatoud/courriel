@@ -754,6 +754,41 @@ describe("/api/mail/conversations, with categories grouped", () => {
     });
   });
 
+  it("counts and names unread mail where its conversation is, whatever the category of the unread message", async () => {
+    const mails = inboxOf([
+      ["promotion", "promotions"],
+      ["answered", "promotions"],
+      ["answered", "promotions"],
+      ["joined", "primary"],
+      ["read", "promotions"],
+      ["joined", "promotions"],
+      ["answered", "primary"],
+      ["promotion", "promotions"],
+    ]);
+
+    const { get, list } = await connected({
+      mails: mails.map((each, index) => ({
+        ...each,
+        flags: index < 4 ? [] : [SEEN],
+      })),
+    });
+
+    const { groups } = await list(`folder=inbox&${GROUPED}`);
+
+    const [folders, held] = await Promise.all([
+      get(`folders?${GROUPED}`),
+      get(`conversation-ids?folder=category:promotions&${GROUPED}`),
+    ]);
+
+    expect(groups).toMatchObject([{ category: "promotions", unread: 2 }]);
+    expect(decodeFolders(await folders.json())[0]).toMatchObject({ unread: 2 });
+    expect(decodeHeld(await held.json())).toStrictEqual([
+      { id: "promotion", unread: true },
+      { id: "joined", unread: true },
+      { id: "read", unread: false },
+    ]);
+  });
+
   it("narrows the groups to what is sought", async () => {
     const { list } = await connected({
       mails: inboxOf([

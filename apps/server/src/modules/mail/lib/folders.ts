@@ -12,9 +12,10 @@ import {
 } from "@courriel/contracts/mail/folder";
 import type { FolderRole } from "@courriel/contracts/mail/folder";
 
-import { unreadOutside } from "#/modules/mail/lib/categories.ts";
 import { attempt, roleOf, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
+import { countUnread } from "#/modules/mail/lib/placement.ts";
+import { survey } from "#/modules/mail/lib/scan.ts";
 
 const isRole = (id: string): id is FolderRole =>
   FOLDER_ROLES.some((role) => role === id);
@@ -55,7 +56,7 @@ export const pathOf = Effect.fnUntraced(function* pathOf(
   return path ?? (yield* Effect.fail(FolderNotFound.make({})));
 });
 
-/** Gmail's folders, then the labels; the unread messages of the inbox are those in none of the `grouped` categories. */
+/** Gmail's folders, then the labels; the unread messages of the inbox are those of the conversations it lists with `grouped` set apart. */
 export const listFolders = Effect.fn("listFolders")(function* listFolders(
   connection: Connection,
   grouped: readonly Category[] = []
@@ -70,9 +71,10 @@ export const listFolders = Effect.fn("listFolders")(function* listFolders(
   const unread = yield* pathOf(connection, "inbox").pipe(
     Effect.flatMap((path) =>
       withMailbox(client, path, async () => {
-        await client.noop();
+        const surveyed = await survey(client, { folder: "inbox", grouped });
+        const unreadIn = await countUnread(client, surveyed);
 
-        return await unreadOutside(client, grouped);
+        return unreadIn(null);
       })
     ),
     Effect.catchTag("FolderNotFound", () => Effect.succeed(null))

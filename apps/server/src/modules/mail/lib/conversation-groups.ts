@@ -5,8 +5,8 @@ import type { Category } from "@courriel/contracts/mail/category";
 import { ConversationGroup } from "@courriel/contracts/mail/conversation-group";
 
 import { categoriesFor } from "#/modules/mail/lib/categories.ts";
-import { done } from "#/modules/mail/lib/connection.ts";
 import { senderOf } from "#/modules/mail/lib/envelope.ts";
+import { countUnread } from "#/modules/mail/lib/placement.ts";
 import { bySequence, messagesIn, scan } from "#/modules/mail/lib/scan.ts";
 import type { Survey, Wanted } from "#/modules/mail/lib/scan.ts";
 
@@ -48,15 +48,13 @@ export const readGroups = async (
     return [];
   }
 
-  const [messages, unread] = await Promise.all([
+  const [messages, unreadIn] = await Promise.all([
     client.fetchAll(
       filled.flatMap(({ newest }) => newest.map(({ seq }) => seq)).join(","),
       { envelope: true }
     ),
-    client.search({ seen: false }),
+    countUnread(client, surveyed),
   ]);
-
-  const listed = done(unread).filter((seq) => surveyed.listed.has(seq));
 
   return filled.map(({ category, newest }) => {
     const shown = new Set(newest.map(({ seq }) => seq));
@@ -67,7 +65,7 @@ export const readGroups = async (
       senders: Arr.reverse(Arr.sort(messages, bySequence)).flatMap((message) =>
         shown.has(message.seq) ? (senderOf(message) ?? []) : []
       ),
-      unread: listed.filter((seq) => surveyed.placeOf(seq) === category).length,
+      unread: unreadIn(category),
     });
   });
 };
