@@ -12,6 +12,7 @@ import { toast } from "@courriel/ui/toast";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { toastUndo } from "#/modules/app/undo-toast.tsx";
+import { ArchiveGroupDialog } from "#/modules/mail/archive-group-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
@@ -89,11 +90,7 @@ export const TriageProvider = ({
     lastUndo.current = takeBack;
   };
 
-  const {
-    asked: group,
-    clearGroup,
-    confirm: confirmArchive,
-  } = useClearGroup({
+  const { clearGroup, confirm: confirmArchive } = useClearGroup({
     isOffline,
     offerUndo: announce,
     query,
@@ -142,13 +139,7 @@ export const TriageProvider = ({
         description={m.mail_delete_description()}
         title={m.mail_delete_title()}
       />
-      <ConfirmDialog
-        action={m.mail_archive()}
-        confirm={confirmArchive}
-        description={m.mail_group_archive_description({ count: group.count })}
-        isDestructive={false}
-        title={m.mail_group_archive_title({ name: group.name })}
-      />
+      <ArchiveGroupDialog confirm={confirmArchive} />
     </TriageContext>
   );
 };

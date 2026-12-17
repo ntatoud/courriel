@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Array as Arr } from "effect";
-import { useState } from "react";
 
 import { categoryFolder } from "@courriel/contracts/mail/category";
 import type { Category } from "@courriel/contracts/mail/category";
@@ -34,6 +33,11 @@ const ACTIONS = {
   >
 >;
 
+export interface HeldGroup {
+  readonly count: number;
+  readonly name: string;
+}
+
 /** Archives or marks as read all that a category holds in the inbox: Gmail names every conversation first, so that the count shown is the one changed. */
 export const useClearGroup = ({
   isOffline,
@@ -56,8 +60,7 @@ export const useClearGroup = ({
   const account = useAccount();
   const queryClient = useQueryClient();
   const grouped = useGrouped();
-  const confirm = useConfirm<null>();
-  const [asked, setAsked] = useState({ count: 0, name: "" });
+  const confirm = useConfirm<HeldGroup>();
 
   const held = async (folder: string) => {
     try {
@@ -98,9 +101,7 @@ export const useClearGroup = ({
       return;
     }
 
-    setAsked({ count, name });
-
-    if (act === "archive" && !(await confirm(null))) {
+    if (act === "archive" && !(await confirm({ count, name }))) {
       return;
     }
 
@@ -124,5 +125,5 @@ export const useClearGroup = ({
     await send(changesOf(ACTIONS[act].go), known);
   };
 
-  return { asked, clearGroup, confirm };
+  return { clearGroup, confirm };
 };

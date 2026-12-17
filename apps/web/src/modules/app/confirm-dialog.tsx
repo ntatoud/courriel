@@ -13,35 +13,40 @@ import type { Confirm } from "@courriel/ui/alert-dialog";
 
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
 
-export const ConfirmDialog = ({
+interface Words {
+  readonly action: string;
+  readonly description: string;
+  readonly title: string;
+}
+
+/** What a question says, inside its `AlertDialogContent`: for one whose words depend on the payload it was asked with. */
+export const Question = ({
   action,
-  confirm,
   description,
   isDestructive = true,
   title,
-}: {
-  readonly action: string;
-  readonly confirm: Confirm<null>;
-  readonly description: string;
-  readonly isDestructive?: boolean;
-  readonly title: string;
-}) => (
+}: Words & { readonly isDestructive?: boolean }) => (
+  <ExclusiveKeys>
+    <AlertDialogHeader>
+      <AlertDialogTitle>{title}</AlertDialogTitle>
+      <AlertDialogDescription>{description}</AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
+      <AlertDialogConfirm variant={isDestructive ? "destructive" : "default"}>
+        {action}
+      </AlertDialogConfirm>
+    </AlertDialogFooter>
+  </ExclusiveKeys>
+);
+
+export const ConfirmDialog = ({
+  confirm,
+  ...words
+}: Words & { readonly confirm: Confirm<null> }) => (
   <AlertDialog controller={confirm.controller}>
     <AlertDialogContent>
-      <ExclusiveKeys>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-          <AlertDialogConfirm
-            variant={isDestructive ? "destructive" : "default"}
-          >
-            {action}
-          </AlertDialogConfirm>
-        </AlertDialogFooter>
-      </ExclusiveKeys>
+      <Question {...words} />
     </AlertDialogContent>
   </AlertDialog>
 );

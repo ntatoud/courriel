@@ -53,11 +53,16 @@ const wholeInbox: Pages = () => ({
 
 const stubGroups = async ({
   after,
-  held = [{ id: "7", unread: true }],
+  named,
+  held = () => [{ id: "7", unread: true }],
   inbox = wholeInbox,
 }: {
   readonly after?: Promise<void>;
-  readonly held?: readonly { readonly id: string; readonly unread: boolean }[];
+  readonly named?: Promise<void>;
+  readonly held?: (folder: string | undefined) => readonly {
+    readonly id: string;
+    readonly unread: boolean;
+  }[];
   readonly inbox?: Pages;
 } = {}) => {
   await page.viewport(...DESKTOP);
@@ -70,7 +75,11 @@ const stubGroups = async ({
       }
 
       if (path === IDS) {
-        return { body: held, status: 200 };
+        const body = held(query?.folder);
+
+        return named === undefined
+          ? { body, status: 200 }
+          : { after: named, body, status: 200 };
       }
 
       if (path !== CONVERSATIONS) {
@@ -147,7 +156,7 @@ describe(GroupRow, () => {
     const ids = Array.from({ length: 501 }, (_, index) => String(index + 10));
 
     const { sent } = await stubGroups({
-      held: ids.map((id) => ({ id, unread: false })),
+      held: () => ids.map((id) => ({ id, unread: false })),
     });
 
     await renderMail();
@@ -176,9 +185,54 @@ describe(GroupRow, () => {
       ]);
   });
 
+  it("asks about one group at a time, each with its own count", async () => {
+    const gmail = heldBack();
+
+    const { sent } = await stubGroups({
+      held: (folder) =>
+        (folder === PROMOTIONS ? ["7", "8", "9"] : ["10"]).map((id) => ({
+          id,
+          unread: true,
+        })),
+      inbox: () => ({
+        conversations: [newer, older],
+        groups: [groupAt(12), { ...groupAt(11), category: "social" }],
+        next: null,
+      }),
+      named: gmail.until,
+    });
+
+    await renderMail();
+    await userEvent.click(archive);
+    await userEvent.click(
+      page.getByRole("button", { name: "Archive all of Social" })
+    );
+    gmail.letGo();
+
+    const yes = page
+      .getByRole("alertdialog", { name: /Promotions/u })
+      .getByRole("button", { name: "Archive" });
+
+    await expect
+      .element(page.getByText(/Conversations to archive: 3\./u))
+      .toBeVisible();
+    await userEvent.click(yes);
+    await expect
+      .element(page.getByText(/Conversations to archive: 1\./u))
+      .toBeVisible();
+
+    expect(sent.map(({ body }) => body)).toStrictEqual([
+      {
+        action: { _tag: "File", add: [], remove: ["inbox"] },
+        folder: PROMOTIONS,
+        ids: ["7", "8", "9"],
+      },
+    ]);
+  });
+
   it("marks as read what is unread in it, and takes it back", async () => {
     const { sent } = await stubGroups({
-      held: [
+      held: () => [
         { id: "7", unread: true },
         { id: "8", unread: false },
       ],
