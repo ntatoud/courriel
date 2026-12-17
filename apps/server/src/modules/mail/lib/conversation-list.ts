@@ -5,12 +5,14 @@ import { categoryOf } from "@courriel/contracts/mail/category";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 
+import { inPrimary } from "#/modules/mail/lib/categories.ts";
 import { done, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { readGroups } from "#/modules/mail/lib/conversation-groups.ts";
 import {
   hasFlag,
   isDraft,
+  newestReceivedOf,
   peopleOf,
   senderOf,
 } from "#/modules/mail/lib/envelope.ts";
@@ -33,14 +35,43 @@ export const uidsOf = async (client: ImapFlow, ids: readonly string[]) =>
 
 type Found = Awaited<ReturnType<typeof scan>>["found"];
 
+const unreadFoldersOf = (
+  unread: readonly FetchMessageObject[],
+  folder: string,
+  isPrimary: (message: FetchMessageObject) => boolean
+) => {
+  if (folder === "spam" || folder === "trash") {
+    return unread.length > 0 ? [folder] : [];
+  }
+
+  return [
+    ...new Set(
+      unread.flatMap((message) =>
+        foldersOf(message.labels ?? []).filter(
+          (id) => id !== "inbox" || isPrimary(message)
+        )
+      )
+    ),
+  ];
+};
+
 const summaryOf = (
   id: string,
   date: Date | null,
   messages: Arr.NonEmptyReadonlyArray<FetchMessageObject>,
-  snippetOf: (message: FetchMessageObject) => string
+  {
+    folder,
+    isPrimary,
+    snippetOf,
+  }: {
+    readonly folder: string;
+    readonly isPrimary: (message: FetchMessageObject) => boolean;
+    readonly snippetOf: (message: FetchMessageObject) => string;
+  }
 ) => {
   const sent = messages.filter((message) => !isDraft(message));
   const newest = Arr.lastNonEmpty(messages);
+  const unread = messages.filter((message) => !hasFlag(message, "Seen"));
 
   return ConversationSummary.make({
     count: sent.length,
@@ -53,30 +84,45 @@ const summaryOf = (
     ),
     hasDraft: sent.length < messages.length,
     id,
+    primary: (unread.length > 0 ? unread : [newestReceivedOf(messages)]).some(
+      isPrimary
+    ),
     senders: sent.flatMap((message) => senderOf(message) ?? []),
     snippet: snippetOf(newest),
     starred: messages.some((message) => hasFlag(message, "Flagged")),
     subject: messages[0].envelope?.subject ?? "",
     to: peopleOf(newest.envelope?.to),
-    unread: messages.some((message) => !hasFlag(message, "Seen")),
+    unread: unread.length > 0,
+    unreadIn: unreadFoldersOf(unread, folder, isPrimary),
   });
 };
 
-const describe = async (connection: Connection, found: Found) => {
+const describe = async (
+  connection: Connection,
+  folder: string,
+  found: Found
+) => {
   const uids = await uidsOf(connection.client, [...found.keys()]);
 
-  const messages = await connection.client.fetchAll(
-    uids.join(","),
-    {
-      bodyStructure: true,
-      envelope: true,
-      flags: true,
-      internalDate: true,
-      labels: true,
-      threadId: true,
-    },
-    { uid: true }
-  );
+  const range = uids.join(",");
+
+  const [messages, primary] = await Promise.all([
+    connection.client.fetchAll(
+      range,
+      {
+        bodyStructure: true,
+        envelope: true,
+        flags: true,
+        internalDate: true,
+        labels: true,
+        threadId: true,
+      },
+      { uid: true }
+    ),
+    inPrimary(connection.client, { uid: range }),
+  ]);
+
+  const ofPrimary = new Set(primary);
 
   const conversations = Arr.groupBy(
     Arr.sort(messages, bySequence),
@@ -92,7 +138,13 @@ const describe = async (connection: Connection, found: Found) => {
     const each = conversations[id] ?? [];
 
     return Arr.isReadonlyArrayNonEmpty(each)
-      ? [summaryOf(id, date, each, snippetOf)]
+      ? [
+          summaryOf(id, date, each, {
+            folder,
+            isPrimary: ({ uid }) => ofPrimary.has(uid),
+            snippetOf,
+          }),
+        ]
       : [];
   });
 };
@@ -145,7 +197,7 @@ export const listConversations = Effect.fn("listConversations")(
     const conversations = yield* withMailbox(
       reading.client,
       yield* wholePathOf(reading, folder),
-      async () => await describe(reading, found)
+      async () => await describe(reading, folder, found)
     );
 
     return ConversationList.make({

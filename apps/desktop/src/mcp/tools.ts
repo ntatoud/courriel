@@ -84,7 +84,7 @@ const ListAccounts = Tool.make("list_accounts", {
 
 const ListFolders = Tool.make("list_folders", {
   ...common,
-  description: `Lists the folders of Gmail, then the labels of the User, each with how many messages it holds. Up to ${FOLDERS_PER_PAGE} at once.`,
+  description: `Lists the folders of Gmail, then the labels of the User, each with its \`total\` of messages. \`unread\` counts conversations in \`inbox\` (those of Gmail's Primary tab alone), in \`spam\` and in a label, and messages in the other folders. Up to ${FOLDERS_PER_PAGE} at once.`,
   parameters: Schema.Struct({
     account,
     after: page("The `next` of the page before, for the folders after it."),

@@ -100,7 +100,7 @@ export const MailHandlers = HttpApiBuilder.group(
       folders: Effect.fn("MailHandlers.folders")(function* folders({ query }) {
         const credentials = yield* connectedAccount(query.account);
 
-        return yield* gmail.folders(credentials, query.grouped);
+        return yield* gmail.folders(credentials);
       }),
       renameLabel: Effect.fn("MailHandlers.renameLabel")(function* renameLabel({
         payload,

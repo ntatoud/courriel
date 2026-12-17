@@ -9,6 +9,7 @@ interface Account {
   /** What a `category:` search does: finds what Gmail sorted there, finds everything, or fails. */
   readonly categories?: Categories;
   readonly email: string;
+  readonly hidden?: readonly string[];
   readonly labels?: readonly string[];
   readonly messages: readonly Seed[];
   readonly password: string;
@@ -23,11 +24,19 @@ export const fakeGmail = async (accounts: readonly Account[]) => {
   const logins = new Map<string, number>();
 
   const known = accounts.map(
-    ({ categories, email, labels = [], messages, password, refusal = {} }) => ({
+    ({
+      categories,
+      email,
+      hidden,
+      labels = [],
+      messages,
+      password,
+      refusal = {},
+    }) => ({
       email,
       password,
       refusal,
-      store: mailStore(messages, labels, categories),
+      store: mailStore(messages, labels, { categories, hidden }),
     })
   );
 
