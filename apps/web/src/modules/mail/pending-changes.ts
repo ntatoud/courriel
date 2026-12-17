@@ -75,7 +75,7 @@ export const holdChange = (
   };
 };
 
-export const isChanging = (queryClient: QueryClient, account: string) =>
+const isChanging = (queryClient: QueryClient, account: string) =>
   pendingOf(queryClient, account).some(({ doneAt }) => doneAt === null);
 
 export const listWithPending = (
