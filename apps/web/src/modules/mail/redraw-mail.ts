@@ -6,7 +6,6 @@ import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
 
-import { api } from "#/lib/api.ts";
 import {
   foldersWithoutHidden,
   pagesWithoutHidden,
@@ -16,10 +15,11 @@ import {
   withoutHidden,
 } from "#/modules/mail/hidden-drafts.ts";
 import type { Pages } from "#/modules/mail/hidden-drafts.ts";
-import { conversationsKey, foldersKey } from "#/modules/mail/mail-queries.ts";
-
-export const conversationKey = (account: string) =>
-  api.mail.conversation.key({ input: { query: { account } }, type: "query" });
+import {
+  conversationKey,
+  conversationsKey,
+  foldersKey,
+} from "#/modules/mail/mail-queries.ts";
 
 /**
  * Draws again the mail of `account` this device has, changed from what Gmail answered, so that a hidden draft can

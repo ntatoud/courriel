@@ -119,9 +119,7 @@ export const ConversationRow = ({
           onToggle(id, isRange);
         }}
       />
-      {isSelecting ? null : (
-        <RowActions conversation={conversation} folder={folder} />
-      )}
+      {isSelecting ? null : <RowActions conversation={conversation} />}
     </ConversationMenu>
   );
 };

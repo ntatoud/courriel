@@ -1,11 +1,78 @@
 "use client";
 
-import { Toast, ToastRegion } from "@ui-sdk/react/toast";
+import {
+  RiAlertLine,
+  RiCheckboxCircleLine,
+  RiCloseCircleLine,
+  RiCloseLine,
+  RiInformationLine,
+  RiLoader4Line,
+} from "@remixicon/react";
+import {
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastTitle,
+} from "@ui-sdk/react/toast";
 import type { ToastData } from "@ui-sdk/react/toast";
 
-import { ToastCloseButton } from "#/lib/toast-close-button.tsx";
-import { ToastIcon } from "#/lib/toast-icon.tsx";
-import { ToastText } from "#/lib/toast-text.tsx";
+import { m } from "@courriel/i18n/messages";
+
+const iconClassName = "mt-px hidden size-5 shrink-0";
+
+function ToastIcon() {
+  return (
+    <>
+      <RiCheckboxCircleLine
+        className={`${iconClassName} text-success group-data-[type=success]:block`}
+        aria-hidden="true"
+      />
+      <RiInformationLine
+        className={`${iconClassName} text-primary group-data-[type=info]:block`}
+        aria-hidden="true"
+      />
+      <RiAlertLine
+        className={`${iconClassName} text-warning group-data-[type=warning]:block`}
+        aria-hidden="true"
+      />
+      <RiCloseCircleLine
+        className={`${iconClassName} text-destructive group-data-[type=error]:block`}
+        aria-hidden="true"
+      />
+      <RiLoader4Line
+        className={`${iconClassName} text-muted-foreground animate-spin group-data-[type=loading]:block`}
+        aria-hidden="true"
+      />
+    </>
+  );
+}
+
+function ToastText({
+  actionHref,
+  actionKey,
+}: Readonly<{ actionHref: string | undefined; actionKey: string | null }>) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <ToastTitle className="font-semibold" />
+      <ToastDescription className="text-muted-foreground" />
+      <div className="flex items-center gap-2 empty:hidden">
+        <ToastAction
+          className="focus-visible:ring-ring/50 rounded-sm font-medium underline underline-offset-4 focus-visible:ring-3 focus-visible:outline-none"
+          {...(actionHref === undefined
+            ? {}
+            : { rel: "noreferrer", target: "_blank" })}
+        />
+        {actionKey === null ? null : (
+          <kbd className="bg-muted text-muted-foreground rounded-sm px-1.5 py-0.5 text-xs pointer-coarse:hidden">
+            {actionKey}
+          </kbd>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Where the toasts of `toast()` show, stacked along the top or the bottom of the page (`side`), at its left, center or right (`align`): render it once, near the root. The bottom suits an app whose toolbar is at the top, and which is used in quick succession.
@@ -35,7 +102,12 @@ function Toaster({
             actionHref={shown.action?.href}
             actionKey={actionKey(shown)}
           />
-          <ToastCloseButton />
+          <ToastClose
+            aria-label={m.ui_close()}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 hit-area relative -m-1 rounded-md p-1 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+          >
+            <RiCloseLine className="size-4" aria-hidden="true" />
+          </ToastClose>
         </Toast>
       )}
     </ToastRegion>

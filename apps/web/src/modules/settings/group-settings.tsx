@@ -7,6 +7,7 @@ import { NotificationsSetting } from "#/modules/notifications/notifications-sett
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
 import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
 import { PreferenceSwitch } from "#/modules/preferences/preference-switch.tsx";
+import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { AccountsSetting } from "#/modules/settings/accounts-setting.tsx";
 import { CategoriesSetting } from "#/modules/settings/categories-setting.tsx";
@@ -34,20 +35,27 @@ const Appearance = () => (
   </>
 );
 
-const Reading = () => (
-  <>
-    <SettingsRow description={m.images_description()} label={m.images_label()}>
-      <PreferenceSwitch name="remoteImages" />
-    </SettingsRow>
-    <SettingsRow
-      description={m.sender_pictures_description()}
-      label={m.sender_pictures_label()}
-    >
-      <PreferenceSwitch name="senderPictures" />
-    </SettingsRow>
-    <CategoriesSetting />
-  </>
-);
+const Reading = () => {
+  const { remoteImages, senderPictures } = usePreferences();
+
+  return (
+    <>
+      <SettingsRow
+        description={m.images_description()}
+        label={m.images_label()}
+      >
+        <PreferenceSwitch preference={remoteImages} />
+      </SettingsRow>
+      <SettingsRow
+        description={m.sender_pictures_description()}
+        label={m.sender_pictures_label()}
+      >
+        <PreferenceSwitch preference={senderPictures} />
+      </SettingsRow>
+      <CategoriesSetting />
+    </>
+  );
+};
 
 const Notifications = () => (
   <>
@@ -61,17 +69,21 @@ const Notifications = () => (
   </>
 );
 
-const Shortcuts = () => (
-  <>
-    <SettingsRow
-      description={m.shortcuts_description()}
-      label={m.shortcuts_label()}
-    >
-      <PreferenceSwitch name="shortcuts" />
-    </SettingsRow>
-    <ShortcutsList />
-  </>
-);
+const Shortcuts = () => {
+  const { shortcuts } = usePreferences();
+
+  return (
+    <>
+      <SettingsRow
+        description={m.shortcuts_description()}
+        label={m.shortcuts_label()}
+      >
+        <PreferenceSwitch preference={shortcuts} />
+      </SettingsRow>
+      <ShortcutsList />
+    </>
+  );
+};
 
 const GROUP_SETTINGS: Readonly<Record<SettingsGroupId, ComponentType>> = {
   account: AccountsSetting,

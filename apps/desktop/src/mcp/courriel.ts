@@ -127,6 +127,7 @@ export class Courriel extends Context.Service<Courriel>()(
   {
     make: Effect.gen(function* make() {
       const client = yield* HttpApiClient.make(AgentApi, { baseUrl: BASE_URL });
+      const accounts = client.mail.accounts().pipe(Effect.catch(explain));
 
       const onAccount = Effect.fnUntraced(function* onAccount<
         Answer,
@@ -138,11 +139,7 @@ export class Courriel extends Context.Service<Courriel>()(
           query: { readonly account: string }
         ) => Effect.Effect<Answer, Error>
       ) {
-        const accounts = yield* client.mail
-          .accounts()
-          .pipe(Effect.catch(explain));
-
-        const emails = accounts.map(({ email }) => email);
+        const emails = (yield* accounts).map(({ email }) => email);
 
         const account =
           asked === undefined && emails.length === 1
@@ -164,10 +161,7 @@ export class Courriel extends Context.Service<Courriel>()(
         return { account, answer };
       });
 
-      return {
-        accounts: client.mail.accounts().pipe(Effect.catch(explain)),
-        onAccount,
-      };
+      return { accounts, onAccount };
     }),
   }
 ) {

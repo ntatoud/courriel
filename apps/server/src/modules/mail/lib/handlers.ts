@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "@courriel/contracts/api";
+import type { MailCredentials } from "@courriel/contracts/mail/credentials";
 
 import {
   connectedAccount,
@@ -9,152 +10,146 @@ import {
   forgetAccount,
   keepAccount,
 } from "#/modules/mail/lib/account-cookie.ts";
+import { readAttachment } from "#/modules/mail/lib/attachment.ts";
+import { listContacts } from "#/modules/mail/lib/contacts.ts";
+import { changeConversations } from "#/modules/mail/lib/conversation-change.ts";
+import { listConversationIds } from "#/modules/mail/lib/conversation-ids.ts";
+import { listConversations } from "#/modules/mail/lib/conversation-list.ts";
+import { readConversation } from "#/modules/mail/lib/conversation-read.ts";
+import { discardDraft, saveDraft } from "#/modules/mail/lib/draft.ts";
+import { listFolders } from "#/modules/mail/lib/folders.ts";
+import {
+  createLabel,
+  deleteLabel,
+  renameLabel,
+} from "#/modules/mail/lib/labels.ts";
+import { sendMessage } from "#/modules/mail/lib/send.ts";
 import { SenderPictures } from "#/modules/mail/lib/sender-pictures.ts";
 import { Gmail } from "#/modules/mail/lib/service.ts";
+import {
+  endSubscription,
+  listSubscriptions,
+} from "#/modules/mail/lib/subscriptions.ts";
+import { unsubscribe } from "#/modules/mail/lib/unsubscribe.ts";
+
+const onAccount = <Answer, Failure, Requirements>(
+  account: string,
+  use: (
+    credentials: MailCredentials
+  ) => Effect.Effect<Answer, Failure, Requirements>
+) => Effect.flatMap(connectedAccount(account), use);
 
 export const MailHandlers = HttpApiBuilder.group(
   Api,
   "mail",
   Effect.fn(function* MailHandlers(handlers) {
-    const gmail = yield* Gmail;
+    const { browse, download, read, smtp, sortLists, write } = yield* Gmail;
     const pictures = yield* SenderPictures;
 
     return handlers.handleAll({
       accounts: () => connectedAccounts,
-      attachment: Effect.fn("MailHandlers.attachment")(function* attachment({
-        params,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        return yield* gmail.attachment(credentials, { ...params, ...query });
-      }),
-      changeConversations: Effect.fn("MailHandlers.changeConversations")(
-        function* changeConversations({ payload, query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          yield* gmail.change(credentials, payload);
-        }
-      ),
+      attachment: ({ params, query }) =>
+        onAccount(query.account, (credentials) =>
+          download(credentials, (files) =>
+            readAttachment(files, { ...params, ...query })
+          )
+        ),
+      changeConversations: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) => changeConversations(reading, payload))
+        ),
       connect: Effect.fn("MailHandlers.connect")(function* connect({
         payload,
       }) {
-        yield* gmail.check(payload);
+        yield* read(payload, () => Effect.void);
         yield* keepAccount(payload);
       }),
-      contacts: Effect.fn("MailHandlers.contacts")(function* contacts({
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        return yield* gmail.contacts(credentials);
-      }),
-      conversation: Effect.fn("MailHandlers.conversation")(
-        function* conversation({ params, query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          return yield* gmail.conversation(credentials, {
-            ...params,
-            ...query,
-          });
-        }
-      ),
-      conversationIds: Effect.fn("MailHandlers.conversationIds")(
-        function* conversationIds({ query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          return yield* gmail.conversationIds(credentials, query);
-        }
-      ),
-      conversations: Effect.fn("MailHandlers.conversations")(
-        function* conversations({ query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          return yield* gmail.conversations(credentials, query);
-        }
-      ),
-      createLabel: Effect.fn("MailHandlers.createLabel")(function* createLabel({
-        payload,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        yield* gmail.createLabel(credentials, payload);
-      }),
-      deleteLabel: Effect.fn("MailHandlers.deleteLabel")(function* deleteLabel({
-        payload,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        yield* gmail.deleteLabel(credentials, payload);
-      }),
-      discardDraft: Effect.fn("MailHandlers.discardDraft")(
-        function* discardDraft({ payload, query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          yield* gmail.discardDraft(credentials, payload.messageId);
-        }
-      ),
+      contacts: ({ query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, listContacts)
+        ),
+      conversation: ({ params, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) =>
+            readConversation(reading, { ...params, ...query })
+          )
+        ),
+      conversationIds: ({ query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, (writing) => listConversationIds(writing, query))
+        ),
+      conversations: ({ query: { background, ...query } }) =>
+        onAccount(query.account, (credentials) =>
+          browse(credentials, (browsing) =>
+            background === undefined
+              ? read(credentials, (reading) =>
+                  listConversations({ browsing, reading }, query)
+                )
+              : listConversations({ browsing, reading: browsing }, query)
+          )
+        ),
+      createLabel: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) => createLabel(reading, payload))
+        ),
+      deleteLabel: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) => deleteLabel(reading, payload))
+        ),
+      discardDraft: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) =>
+            discardDraft(reading, payload.messageId)
+          )
+        ),
       disconnect: ({ query }) => forgetAccount(query.account),
-      endSubscription: Effect.fn("MailHandlers.endSubscription")(
-        function* endSubscription({ payload, query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          return yield* gmail.endSubscription(credentials, payload);
-        }
-      ),
-      folders: Effect.fn("MailHandlers.folders")(function* folders({ query }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        return yield* gmail.folders(credentials);
-      }),
-      renameLabel: Effect.fn("MailHandlers.renameLabel")(function* renameLabel({
-        payload,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        yield* gmail.renameLabel(credentials, payload);
-      }),
-      saveDraft: Effect.fn("MailHandlers.saveDraft")(function* saveDraft({
-        payload,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        return yield* gmail.saveDraft(credentials, payload);
-      }),
-      send: Effect.fn("MailHandlers.send")(function* send({ payload, query }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        yield* gmail.send(credentials, payload);
-      }),
-      senderPicture: Effect.fn("MailHandlers.senderPicture")(
-        function* senderPicture({ query }) {
-          yield* connectedAccount(query.account);
-
-          return yield* pictures.find(query);
-        }
-      ),
-      subscriptions: Effect.fn("MailHandlers.subscriptions")(
-        function* subscriptions({ query }) {
-          const credentials = yield* connectedAccount(query.account);
-
-          return yield* gmail.subscriptions(credentials, query);
-        }
-      ),
-      unsubscribe: Effect.fn("MailHandlers.unsubscribe")(function* unsubscribe({
-        params,
-        query,
-      }) {
-        const credentials = yield* connectedAccount(query.account);
-
-        yield* gmail.unsubscribe(credentials, {
-          folder: query.folder,
-          uid: params.uid,
-        });
-      }),
+      endSubscription: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          sortLists(credentials, (sorting) =>
+            endSubscription(sorting, { credentials, ...smtp, ...payload })
+          )
+        ),
+      folders: ({ query }) =>
+        onAccount(query.account, (credentials) =>
+          browse(credentials, listFolders)
+        ),
+      renameLabel: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          read(credentials, (reading) => renameLabel(reading, payload))
+        ),
+      saveDraft: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, (writing) =>
+            saveDraft(writing, { from: credentials.email, message: payload })
+          )
+        ),
+      send: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, (writing) =>
+            sendMessage(writing, {
+              credentials,
+              message: payload,
+              server: smtp.server,
+            })
+          )
+        ),
+      senderPicture: ({ query }) =>
+        Effect.andThen(connectedAccount(query.account), pictures.find(query)),
+      subscriptions: ({ query }) =>
+        onAccount(query.account, (credentials) =>
+          sortLists(credentials, (sorting) => listSubscriptions(sorting, query))
+        ),
+      unsubscribe: ({ params, query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, (writing) =>
+            unsubscribe(writing, {
+              credentials,
+              ...smtp,
+              folder: query.folder,
+              uid: params.uid,
+            })
+          )
+        ),
     });
   })
 );

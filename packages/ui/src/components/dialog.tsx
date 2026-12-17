@@ -1,5 +1,6 @@
 "use client";
 
+import { RiCloseLine } from "@remixicon/react";
 import {
   createDialogController,
   DialogBackdrop as DialogBackdropPrimitive,
@@ -15,8 +16,6 @@ import type { ComponentProps, PointerEventHandler, ReactNode } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
-
-import { DialogCloseButton } from "#/lib/dialog-close-button.tsx";
 
 const contentSizes = {
   default:
@@ -63,7 +62,20 @@ function DialogContent<Payload = unknown>({
         render={({ children: resolved, ...content }) => (
           <div {...content}>
             {resolved}
-            {showCloseButton && <DialogCloseButton />}
+            {showCloseButton && (
+              <DialogClose
+                render={
+                  <Button
+                    variant="ghost"
+                    className="bg-secondary absolute top-4 right-4"
+                    size="icon-sm"
+                  />
+                }
+              >
+                <RiCloseLine />
+                <span className="sr-only">{m.ui_close()}</span>
+              </DialogClose>
+            )}
           </div>
         )}
         {...props}
@@ -84,14 +96,7 @@ function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: ComponentProps<"div"> & {
-  showCloseButton?: boolean;
-}) {
+function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
@@ -100,14 +105,7 @@ function DialogFooter({
         className
       )}
       {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogClose render={<Button variant="outline" />}>
-          {m.ui_close()}
-        </DialogClose>
-      )}
-    </div>
+    />
   );
 }
 

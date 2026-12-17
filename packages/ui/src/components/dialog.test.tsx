@@ -23,13 +23,7 @@ function dialog() {
   return page.getByRole("dialog", { name: "Profile" });
 }
 
-async function open({
-  showCloseButton = true,
-  footerClose = false,
-}: Readonly<{
-  showCloseButton?: boolean;
-  footerClose?: boolean;
-}> = {}) {
+async function open({ showCloseButton = true } = {}) {
   const header = (
     <DialogHeader>
       <DialogTitle>Profile</DialogTitle>
@@ -43,7 +37,7 @@ async function open({
       <DialogContent showCloseButton={showCloseButton}>
         {header}
         <input aria-label="Name" />
-        <DialogFooter showCloseButton={footerClose} />
+        <DialogFooter />
       </DialogContent>
     </Dialog>
   );
@@ -85,17 +79,15 @@ describe("the Dialog", () => {
     await expect.element(trigger()).toHaveFocus();
   });
 
-  it("has no Close button when asked, and one in its footer when asked", async () => {
+  it("has no Close button when asked", async () => {
     expect.hasAssertions();
 
-    await open({ footerClose: true, showCloseButton: false });
+    await open({ showCloseButton: false });
 
-    const close = page.getByRole("button", { name: "Close" });
-    await expect.element(close).toHaveTextContent("Close");
-    expect(close.elements()).toHaveLength(1);
-
-    await close.click();
-    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(dialog()).toBeVisible();
+    expect(page.getByRole("button", { name: "Close" }).elements()).toHaveLength(
+      0
+    );
   });
 });
 

@@ -8,8 +8,6 @@ import {
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue as SelectValuePrimitive,
 } from "@ui-sdk/react/select";
-import { cva } from "class-variance-authority";
-import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -28,34 +26,19 @@ function SelectValue({
   );
 }
 
-const selectTriggerVariants = cva("", {
-  defaultVariants: { size: "md" },
-  variants: {
-    size: {
-      lg: "h-10",
-      md: "h-9",
-      sm: "h-8",
-    },
-  },
-});
-
 function SelectTrigger({
   className,
-  size = "md",
   children,
   ...props
 }: WithClassName<
   Omit<ComponentProps<typeof SelectTriggerPrimitive>, "children">
 > & {
   children?: ReactNode;
-  size?: NonNullable<VariantProps<typeof selectTriggerVariants>["size"]>;
 }) {
   return (
     <SelectTriggerPrimitive
-      data-size={size}
       className={cn(
-        "focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 bg-input/50 flex w-fit items-center justify-between gap-1.5 rounded-3xl border border-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none select-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        selectTriggerVariants({ size }),
+        "focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 bg-input/50 flex h-9 w-fit items-center justify-between gap-1.5 rounded-3xl border border-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none select-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

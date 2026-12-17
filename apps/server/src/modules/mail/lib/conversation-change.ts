@@ -42,27 +42,16 @@ const oneOfEach = async (
     .join(",");
 };
 
-const addLabels = async (
+const relabel = async (
   client: ImapFlow,
   range: string,
-  folders: readonly string[]
+  folders: readonly string[],
+  change: "Add" | "Remove"
 ) => {
   const labels = labelsOf(folders);
 
   if (labels.length > 0) {
-    done(await client.messageFlagsAdd(range, labels, LABELS));
-  }
-};
-
-const removeLabels = async (
-  client: ImapFlow,
-  range: string,
-  folders: readonly string[]
-) => {
-  const labels = labelsOf(folders);
-
-  if (labels.length > 0) {
-    done(await client.messageFlagsRemove(range, labels, LABELS));
+    done(await client[`messageFlags${change}`](range, labels, LABELS));
   }
 };
 
@@ -91,8 +80,8 @@ const apply = async (
       done(await client.messageDelete(range, BY_UID));
     },
     File: async ({ add, remove }) => {
-      await addLabels(client, range, add);
-      await removeLabels(client, range, remove);
+      await relabel(client, range, add, "Add");
+      await relabel(client, range, remove, "Remove");
     },
     MarkRead: async ({ read }) => {
       done(
@@ -203,7 +192,7 @@ export const changeConversations = Effect.fn("changeConversations")(
       const home = yield* wholePathOf(connection, "all");
 
       yield* onMessagesOf(client, home, wanted, async (range) => {
-        await addLabels(client, range, action.folders);
+        await relabel(client, range, action.folders, "Add");
       });
     }
   }

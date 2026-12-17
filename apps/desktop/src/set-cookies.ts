@@ -1,4 +1,4 @@
-import { Duration, Option } from "effect";
+import { Duration } from "effect";
 import * as Cookies from "effect/http/Cookies";
 import type { CookiesSetDetails } from "electron";
 
@@ -13,9 +13,9 @@ const SAME_SITE = {
 type CookieOptions = NonNullable<Cookies.Cookie["options"]>;
 
 const lifetimeOf = ({ maxAge }: CookieOptions) =>
-  Option.map(Option.fromUndefinedOr(maxAge), (age) =>
-    Duration.toSeconds(Duration.fromInputUnsafe(age))
-  );
+  maxAge === undefined
+    ? undefined
+    : Duration.toSeconds(Duration.fromInputUnsafe(maxAge));
 
 const flagsOf = ({
   httpOnly = false,
@@ -33,7 +33,7 @@ const flagsOf = ({
 export const cookieChanges = (url: string, headers: readonly string[]) =>
   Cookies.fromSetCookie(headers).cookies.map(
     ({ name, options = {}, valueEncoded }) => {
-      const lifetime = Option.getOrUndefined(lifetimeOf(options));
+      const lifetime = lifetimeOf(options);
 
       if (lifetime !== undefined && lifetime <= 0) {
         return { details: null, name };

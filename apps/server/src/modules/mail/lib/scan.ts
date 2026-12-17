@@ -26,7 +26,7 @@ interface Newest {
   readonly seq: number;
 }
 
-type Found = ReadonlyMap<string, Newest>;
+export type Found = ReadonlyMap<string, Newest>;
 
 export const ofThreads = (ids: readonly string[]) =>
   ids.length === 1

@@ -1,55 +1,25 @@
 import { getLocale } from "#/paraglide/runtime.js";
 import type { Locale } from "#/paraglide/runtime.js";
 
-const dateTimeFormatOf = (locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+const dateFormatsOf = (options: Intl.DateTimeFormatOptions) => {
+  const formats: Readonly<Record<Locale, Intl.DateTimeFormat>> = {
+    en: new Intl.DateTimeFormat("en", options),
+    fr: new Intl.DateTimeFormat("fr", options),
+  };
 
-const dateTimeFormats: Readonly<Record<Locale, Intl.DateTimeFormat>> = {
-  en: dateTimeFormatOf("en"),
-  fr: dateTimeFormatOf("fr"),
+  return () => formats[getLocale()];
 };
 
-/** A date and time, as people write them in the current Language: "Nov 30, 2026, 3:04 PM", "30 nov. 2026, 15:04". */
-export const formatDateTime = (date: Date) =>
-  dateTimeFormats[getLocale()].format(date);
+const dateTimeFormat = dateFormatsOf({
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
-const dateFormatOf = (locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+const dateFormat = dateFormatsOf({ dateStyle: "medium" });
 
-const dateFormats: Readonly<Record<Locale, Intl.DateTimeFormat>> = {
-  en: dateFormatOf("en"),
-  fr: dateFormatOf("fr"),
-};
+const timeFormat = dateFormatsOf({ timeStyle: "short" });
 
-const timeFormatOf = (locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { timeStyle: "short" });
-
-const timeFormats: Readonly<Record<Locale, Intl.DateTimeFormat>> = {
-  en: timeFormatOf("en"),
-  fr: timeFormatOf("fr"),
-};
-
-const dayOfYearFormatOf = (locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
-
-const dayOfYearFormats: Readonly<Record<Locale, Intl.DateTimeFormat>> = {
-  en: dayOfYearFormatOf("en"),
-  fr: dayOfYearFormatOf("fr"),
-};
-
-/**
- * A past moment, as short as tells it from the others of a list at `now`: its time today ("3:04 PM", "15:04"), its day
- * this year ("Nov 30", "30 nov."), else its date.
- */
-export const formatMoment = (date: Date, now: Date) => {
-  if (date.toDateString() === now.toDateString()) {
-    return timeFormats[getLocale()].format(date);
-  }
-
-  return date.getFullYear() === now.getFullYear()
-    ? dayOfYearFormats[getLocale()].format(date)
-    : formatDate(date);
-};
+const dayOfYearFormat = dateFormatsOf({ day: "numeric", month: "short" });
 
 const BYTES_PER_UNIT = 1000;
 
@@ -71,6 +41,26 @@ const sizeFormats: Readonly<Record<Locale, readonly Intl.NumberFormat[]>> = {
   fr: sizeFormatsOf("fr"),
 };
 
+/** A date and time, as people write them in the current Language: "Nov 30, 2026, 3:04 PM", "30 nov. 2026, 15:04". */
+export const formatDateTime = (date: Date) => dateTimeFormat().format(date);
+
+/** A day, without its time, as people write it in the current Language: "Nov 30, 2026", "30 nov. 2026". */
+export const formatDate = (date: Date) => dateFormat().format(date);
+
+/**
+ * A past moment, as short as tells it from the others of a list at `now`: its time today ("3:04 PM", "15:04"), its day
+ * this year ("Nov 30", "30 nov."), else its date.
+ */
+export const formatMoment = (date: Date, now: Date) => {
+  if (date.toDateString() === now.toDateString()) {
+    return timeFormat().format(date);
+  }
+
+  return date.getFullYear() === now.getFullYear()
+    ? dayOfYearFormat().format(date)
+    : formatDate(date);
+};
+
 /** The size of a file, in its largest whole unit: "2.4 MB", "2,4 Mo". */
 export const formatFileSize = (bytes: number) => {
   const power = Math.floor(
@@ -82,6 +72,3 @@ export const formatFileSize = (bytes: number) => {
     ""
   );
 };
-
-/** A day, without its time, as people write it in the current Language: "Nov 30, 2026", "30 nov. 2026". */
-export const formatDate = (date: Date) => dateFormats[getLocale()].format(date);

@@ -59,7 +59,7 @@ const folderErrors = [
   FolderNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
 ] as const;
 
-const writeErrors = [
+const attachmentErrors = [
   ...folderErrors,
   AttachmentNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
 ] as const;
@@ -202,10 +202,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.get("attachment", "/messages/:uid/attachments/:part", {
-      error: [
-        ...folderErrors,
-        AttachmentNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
-      ],
+      error: attachmentErrors,
       params: { part: Schema.String, uid: PositiveFromString },
       query: { ...ofAccount, folder: Schema.String },
       success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
@@ -281,7 +278,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.post("send", "/messages", {
       error: [
-        ...writeErrors,
+        ...attachmentErrors,
         MessageRefused.pipe(HttpApiSchema.status(UNPROCESSABLE)),
       ],
       payload: OutgoingMessage,
@@ -292,7 +289,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("saveDraft", "/drafts", {
-      error: writeErrors,
+      error: attachmentErrors,
       payload: OutgoingMessage,
       query: ofAccount,
       success: Schema.Struct({ messageId: Schema.String }),

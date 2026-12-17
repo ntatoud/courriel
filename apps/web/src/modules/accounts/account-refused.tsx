@@ -17,11 +17,7 @@ export const AccountRefused = () => {
     <EmptyState
       action={
         <div className="flex flex-wrap justify-center gap-2">
-          <Link
-            className={buttonVariants({ variant: "default" })}
-            search={{ account }}
-            to="/connect"
-          >
+          <Link className={buttonVariants()} search={{ account }} to="/connect">
             {m.accounts_reconnect()}
           </Link>
           <Button

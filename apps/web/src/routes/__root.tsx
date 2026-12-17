@@ -24,14 +24,8 @@ const App = () => (
   </ComposeProvider>
 );
 
-const searchOptions = {
-  validateSearch: Schema.toStandardSchemaV1(SettingsSearch),
-};
-
 export const Route = createRootRouteWithContext<RouterContext>()({
-  ...searchOptions,
   component: App,
-
   head: ({ match }) => ({
     links: [
       {
@@ -61,4 +55,5 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   shellComponent: RootDocument,
+  validateSearch: Schema.toStandardSchemaV1(SettingsSearch),
 });

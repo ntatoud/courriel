@@ -13,8 +13,6 @@ const SRC = /^(?<src>.*\/src)\//u;
 const MODULE_FILE = /^.*\/src\/modules\/(?<module>[^/]+)\/(?<rest>.+)$/u;
 const INDEX = /^index(?:\.tsx?)?$/u;
 
-const srcOf = (path: string) => SRC.exec(path)?.groups?.src;
-
 const locate = (path: string) => {
   const { module, rest } = MODULE_FILE.exec(path)?.groups ?? {};
 
@@ -31,18 +29,13 @@ const resolve = (specifier: string, filename: string, src: string) => {
   return isRelative(specifier) ? join(dirname(filename), specifier) : undefined;
 };
 
-const isAllowed = (from: Location | undefined, to: Location) => {
-  if (INDEX.test(to.rest)) {
-    return true;
-  }
-
-  return from?.module === to.module;
-};
+const isAllowed = (from: Location | undefined, to: Location) =>
+  INDEX.test(to.rest) || from?.module === to.module;
 
 export const moduleBoundaries = defineRule({
   create(context) {
     const filename = context.filename.replaceAll("\\", "/");
-    const src = srcOf(filename);
+    const src = SRC.exec(filename)?.groups?.src;
 
     if (src === undefined) {
       return {};

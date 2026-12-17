@@ -1,12 +1,13 @@
 "use client";
 
-import { RiArrowRightSLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiCheckLine } from "@remixicon/react";
 import {
   MenuCheckboxItem as MenuCheckboxItemPrimitive,
   MenuContent as MenuContentPrimitive,
   MenuContextTrigger as MenuContextTriggerPrimitive,
   MenuGroupLabel as MenuGroupLabelPrimitive,
   MenuItem as MenuItemPrimitive,
+  MenuItemIndicator,
   MenuRadioItem as MenuRadioItemPrimitive,
   MenuSeparator as MenuSeparatorPrimitive,
   MenuSubContent as MenuSubContentPrimitive,
@@ -14,9 +15,6 @@ import {
 } from "@ui-sdk/react/menu";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
-
-import { MenuCheckboxIndicator } from "#/lib/menu-checkbox-indicator.tsx";
-import { MenuEndIndicator } from "#/lib/menu-end-indicator.tsx";
 
 const popupClassName =
   "z-50 max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl bg-popover p-1.5 scroll-py-1.5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10 outline-none transition-[opacity,scale] duration-150 ease-out data-ending-style:duration-100 motion-safe:data-ending-style:scale-95 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 data-starting-style:opacity-0";
@@ -108,31 +106,29 @@ function MenuSubContent({
   );
 }
 
+/** The box before the label is shown unticked too, which tells a choice of several from a choice of one. */
 function MenuCheckboxItem({
   className,
   children,
-  indicator = "end",
   ...props
-}: WithClassName<ComponentProps<typeof MenuCheckboxItemPrimitive>> & {
-  /**
-   * The check after the label; a box before it, shown unticked too, which tells a choice of several from a choice
-   * of one; or none, for an item whose content shows its state (a toggled icon).
-   */
-  indicator?: "end" | "checkbox" | "none";
-}) {
+}: WithClassName<ComponentProps<typeof MenuCheckboxItemPrimitive>>) {
   return (
     <MenuCheckboxItemPrimitive
       className={cn(
         itemClassName,
-        "group/checkbox-item data-highlighted:**:text-accent-foreground pr-8",
-        indicator === "checkbox" && "pr-3 pl-9.5",
-        indicator === "none" && "pr-3",
+        "group/checkbox-item data-highlighted:**:text-accent-foreground pl-9.5",
         className
       )}
       {...props}
     >
-      {indicator === "end" && <MenuEndIndicator />}
-      {indicator === "checkbox" && <MenuCheckboxIndicator />}
+      <span
+        aria-hidden="true"
+        className="border-input group-data-checked/checkbox-item:border-primary group-data-checked/checkbox-item:bg-primary group-data-checked/checkbox-item:text-primary-foreground rounded-check pointer-events-none absolute left-3 flex size-4 items-center justify-center border"
+      >
+        <MenuItemIndicator className="flex">
+          <RiCheckLine aria-hidden="true" className="size-3" />
+        </MenuItemIndicator>
+      </span>
       {children}
     </MenuCheckboxItemPrimitive>
   );
@@ -152,7 +148,11 @@ function MenuRadioItem({
       )}
       {...props}
     >
-      <MenuEndIndicator />
+      <span className="pointer-events-none absolute right-2 flex items-center justify-center">
+        <MenuItemIndicator>
+          <RiCheckLine aria-hidden="true" />
+        </MenuItemIndicator>
+      </span>
       {children}
     </MenuRadioItemPrimitive>
   );

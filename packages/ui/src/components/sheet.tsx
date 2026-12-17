@@ -1,20 +1,22 @@
 "use client";
 
+import { RiCloseLine } from "@remixicon/react";
 import {
   DrawerBackdrop as SheetBackdropPrimitive,
+  DrawerClose,
   DrawerContent as SheetContentPrimitive,
   DrawerTitle as SheetTitlePrimitive,
 } from "@ui-sdk/react/drawer";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
-import { SheetCloseButton } from "#/lib/sheet-close-button.tsx";
+import { m } from "@courriel/i18n/messages";
+import { Button } from "@courriel/ui/button";
 
 /** The drawer slides itself from `side`, a prop of `Sheet`: the content leaves its position and translate to it. */
 function SheetContent({
   className,
   children,
-  showCloseButton = true,
   ...props
 }: Omit<
   ComponentProps<typeof SheetContentPrimitive>,
@@ -22,7 +24,6 @@ function SheetContent({
 > & {
   className?: string | undefined;
   children?: ReactNode;
-  showCloseButton?: boolean;
 }) {
   return (
     <>
@@ -35,7 +36,18 @@ function SheetContent({
         {...props}
       >
         {children}
-        {showCloseButton && <SheetCloseButton />}
+        <DrawerClose
+          render={
+            <Button
+              variant="ghost"
+              className="bg-secondary absolute top-4 right-4"
+              size="icon-sm"
+            />
+          }
+        >
+          <RiCloseLine />
+          <span className="sr-only">{m.ui_close()}</span>
+        </DrawerClose>
       </SheetContentPrimitive>
     </>
   );

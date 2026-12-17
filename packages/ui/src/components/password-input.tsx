@@ -12,18 +12,13 @@ import {
   inputGroupInputClassName,
 } from "@courriel/ui/input-group";
 
-function PasswordInput({
-  size = "md",
-  ...props
-}: Omit<
-  ComponentProps<typeof PasswordInputPrimitive>,
-  "render" | "className"
-> & {
-  size?: ComponentProps<typeof InputGroup>["size"];
-}) {
-  return (
-    <PasswordInputPrimitive render={<InputGroup size={size} />} {...props} />
-  );
+function PasswordInput(
+  props: Omit<
+    ComponentProps<typeof PasswordInputPrimitive>,
+    "render" | "className"
+  >
+) {
+  return <PasswordInputPrimitive render={<InputGroup />} {...props} />;
 }
 
 function PasswordInputControl({
@@ -40,22 +35,14 @@ function PasswordInputControl({
   );
 }
 
-function PasswordInputToggle({
-  className,
-  ...props
-}: Omit<
-  ComponentProps<typeof PasswordInputTogglePrimitive>,
-  "render" | "className"
-> & {
-  className?: string | undefined;
-}) {
+function PasswordInputToggle(
+  props: Omit<
+    ComponentProps<typeof PasswordInputTogglePrimitive>,
+    "render" | "className"
+  >
+) {
   return (
-    <PasswordInputTogglePrimitive
-      render={
-        <InputGroupButton size="icon-xs" className={cn("mr-1", className)} />
-      }
-      {...props}
-    />
+    <PasswordInputTogglePrimitive render={<InputGroupButton />} {...props} />
   );
 }
 

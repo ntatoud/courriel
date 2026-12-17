@@ -1,7 +1,6 @@
 "use client";
 
 import type { DrawerContentState } from "@ui-sdk/react/drawer";
-import { cn } from "cn";
 import { createContext, use } from "react";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
 
@@ -96,12 +95,7 @@ type ResponsiveDialogContentState<Payload> = Pick<
   "open" | "payload"
 >;
 
-/**
- * `size` reaches the drawer only: a dialog on a laptop has room. A function child gets the `payload` the
- * controller opened it with.
- */
 function ResponsiveDialogContent<Payload = unknown>({
-  size,
   className,
   children,
 }: {
@@ -109,7 +103,6 @@ function ResponsiveDialogContent<Payload = unknown>({
   children?:
     | ReactNode
     | ((state: ResponsiveDialogContentState<Payload>) => ReactNode);
-  size?: "default" | "tall" | undefined;
 }) {
   const onBackdropPointerDown = dismissPastExit(use(Dismiss));
 
@@ -117,7 +110,6 @@ function ResponsiveDialogContent<Payload = unknown>({
     <DrawerContent<Payload>
       className={className}
       onBackdropPointerDown={onBackdropPointerDown}
-      size={size}
     >
       {children}
     </DrawerContent>
@@ -147,23 +139,11 @@ function ResponsiveDialogFooter(props: ComponentProps<"div">) {
   );
 }
 
-const titleSizes = {
-  default: undefined,
-  lg: "text-xl leading-snug font-bold tracking-tight break-words",
-};
-
-/** @systomic-allow className layout */
-function ResponsiveDialogTitle({
-  className,
-  size = "default",
-  ...props
-}: PartProps & { size?: keyof typeof titleSizes | undefined }) {
-  const classes = cn(titleSizes[size], className);
-
+function ResponsiveDialogTitle(props: PartProps) {
   return use(AsDrawer) ? (
-    <DrawerTitle className={classes} {...props} />
+    <DrawerTitle {...props} />
   ) : (
-    <DialogTitle className={classes} {...props} />
+    <DialogTitle {...props} />
   );
 }
 

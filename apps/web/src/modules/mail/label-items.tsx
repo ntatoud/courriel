@@ -72,7 +72,6 @@ export const LabelItems = ({
               checked={targets.every(({ folders: held }) =>
                 held.includes(label)
               )}
-              indicator="checkbox"
               key={label}
               onCheckedChange={(isOn) => {
                 void act({ _tag: "Label", folder: label, isOn }, targets);

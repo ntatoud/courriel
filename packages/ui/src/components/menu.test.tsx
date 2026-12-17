@@ -45,9 +45,7 @@ async function setup(onRename: () => void = vi.fn<() => void>()) {
         <MenuCheckboxItem value="pinned" defaultChecked>
           Pinned
         </MenuCheckboxItem>
-        <MenuCheckboxItem value="starred" indicator="checkbox">
-          Starred
-        </MenuCheckboxItem>
+        <MenuCheckboxItem value="starred">Starred</MenuCheckboxItem>
         <MenuSeparator />
         {sortGroup}
         {moveSub}
