@@ -60,6 +60,7 @@
   --primary: light-dark(oklch(0.23 0 0), oklch(0.92 0 0));
   --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
   --ring: oklch(0.6 0 0);
+  --primary-hover: color-mix(in oklab, var(--primary) 80%, transparent);
 }
 
 [data-accent="blue"],
@@ -95,6 +96,12 @@
   --primary: light-dark(oklch(0.53 0.15 43), oklch(0.77 0.14 60));
   --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.18 0 0));
   --ring: light-dark(oklch(0.6 0.14 48), oklch(0.65 0.14 55));
+}
+
+/* Faded like the neutral, an accent under the pointer would lose the contrast its text needs: it deepens instead. */
+[data-accent]:not([data-accent="neutral"]),
+[data-accent]:not([data-accent="neutral"]) [data-color-scheme] {
+  --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
 }
 
 /* The corner styles of `presets.ts`: every radius of the ui components is a multiple of this one. */

@@ -118,6 +118,8 @@ const MIN_TEXT_CONTRAST = 4.5;
 const linear = (channel: number) =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
+const pageBackground = () => getComputedStyle(document.body).backgroundColor;
+
 function relativeLuminance(color: string) {
   const canvas = new OffscreenCanvas(1, 1).getContext("2d");
 
@@ -125,8 +127,11 @@ function relativeLuminance(color: string) {
     throw new Error("No 2d canvas to read a color from.");
   }
 
-  canvas.fillStyle = color;
-  canvas.fillRect(0, 0, 1, 1);
+  for (const layer of [pageBackground(), color]) {
+    canvas.fillStyle = layer;
+    canvas.fillRect(0, 0, 1, 1);
+  }
+
   const [red = 0, green = 0, blue = 0] = canvas.getImageData(0, 0, 1, 1).data;
 
   return (
@@ -158,6 +163,12 @@ async function setAccent(accent: string, scheme: ColorScheme) {
       <div data-testid="action" className="bg-primary text-primary-foreground">
         Send
       </div>
+      <div
+        data-testid="hovered"
+        className="bg-primary-hover text-primary-foreground"
+      >
+        Send
+      </div>
       <div data-color-scheme={scheme}>
         <div data-testid="part" className="bg-primary">
           Part
@@ -175,6 +186,7 @@ async function setAccent(accent: string, scheme: ColorScheme) {
     action: page.getByTestId("action").element(),
     background: (id: string) =>
       getComputedStyle(page.getByTestId(id).element()).backgroundColor,
+    hovered: page.getByTestId("hovered").element(),
   };
 }
 
@@ -186,9 +198,10 @@ describe("the theme, its accents", () => {
     ])
   )("keeps the text on %s readable in %s", async (accent, scheme) => {
     expect.hasAssertions();
-    const { action } = await setAccent(accent, scheme);
+    const { action, hovered } = await setAccent(accent, scheme);
 
     expect(contrast(action)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    expect(contrast(hovered)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 
   it.each(ACCENTS.filter((accent) => accent !== "neutral"))(
