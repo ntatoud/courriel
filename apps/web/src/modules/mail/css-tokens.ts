@@ -1,0 +1,86 @@
+// WARNING: a message is hostile: each branch takes what it starts, or fails at its first characters, so no input backtracks.
+const TOKEN =
+  /"(?:[^"\\\n]|\\[^])*"?|'(?:[^'\\\n]|\\[^])*'?|\/\*[^]*?(?:\*\/|$)|url\(\s*(?:[^"'\s()\\]|\\[^])(?:[^)\\]|\\[^])*\)?|\s+|#?(?:[\w-]|\P{ASCII}|\\[^\n])+|[^]/giu;
+
+const CLOSERS = new Map([
+  ["(", ")"],
+  ["[", "]"],
+  ["{", "}"],
+]);
+
+const follow = (open: string[], token: string) => {
+  const closer = CLOSERS.get(token);
+
+  if (closer !== undefined) {
+    open.push(closer);
+  } else if (token === open.at(-1)) {
+    open.pop();
+  }
+};
+
+const isBlank = (token: string) => /^(?:\s|\/\*)/u.test(token);
+
+const isEnd = (token: string | undefined) => token === ";" || token === "}";
+
+/** Cuts a style sheet or a `style` into its rules' preludes and its declarations, each with the `;`, `{` or `}` that ends it. */
+export const statementsOf = (css: string) => {
+  const statements: string[][] = [];
+  const open: string[] = [];
+  let statement: string[] = [];
+
+  for (const token of css.match(TOKEN) ?? []) {
+    statement.push(token);
+
+    if (open.length === 0 && (isEnd(token) || token === "{")) {
+      statements.push(statement);
+      statement = [];
+    } else {
+      follow(open, token);
+    }
+  }
+
+  return [...statements, statement];
+};
+
+/** The declaration a statement holds, or `null` for what is none, such as a selector. */
+export const declarationOf = (statement: readonly string[]) => {
+  const start = statement.findIndex((token) => !isBlank(token));
+
+  const colon = statement.findIndex(
+    (token, index) => index > start && !isBlank(token)
+  );
+
+  const last = statement.at(-1);
+  const name = statement[start];
+
+  if (name === undefined || statement[colon] !== ":" || last === "{") {
+    return null;
+  }
+
+  const end = isEnd(last) ? last : "";
+  const value = statement.slice(colon + 1, end === "" ? undefined : -1);
+
+  return { end, name, value };
+};
+
+/** The function that starts at `start`, closed even where the sender left it open, and how many tokens it takes. */
+export const functionAt = (tokens: readonly string[], start: number) => {
+  const open: string[] = [];
+  let size = 1;
+
+  do {
+    follow(open, tokens[start + size] ?? "");
+    size += 1;
+  } while (open.length > 0 && start + size < tokens.length);
+
+  let missing = "";
+
+  for (const closer of open) {
+    missing = `${closer}${missing}`;
+  }
+
+  return {
+    size,
+    text: `${tokens.slice(start, start + size).join("")}${missing}`,
+  };
+};

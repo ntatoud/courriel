@@ -1,6 +1,11 @@
 import { ACCENT_DARK_SURFACE_COLOR } from "@courriel/brand/background-color";
 import type { ColorSchemeValue } from "@courriel/ui/preferences";
 
+import {
+  declarationOf,
+  functionAt,
+  statementsOf,
+} from "#/modules/mail/css-tokens.ts";
 import { legacyColor } from "#/modules/mail/legacy-color.ts";
 
 export interface MessageLook {
@@ -11,35 +16,8 @@ export interface MessageLook {
 
 type Use = "ground" | "line" | "text";
 
-const STRING = String.raw`"(?:[^"\\\n]|\\[^])*"|'(?:[^'\\\n]|\\[^])*'`;
-
-const ESCAPE = String.raw`\\[^]`;
-
-const BARE_URL = String.raw`url\(\s*(?:[^"'\s()\\]|${ESCAPE})(?:[^)\\]|${ESCAPE})*(?:\)|$)`;
-
-const inParentheses = (inner: string) =>
-  String.raw`\((?:${STRING}|${BARE_URL}|${ESCAPE}|[^()"'\\]${inner})*\)`;
-
-const PARENTHESES = inParentheses(
-  `|${inParentheses(`|${inParentheses(`|${inParentheses("")}`)}`)}`
-);
-
-const COMMENT = new RegExp(
-  String.raw`(?<other>${STRING}|${BARE_URL}|${ESCAPE})|/\*[^]*?(?:\*/|$)`,
-  "giu"
-);
-
-const DECLARATION = new RegExp(
-  String.raw`(?<=^|[;{}])(?<before>(?:\s|/\*\*/)*)(?<name>--[^\s:;{}()]+|-?[a-z-]+)(?:\s|/\*\*/)*:(?<value>(?:${STRING}|${BARE_URL}|${PARENTHESES}|${ESCAPE}|[^;{}"'()\\])*)(?=[;}]|$)`,
-  "giu"
-);
-
-const VARIABLE = /^var\(\s*--[^\s,()]+$/iu;
-
-const COLOR_PART = new RegExp(
-  String.raw`${STRING}|${BARE_URL}|url${PARENTHESES}|var\(\s*--[^\s,()]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)${PARENTHESES}|#[\da-f]+|[a-z-]+`,
-  "giu"
-);
+const COLOR_FUNCTION =
+  /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)$/iu;
 
 const KEPT =
   /^(?:currentcolor|inherit|initial|revert|revert-layer|transparent|unset)$/iu;
@@ -57,23 +35,41 @@ const DARK = {
 
 const darkVariable = (name: string, use: Use) => `${name}--dark-${use}`;
 
-const darken = (value: string, use: Use, surface: string) =>
-  value.replaceAll(COLOR_PART, (part) => {
-    if (VARIABLE.test(part)) {
-      return darkVariable(part, use);
-    }
+const darkenPart = (part: string, use: Use, surface: string) => {
+  if (part.startsWith("--")) {
+    return darkVariable(part, use);
+  }
 
-    if (KEPT.test(part) || !CSS.supports("color", part)) {
-      return part;
-    }
+  if (KEPT.test(part) || !CSS.supports("color", part)) {
+    return part;
+  }
 
-    const dark =
-      use === "ground" && WHITE.test(part)
-        ? surface
-        : `oklch(from ${part} ${DARK[use]} c h)`;
+  const dark =
+    use === "ground" && WHITE.test(part)
+      ? surface
+      : `oklch(from ${part} ${DARK[use]} c h)`;
 
-    return `light-dark(${part}, ${dark})`;
-  });
+  return `light-dark(${part}, ${dark})`;
+};
+
+const darken = (tokens: readonly string[], use: Use, surface: string) => {
+  const parts: string[] = [];
+  let index = 0;
+
+  while (index < tokens.length) {
+    const token = tokens[index] ?? "";
+
+    const { size, text } =
+      tokens[index + 1] === "(" && COLOR_FUNCTION.test(token)
+        ? functionAt(tokens, index)
+        : { size: 1, text: token };
+
+    parts.push(darkenPart(text, use, surface));
+    index += size;
+  }
+
+  return parts.join("");
+};
 
 const purposeOf = (property: string) => {
   if (/^(?:background(?:-color|-image)?|text-shadow)$/u.test(property)) {
@@ -93,35 +89,38 @@ const purposeOf = (property: string) => {
     : null;
 };
 
-const darkenDeclaration = (name: string, value: string, surface: string) => {
+const darkenDeclaration = (
+  name: string,
+  value: readonly string[],
+  surface: string
+) => {
   if (name.startsWith("--")) {
     const variables = (["ground", "line", "text"] as const).map(
       (use) => `${darkVariable(name, use)}:${darken(value, use, surface)}`
     );
 
-    return [`${name}:${value}`, ...variables].join(";");
+    return [...variables, `${name}:${value.join("")}`].join(";");
   }
 
   const use = purposeOf(name.toLowerCase());
 
-  return `${name}:${use === null ? value : darken(value, use, surface)}`;
+  return `${name}:${use === null ? value.join("") : darken(value, use, surface)}`;
 };
 
 const adaptCss = (css: string, surface: string | null) =>
-  css
-    .replaceAll(COMMENT, (_, other?: string) => other ?? "/**/")
-    .replaceAll(
-      DECLARATION,
-      (declaration, before: string, name: string, value: string) => {
-        if (name.toLowerCase() === "color-scheme") {
-          return before;
-        }
+  statementsOf(css)
+    .map((statement) => {
+      const declaration = declarationOf(statement);
 
-        return surface === null
-          ? declaration
-          : `${before}${darkenDeclaration(name, value, surface)}`;
+      if (declaration?.name.toLowerCase() === "color-scheme") {
+        return declaration.end;
       }
-    );
+
+      return declaration === null || surface === null
+        ? statement.join("")
+        : `${darkenDeclaration(declaration.name, declaration.value, surface)}${declaration.end}`;
+    })
+    .join("");
 
 const GROUNDS =
   ":is(body,table,colgroup,col,thead,tbody,tfoot,tr,td,th,marquee)";
@@ -148,12 +147,12 @@ const attributeRules = (page: Document, surface: string) =>
 
       return color === null
         ? ""
-        : `:where(${element}[${attribute}="${CSS.escape(value)}"]${target}){${property}:${darken(color, use, surface)}}`;
+        : `:where(${element}[${attribute}="${CSS.escape(value)}"]${target}){${property}:${darken([color], use, surface)}}`;
     });
   });
 
 const keepMatchable = (adapted: string, style: string) =>
-  adapted === style ? style : `${adapted}/*${style.replaceAll("*/", "* /")}*/`;
+  adapted === style ? style : `/*${style.replaceAll("*/", "* /")}*/${adapted}`;
 
 const answerScheme = (query: string, scheme: ColorSchemeValue) =>
   scheme === "system"

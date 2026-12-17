@@ -451,6 +451,17 @@ describe(ConversationPage, () => {
     }
   );
 
+  it("opens a message whose style would hold the app for minutes", async () => {
+    const endless = `p{background:${"url(a)".repeat(40)}{`;
+
+    const { color } = await drawMessage(
+      "dark",
+      `<style>${endless}</style><p style="color:#222">Merci</p>`
+    );
+
+    expect(brightness([color])).toBeGreaterThan(LIGHTER_THAN);
+  });
+
   it("keeps the colors of a message in the light, whatever the device prefers", async () => {
     onTestFinished(async () => {
       await preferOnDevice("light");
