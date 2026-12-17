@@ -337,6 +337,14 @@
   "settings_disconnect_of": "Déconnecter {email}",
   "settings_add_description": "Passez d'un compte à l'autre depuis la barre latérale.",
   "signature_label_of": "Signature de {email}",
+  "toast_position_label": "Notifications dans l'app",
+  "toast_position_description": "Là où Courriel dit ce qu'il vient de faire, avec un bouton pour l'annuler.",
+  "toast_position_top_left": "Haut gauche",
+  "toast_position_top_center": "Haut",
+  "toast_position_top_right": "Haut droite",
+  "toast_position_bottom_left": "Bas gauche",
+  "toast_position_bottom_center": "Bas",
+  "toast_position_bottom_right": "Bas droite",
   "notifications_title": "{name} à {account}",
   "compose_from": "De"
 }

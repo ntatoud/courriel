@@ -2,6 +2,8 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
+import { toast } from "@courriel/ui/toast";
+
 import {
   MAILBOX,
   ACCOUNTS,
@@ -16,6 +18,7 @@ import {
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { keptSignature } from "#/modules/compose/signature.ts";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
+import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
@@ -131,6 +134,41 @@ describe(LookSettings, () => {
     await expect.element(choice("Neutral")).toHaveFocus();
     await expect.element(choice("Square")).toBeChecked();
     await expect.element(reset).not.toBeInTheDocument();
+  });
+});
+
+const quadrantOf = (element: Element) => {
+  const { bottom, left, right, top } = element.getBoundingClientRect();
+
+  return {
+    x: (left + right) / 2 < innerWidth / 2 ? "left" : "right",
+    y: (top + bottom) / 2 < innerHeight / 2 ? "top" : "bottom",
+  };
+};
+
+describe(ToastPositionPicker, () => {
+  it("shows the toasts where the User chose, also after loading the page again", async () => {
+    await stubMail();
+    await page.viewport(WIDTH, TALL);
+    await renderRoutes({ "/": SettingsPage }, { toasts: true });
+    await expect.element(choice("Bottom left")).toBeChecked();
+    toast("Archived");
+    const shown = page.getByRole("listitem", { name: "Archived" });
+    await expect
+      .poll(() => quadrantOf(shown.element()))
+      .toStrictEqual({ x: "left", y: "bottom" });
+
+    await choice("Top right").click();
+    await expect
+      .poll(() => quadrantOf(shown.element()))
+      .toStrictEqual({ x: "right", y: "top" });
+
+    await cleanup();
+    await renderRoutes({ "/": SettingsPage }, { toasts: true });
+    await expect.element(choice("Top right")).toBeChecked();
+    await expect
+      .poll(() => quadrantOf(shown.element()))
+      .toStrictEqual({ x: "right", y: "top" });
   });
 });
 

@@ -16,6 +16,7 @@ import {
   createRemoteImagesPreference,
   createSidebarPreference,
 } from "#/modules/preferences/switch-preferences.ts";
+import { createToastPositionPreference } from "#/modules/preferences/toast-position-preference.ts";
 
 const createAppPreferences = (cookie: string | null) => ({
   accent: createAccentPreference(cookie),
@@ -26,6 +27,7 @@ const createAppPreferences = (cookie: string | null) => ({
   remoteImages: createRemoteImagesPreference(cookie),
   shortcuts: createShortcutsPreference(cookie),
   sidebar: createSidebarPreference(cookie),
+  toastPosition: createToastPositionPreference(cookie),
 });
 
 type AppPreferences = ReturnType<typeof createAppPreferences>;

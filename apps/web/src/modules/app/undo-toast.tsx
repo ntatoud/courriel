@@ -2,7 +2,11 @@ import { useFormatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
 import { useSyncExternalStore } from "react";
 
 import { m } from "@courriel/i18n/messages";
+import { usePreference } from "@courriel/ui/preferences";
 import { Toaster, toast } from "@courriel/ui/toast";
+
+import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import { TOAST_PLACES } from "#/modules/preferences/toast-position-preference.ts";
 
 const UNDO_KEY = "Mod+Z";
 const UNDOABLE = Symbol("undoable");
@@ -55,13 +59,15 @@ export const UndoKey = () => {
 
 export const AppToaster = () => {
   const formatForDisplay = useFormatForDisplay();
+  const { toastPosition } = usePreferences();
+  const { value } = usePreference(toastPosition);
 
   return (
     <Toaster
       actionKey={({ data }) =>
         data === UNDOABLE ? formatForDisplay(UNDO_KEY) : null
       }
-      side="bottom"
+      {...TOAST_PLACES[value]}
     />
   );
 };

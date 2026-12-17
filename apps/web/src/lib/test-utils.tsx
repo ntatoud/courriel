@@ -121,13 +121,11 @@ export const stubApi = (
 const TOAST_EXIT_WAIT_MS = 5000;
 
 const Root = () => (
-  <PreferencesProvider>
-    <ShortcutsProvider>
-      <ComposeProvider>
-        <Outlet />
-      </ComposeProvider>
-    </ShortcutsProvider>
-  </PreferencesProvider>
+  <ShortcutsProvider>
+    <ComposeProvider>
+      <Outlet />
+    </ComposeProvider>
+  </ShortcutsProvider>
 );
 
 /**
@@ -187,8 +185,10 @@ export const renderRoutes = async (
 
   await render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-      {toasts ? <AppToaster /> : null}
+      <PreferencesProvider>
+        <RouterProvider router={router} />
+        {toasts ? <AppToaster /> : null}
+      </PreferencesProvider>
     </QueryClientProvider>
   );
 
