@@ -8,6 +8,9 @@ import {
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 
+import { labelTints } from "#/lib/label-tints.ts";
+import type { LabelTint } from "#/lib/label-tints.ts";
+
 function Avatar({
   className,
   size = "default",
@@ -47,14 +50,17 @@ function AvatarImage({
 
 function AvatarFallback({
   className,
+  tint,
   ...props
 }: Omit<ComponentProps<typeof AvatarFallbackPrimitive>, "className"> & {
   className?: string | undefined;
+  tint?: LabelTint | undefined;
 }) {
   return (
     <AvatarFallbackPrimitive
       className={cn(
         "bg-muted text-muted-foreground flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs",
+        tint !== undefined && labelTints[tint],
         className
       )}
       {...props}
