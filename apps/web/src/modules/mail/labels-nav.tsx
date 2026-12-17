@@ -11,12 +11,20 @@ import { m } from "@courriel/i18n/messages";
 import { useConfirm } from "@courriel/ui/alert-dialog";
 import { Button } from "@courriel/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@courriel/ui/menu";
+import {
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuItem,
+  useSidebar,
+} from "@courriel/ui/sidebar";
 import { toast } from "@courriel/ui/toast";
 
 import { api } from "#/lib/api.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
+import { LabelsMenu } from "#/modules/mail/labels-menu.tsx";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const LabelMenu = ({
@@ -31,19 +39,11 @@ const LabelMenu = ({
   readonly onRename: () => void;
 }) => (
   <Menu>
-    <div className="absolute inset-y-0 right-0.5 flex items-center pointer-fine:opacity-0 pointer-fine:group-focus-within/label:opacity-100 pointer-fine:group-hover/label:opacity-100 pointer-fine:has-aria-expanded:opacity-100">
-      <MenuTrigger
-        render={
-          <Button
-            aria-label={m.mail_label_actions({ name })}
-            size="icon-sm"
-            variant="ghost"
-          />
-        }
-      >
-        <RiMoreLine aria-hidden />
-      </MenuTrigger>
-    </div>
+    <MenuTrigger
+      render={<SidebarMenuAction aria-label={m.mail_label_actions({ name })} />}
+    >
+      <RiMoreLine aria-hidden />
+    </MenuTrigger>
     <MenuContent>
       <MenuItem onSelect={onRename}>{m.mail_label_rename()}</MenuItem>
       <MenuItem destructive disabled={isOffline} onSelect={onDelete}>
@@ -61,18 +61,21 @@ interface Naming {
 export const LabelsNav = ({
   folder,
   labels,
-  onNavigate,
 }: {
   readonly folder: string;
   readonly labels: readonly Folder[];
-  readonly onNavigate: (() => void) | undefined;
 }) => {
   const [naming, setNaming] = useState<Naming>({ isOpen: false, label: null });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const confirmDelete = useConfirm<null>();
   const isOffline = useOffline();
+  const { state } = useSidebar();
   const { mutate } = useMutation(api.mail.deleteLabel.mutationOptions());
+
+  const nameNew = () => {
+    setNaming({ isOpen: true, label: null });
+  };
 
   const goTo = async (next: string) => {
     await navigate({ params: { folder: next }, to: "/mail/$folder" });
@@ -105,39 +108,43 @@ export const LabelsNav = ({
   };
 
   return (
-    <section className="mt-6 flex flex-col">
-      <div className="flex items-center justify-between pr-0.5 pl-3">
-        <h2 className="text-muted-foreground text-xs font-medium">
-          {m.mail_labels()}
-        </h2>
-        <Button
-          aria-label={m.mail_label_new()}
-          onClick={() => {
-            setNaming({ isOpen: true, label: null });
-          }}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RiAddLine aria-hidden />
-        </Button>
-      </div>
-      <ul className="flex flex-col">
-        {labels.map((label) => (
-          <li className="group/label relative" key={label.id}>
-            <FolderLink folder={label} onNavigate={onNavigate} />
-            <LabelMenu
-              isOffline={isOffline}
-              name={label.name}
-              onDelete={() => {
-                void remove(label.name);
-              }}
-              onRename={() => {
-                setNaming({ isOpen: true, label: label.name });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+    <SidebarGroup className="mt-6">
+      {state === "collapsed" ? (
+        <LabelsMenu folder={folder} labels={labels} onNew={nameNew} />
+      ) : (
+        <>
+          <div className="flex items-center justify-between pr-0.5 pl-3">
+            <h2 className="text-sidebar-foreground/70 text-xs font-medium">
+              {m.mail_labels()}
+            </h2>
+            <Button
+              aria-label={m.mail_label_new()}
+              onClick={nameNew}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <RiAddLine aria-hidden />
+            </Button>
+          </div>
+          <SidebarMenu>
+            {labels.map((label) => (
+              <SidebarMenuItem key={label.id}>
+                <FolderLink folder={label} />
+                <LabelMenu
+                  isOffline={isOffline}
+                  name={label.name}
+                  onDelete={() => {
+                    void remove(label.name);
+                  }}
+                  onRename={() => {
+                    setNaming({ isOpen: true, label: label.name });
+                  }}
+                />
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </>
+      )}
       <LabelDialog
         isOpen={naming.isOpen}
         label={naming.label}
@@ -161,6 +168,6 @@ export const LabelsNav = ({
         description={m.mail_label_delete_description()}
         title={m.mail_label_delete_title()}
       />
-    </section>
+    </SidebarGroup>
   );
 };

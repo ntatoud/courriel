@@ -10,6 +10,7 @@ import { createShortcutsPreference } from "#/modules/preferences/shortcuts-prefe
 import {
   createNotificationsPreference,
   createRemoteImagesPreference,
+  createSidebarPreference,
 } from "#/modules/preferences/switch-preferences.ts";
 
 const createAppPreferences = (cookie: string | null) => ({
@@ -18,6 +19,7 @@ const createAppPreferences = (cookie: string | null) => ({
   notifications: createNotificationsPreference(cookie),
   remoteImages: createRemoteImagesPreference(cookie),
   shortcuts: createShortcutsPreference(cookie),
+  sidebar: createSidebarPreference(cookie),
 });
 
 type AppPreferences = ReturnType<typeof createAppPreferences>;

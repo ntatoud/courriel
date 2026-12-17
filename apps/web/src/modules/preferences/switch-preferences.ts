@@ -20,3 +20,11 @@ export const createRemoteImagesPreference = (cookie: string | null) =>
     storage: createCookieStorage("remote-images", { cookie }),
     values: ["on", "off"],
   });
+
+export const createSidebarPreference = (cookie: string | null) =>
+  createPreference({
+    attribute: "data-sidebar",
+    defaultValue: "expanded",
+    storage: createCookieStorage("sidebar", { cookie }),
+    values: ["expanded", "collapsed"],
+  });

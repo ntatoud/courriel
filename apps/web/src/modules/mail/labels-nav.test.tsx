@@ -1,8 +1,9 @@
 import { useParams } from "@tanstack/react-router";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { Folder } from "@courriel/contracts/mail/folder";
+import { SidebarProvider } from "@courriel/ui/sidebar";
 
 import { bills, stubMail } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
@@ -13,7 +14,11 @@ const LABELS = [new Folder(bills)];
 const Labels = () => {
   const { folder = "inbox" } = useParams({ strict: false });
 
-  return <LabelsNav folder={folder} labels={LABELS} onNavigate={undefined} />;
+  return (
+    <SidebarProvider onOpenChange={vi.fn<() => void>()} open>
+      <LabelsNav folder={folder} labels={LABELS} />
+    </SidebarProvider>
+  );
 };
 
 const renderLabels = async (folder = "inbox") =>
