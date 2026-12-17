@@ -76,7 +76,7 @@ export const markDeleted = (
   }
 };
 
-export const listDraft = (
+export const markNewerDraft = (
   queryClient: QueryClient,
   { inReplyTo }: { readonly inReplyTo: string | null }
 ) => {

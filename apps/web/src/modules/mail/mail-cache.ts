@@ -14,8 +14,10 @@ import {
 
 import { api } from "#/lib/api.ts";
 import { emptyLabel, expectLabels } from "#/modules/mail/expected-labels.ts";
+import { withoutHidden } from "#/modules/mail/hidden-drafts.ts";
 import type { Pages } from "#/modules/mail/hidden-drafts.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
+import { lastSentOf } from "#/modules/mail/last-sent.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
@@ -161,8 +163,12 @@ const unreadAfter = (
   return Math.max(0, unread + gained - lost);
 };
 
-const markMessages = (conversation: Conversation, action: Action) => {
-  const newest = conversation.messages.at(-1);
+const markMessages = (
+  conversation: Conversation,
+  action: Action,
+  shown: Conversation
+) => {
+  const newest = lastSentOf(shown) ?? shown.messages.at(-1);
 
   return Conversation.make(
     Struct.assign(conversation, {
@@ -229,7 +235,11 @@ export const showChange = (
   redrawMail(queryClient, account, {
     conversation: (conversation) =>
       ids.has(conversation.id)
-        ? markMessages(conversation, change.action)
+        ? markMessages(
+            conversation,
+            change.action,
+            withoutHidden(queryClient, conversation)
+          )
         : conversation,
     folder: (folder) =>
       Folder.make(

@@ -12,7 +12,7 @@ import { outgoingOf } from "#/modules/compose/outgoing.ts";
 import {
   markDeleted,
   hideDraft,
-  listDraft,
+  markNewerDraft,
   revealDraft,
 } from "#/modules/mail/draft-cache.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
@@ -86,7 +86,7 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
       );
 
       if (isSaved) {
-        listDraft(queryClient, draft);
+        markNewerDraft(queryClient, draft);
         await show(m.compose_saved(), draft, isLast);
       } else {
         giveBack(draft, m.compose_save_failed());

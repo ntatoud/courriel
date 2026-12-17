@@ -1,4 +1,4 @@
-import { Effect, Match } from "effect";
+import { Array as Arr, Effect, Match } from "effect";
 import type { ImapFlow } from "imapflow";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
@@ -7,6 +7,7 @@ import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import { done, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
+import { isDraft } from "#/modules/mail/lib/envelope.ts";
 import { labelsOf, pathOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
 
 type Action = (typeof ConversationChange.Type)["action"];
@@ -16,14 +17,23 @@ const BY_UID = { uid: true } as const;
 const LABELS = { uid: true, useLabels: true } as const;
 
 const newestOf = async (client: ImapFlow, range: string) => {
-  const messages = await client.fetchAll(range, { threadId: true }, BY_UID);
-  const newest = new Map<string, number>();
+  const messages = await client.fetchAll(
+    range,
+    { flags: true, labels: true, threadId: true },
+    BY_UID
+  );
 
-  for (const { threadId = "", uid } of messages) {
-    newest.set(threadId, Math.max(uid, newest.get(threadId) ?? 0));
-  }
+  const threads = Arr.groupBy(messages, ({ threadId = "" }) => threadId);
 
-  return [...newest.values()].join(",");
+  return Object.values(threads)
+    .map((thread) => {
+      const sent = thread.filter((message) => !isDraft(message));
+
+      return Math.max(
+        ...(sent.length > 0 ? sent : thread).map(({ uid }) => uid)
+      );
+    })
+    .join(",");
 };
 
 const addLabels = async (

@@ -194,6 +194,7 @@ const button = (name: string) =>
 
 const bin = button("Delete the draft");
 const resume = button("Continue writing");
+const main = page.getByRole("main");
 const composer = page.getByRole("dialog");
 const row = page.getByRole("link", { name: /Invoice/u });
 const draftMark = row.getByText("Draft", { exact: true });
@@ -361,6 +362,21 @@ describe(ComposeProvider, () => {
 
       await userEvent.click(button("Undo"));
       await expect.element(row).toBeVisible();
+    });
+
+    it("leaves its conversation to be starred meanwhile", async () => {
+      const gmail = await stubDraft({ received: [message] });
+      await renderMail(`${MAILBOX}/inbox/1`);
+      await userEvent.click(bin);
+      await isGone();
+
+      await userEvent.click(main.getByRole("button", { name: "Star" }));
+
+      await expect
+        .element(main.getByRole("button", { name: "Remove the star" }))
+        .toBeVisible();
+      await userEvent.click(deleteNow);
+      await expect.poll(gmail.discards).toBe(1);
     });
 
     it("is deleted when nothing is written in it", async () => {
