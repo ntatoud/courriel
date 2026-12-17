@@ -217,13 +217,15 @@ describe(GroupRow, () => {
       .element(page.getByText(/Conversations to archive: 1\./u))
       .toBeVisible();
 
-    expect(sent.map(({ body }) => body)).toStrictEqual([
-      {
-        action: { _tag: "File", add: [], remove: ["inbox"] },
-        folder: PROMOTIONS,
-        ids: ["7", "8", "9"],
-      },
-    ]);
+    await expect
+      .poll(() => bodies(sent))
+      .toStrictEqual([
+        {
+          action: { _tag: "File", add: [], remove: ["inbox"] },
+          folder: PROMOTIONS,
+          ids: ["7", "8", "9"],
+        },
+      ]);
   });
 
   it("marks as read what is unread in it, and takes it back", async () => {
