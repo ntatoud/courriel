@@ -8,6 +8,7 @@
     "#/*": "./src/*"
   },
   "exports": {
+    "./agents": "./src/agents.ts",
     "./api": "./src/api.ts",
     "./mail/*": "./src/mail/*.ts",
     "./system/health-status": "./src/system/health-status.ts",
