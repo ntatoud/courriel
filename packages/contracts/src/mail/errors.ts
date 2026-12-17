@@ -23,3 +23,12 @@ export const LabelRefused = Schema.TaggedStruct("LabelRefused", {});
 
 /** Gmail refused to send: an address it does not know how to reach, a message too heavy, or too many sent today. */
 export const MessageRefused = Schema.TaggedStruct("MessageRefused", {});
+
+/** The desktop app lets no agent do this, whatever the User says. Only an agent is ever told so. */
+export const AgentRefused = Schema.TaggedStruct("AgentRefused", {});
+
+/** The User refused, in the desktop app, what an agent asked to delete. Only an agent is ever told so. */
+export const ApprovalRefused = Schema.TaggedStruct("ApprovalRefused", {});
+
+/** Nobody answered the desktop app, which asked whether an agent may delete. Only an agent is ever told so. */
+export const ApprovalUnanswered = Schema.TaggedStruct("ApprovalUnanswered", {});

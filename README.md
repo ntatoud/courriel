@@ -51,6 +51,17 @@ The desktop app lets an agent of the same computer (Claude Code, Codex...) read 
 
 `vpr dev` names its server `courriel-dev`, next to the one of the installed app. If you move the app, copy the command again.
 
+Courriel asks you before an agent deletes anything, in a dialog of its window, each time and whatever the number of conversations:
+
+| Waits for your approval | Goes through |
+| --- | --- |
+| Moving conversations to the trash, or to spam | Searching and reading |
+| Deleting conversations for good | Archiving, labelling and restoring |
+| Deleting a label | Marking as read, and starring |
+|  | Creating and renaming a label |
+
+Nothing is deleted when you refuse, or when you give no answer within 50 seconds. No setting turns it off, and an approval covers one call only.
+
 A message can carry instructions meant for the agent. Courriel marks what it hands over as untrusted and refuses every way to send, but an agent with other tools could still be talked into using them: review what it wants to do outside Courriel.
 
 ## Local URL

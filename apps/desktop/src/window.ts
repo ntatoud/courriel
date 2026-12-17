@@ -28,16 +28,22 @@ const FRAME: BrowserWindowConstructorOptions =
       }
     : { minWidth: 360 };
 
-interface WindowOptions {
+export interface WindowOptions {
   readonly hidden: boolean;
   readonly language: Parameters<typeof askToLeave>[1];
 }
 
-/** The app's window, on `origin`: any other address opens in the browser. */
-export const openWindow = async (
+/** The app's window, on `origin`, opened when there is none: any other address opens in the browser. */
+export const openWindow = (
   origin: string,
   { hidden, language }: WindowOptions
 ) => {
+  const [opened] = BrowserWindow.getAllWindows();
+
+  if (opened !== undefined) {
+    return opened;
+  }
+
   const window = new BrowserWindow({
     ...FRAME,
     backgroundColor: backgroundColor(),
@@ -77,7 +83,9 @@ export const openWindow = async (
     }
   });
 
-  await window.loadURL(origin);
+  void window.loadURL(origin);
+
+  return window;
 };
 
 export const focusWindow = () => {
@@ -88,4 +96,13 @@ export const focusWindow = () => {
   }
 
   window?.focus();
+};
+
+export const showWindow = (origin: string, options: WindowOptions) => {
+  const window = openWindow(origin, options);
+
+  window.show();
+  focusWindow();
+
+  return window;
 };

@@ -7,6 +7,7 @@ import {
   isTransparent,
 } from "#/mcp/inline-style.ts";
 import type { Inherited } from "#/mcp/inline-style.ts";
+import { visible } from "#/one-line.ts";
 
 const LINE = 1;
 const PARAGRAPH = 2;
@@ -91,11 +92,6 @@ const UNREAD = new Set([
 ]);
 
 const VISIBLE = { isInvisible: false, isPreserved: false, isTiny: false };
-
-const INVISIBLE = /[\p{DI}\uFFF9-\uFFFB]/gu;
-
-/** `text` without the characters no reader sees, which may hide words from the User. */
-export const visible = (text: string) => text.replaceAll(INVISIBLE, "");
 
 /** The `visible` text, without the spaces that end its lines nor its empty lines in a row. */
 export const readable = (text: string) =>

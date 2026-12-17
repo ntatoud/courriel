@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import type { IncomingMessage } from "node:http";
@@ -5,11 +6,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { text } from "node:stream/consumers";
 
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import type { AgentChange } from "@courriel/contracts/agents";
 import { Api } from "@courriel/contracts/api";
+import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 
+import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 
@@ -17,10 +20,15 @@ const ORIGIN = "https://courriel.localhost";
 
 const ACCOUNT = "account=ada%40example.com";
 
+const approve: AskUser = async () => await Promise.resolve("approved");
+
 const openTo = async (
   answer: (request: Request) => Promise<Response> = async () =>
     await Promise.resolve(Response.json([])),
-  prepare?: () => Promise<void>
+  {
+    ask: askUser = approve,
+    prepare,
+  }: { ask?: AskUser; prepare?: () => Promise<void> } = {}
 ) => {
   const directory = await mkdtemp(path.join(tmpdir(), "courriel-"));
   const reached: Request[] = [];
@@ -34,6 +42,7 @@ const openTo = async (
 
         return await answer(asked);
       },
+      ask: askUser,
       onChange: (change) => {
         changes.push(change);
       },
@@ -55,12 +64,18 @@ const openTo = async (
     {
       body = "",
       headers = {},
-    }: { body?: string; headers?: Readonly<Record<string, string>> } = {}
+      signal,
+    }: {
+      body?: string;
+      headers?: Readonly<Record<string, string>>;
+      signal?: AbortSignal;
+    } = {}
   ) => {
     const outgoing = request({
       headers: { ...headers },
       method,
       path: at,
+      signal,
       socketPath: file,
     });
 
@@ -103,7 +118,57 @@ const ENDPOINTS = Object.values(Api.groups).flatMap(({ endpoints }) =>
   }))
 );
 
-const requestOf = (method: string) => (method === "POST" ? { body: "{}" } : {});
+const change = (
+  action: (typeof ConversationChange.Type)["action"],
+  ids: readonly string[] = ["900"]
+) => JSON.stringify({ action, folder: "inbox", ids });
+
+const STAR = change({ _tag: "Star", starred: true });
+
+const BODIES = new Map([
+  ["changeConversations", STAR],
+  ["deleteLabel", JSON.stringify({ name: "Work" })],
+]);
+
+const CHANGES = `/api/mail/conversations/changes?${ACCOUNT}`;
+
+const DELETE_LABEL = `/api/mail/labels/delete?${ACCOUNT}`;
+
+const TRASH = { body: change({ _tag: "Trash" }) };
+
+const mailbox = async (asked: Request) => {
+  const { pathname } = new URL(asked.url);
+  const id = pathname.split("/").at(-1);
+
+  return await Promise.resolve(
+    asked.method === "GET"
+      ? Response.json({
+          folders: ["inbox"],
+          id,
+          messages: [],
+          subject: `Subject ${id}`,
+        })
+      : new Response(null, { status: 204 })
+  );
+};
+
+const ignoredDialogs = () => {
+  const shown = [1, 2].map(() => Promise.withResolvers<AbortSignal>());
+  let count = 0;
+
+  const ask: AskUser = async (_deletion, signal) => {
+    shown[count]?.resolve(signal);
+    count += 1;
+    await once(signal, "abort");
+
+    return "approved";
+  };
+
+  return { ask, first: shown[0]?.promise, second: shown[1]?.promise };
+};
+
+const writesOf = (reached: readonly Request[]) =>
+  reached.filter(({ method }) => method !== "GET").length;
 
 describe(agentSocket, () => {
   it.each(ENDPOINTS.filter(({ name }) => !ALLOWED.has(name)))(
@@ -115,7 +180,7 @@ describe(agentSocket, () => {
       const { status } = await ask(
         method,
         `${at}?${ACCOUNT}`,
-        requestOf(method)
+        method === "POST" ? { body: "{}" } : {}
       );
 
       expect(status).toBe(403);
@@ -125,14 +190,14 @@ describe(agentSocket, () => {
 
   it.each(ENDPOINTS.filter(({ name }) => ALLOWED.has(name)))(
     "passes $name on",
-    async ({ at, method }) => {
+    async ({ at, method, name }) => {
       const { ask, reached, socket } = await openTo();
       await socket.set(true);
 
       const { status } = await ask(
         method,
         `${at}?${ACCOUNT}`,
-        requestOf(method)
+        method === "POST" ? { body: BODIES.get(name) ?? "{}" } : {}
       );
 
       expect(status).toBe(200);
@@ -183,11 +248,11 @@ describe(agentSocket, () => {
     await socket.set(true);
 
     await ask("GET", `/api/mail/folders?${ACCOUNT}`);
-    await ask("POST", `/api/mail/conversations/changes?${ACCOUNT}`);
+    await ask("POST", CHANGES, { body: STAR });
     await ask("POST", `/api/mail/labels/rename?${ACCOUNT}`, {
       body: JSON.stringify({ name: "Work", to: "Job" }),
     });
-    await ask("POST", `/api/mail/labels/delete?${ACCOUNT}`, {
+    await ask("POST", DELETE_LABEL, {
       body: JSON.stringify({ name: "Job" }),
     });
 
@@ -240,8 +305,10 @@ describe(agentSocket, () => {
   it("stays shut while what it needs first fails, and opens once it no longer does", async () => {
     let isFull = true;
 
-    const { file, socket } = await openTo(undefined, async () => {
-      await (isFull ? Promise.reject(new Error("full")) : Promise.resolve());
+    const { file, socket } = await openTo(undefined, {
+      prepare: async () => {
+        await (isFull ? Promise.reject(new Error("full")) : Promise.resolve());
+      },
     });
 
     await expect(socket.set(true)).rejects.toThrow("full");
@@ -251,4 +318,248 @@ describe(agentSocket, () => {
     await socket.set(true);
     await expect(stat(file)).resolves.toBeDefined();
   });
+
+  it.each([
+    [
+      "Trash",
+      CHANGES,
+      change({ _tag: "Trash" }, ["1", "2", "3", "4", "5", "6", "6"]),
+      {
+        action: "Trash",
+        count: 6,
+        subjects: [1, 2, 3, 4, 5].map((id) => `Subject ${id}`),
+      },
+    ],
+    [
+      "Spam",
+      CHANGES,
+      change({ _tag: "Spam" }),
+      { action: "Spam", count: 1, subjects: ["Subject 900"] },
+    ],
+    [
+      "Delete",
+      CHANGES,
+      change({ _tag: "Delete" }),
+      { action: "Delete", count: 1, subjects: ["Subject 900"] },
+    ],
+    [
+      "a label",
+      DELETE_LABEL,
+      JSON.stringify({ name: "Work" }),
+      { action: "DeleteLabel", label: "Work" },
+    ],
+  ])(
+    "deletes (%s) only once the User approves, each time",
+    async (_name, at, body, about) => {
+      const answers = ["approved", "refused", "approved"] as const;
+      const seen: { about: unknown; writes: number }[] = [];
+
+      const { ask, reached, socket } = await openTo(mailbox, {
+        ask: async (deletion) => {
+          const answer = answers[seen.length] ?? "refused";
+          seen.push({ about: deletion, writes: writesOf(reached) });
+
+          return await Promise.resolve(answer);
+        },
+      });
+
+      await socket.set(true);
+
+      const statuses = [
+        await ask("POST", at, { body }),
+        await ask("POST", at, { body }),
+        await ask("POST", at, { body }),
+      ];
+
+      const asked = { account: "ada@example.com", ...about };
+
+      expect(seen).toStrictEqual([
+        { about: asked, writes: 0 },
+        { about: asked, writes: 1 },
+        { about: asked, writes: 1 },
+      ]);
+      expect(statuses).toMatchObject([
+        { status: 204 },
+        { body: '{"_tag":"ApprovalRefused"}', status: 403 },
+        { status: 204 },
+      ]);
+      expect(writesOf(reached)).toBe(2);
+    }
+  );
+
+  it("asks nothing for what deletes nothing", async () => {
+    const asked: unknown[] = [];
+
+    const { ask, reached, socket } = await openTo(mailbox, {
+      ask: async (deletion) => {
+        asked.push(deletion);
+
+        return await Promise.resolve("refused");
+      },
+    });
+
+    await socket.set(true);
+
+    await Promise.all([
+      ask("GET", `/api/mail/accounts`),
+      ask("GET", `/api/mail/conversations/900?${ACCOUNT}&folder=trash`),
+      ask("POST", `/api/mail/labels?${ACCOUNT}`, { body: '{"name":"Work"}' }),
+      ask("POST", `/api/mail/labels/rename?${ACCOUNT}`, {
+        body: '{"name":"Work","to":"Job"}',
+      }),
+      ...[
+        STAR,
+        change({ _tag: "File", add: ["label:Work"], remove: ["inbox"] }),
+        change({ _tag: "MarkRead", read: true }),
+        change({ _tag: "Restore", folders: ["inbox"] }),
+      ].map(async (body) => await ask("POST", CHANGES, { body })),
+    ]);
+
+    expect(asked).toStrictEqual([]);
+    expect(writesOf(reached)).toBe(6);
+  });
+
+  it.each([
+    ["a body it cannot read", CHANGES, "{"],
+    [
+      "an action it does not know",
+      CHANGES,
+      '{"action":{"_tag":"Shred"},"folder":"inbox","ids":["900"]}',
+    ],
+    [
+      "a label of Gmail that moves to the trash",
+      CHANGES,
+      change({ _tag: "File", add: [String.raw`label:\Trash`], remove: [] }),
+    ],
+    [
+      "a label of Gmail given back",
+      CHANGES,
+      change({ _tag: "Restore", folders: [String.raw`label:\Trash`] }),
+    ],
+    ["a label without its name", DELETE_LABEL, "{}"],
+    ["no account", "/api/mail/labels/delete", JSON.stringify({ name: "Work" })],
+  ])("refuses %s, and asks nothing", async (_name, at, body) => {
+    const { ask, reached, socket } = await openTo(mailbox);
+    await socket.set(true);
+
+    await expect(ask("POST", at, { body })).resolves.toMatchObject({
+      body: '{"_tag":"AgentRefused"}',
+      status: 403,
+    });
+    expect(reached).toStrictEqual([]);
+  });
+
+  it("acts on the very account and conversations it asked about", async () => {
+    const { ask, reached, socket } = await openTo(mailbox);
+    await socket.set(true);
+
+    await ask("POST", `${CHANGES}&account=grace%40example.com`, {
+      body: '{"ids":["1"],"action":{"_tag":"Trash"},"folder":"inbox","ids":["900"]}',
+    });
+
+    const written = reached.at(-1);
+
+    expect(written?.url).toBe(`${ORIGIN}${CHANGES}`);
+    await expect(written?.text()).resolves.toBe(TRASH.body);
+  });
+
+  it("refuses, with the reason, when it cannot read what it would ask about", async () => {
+    const asked: unknown[] = [];
+
+    const { ask, reached, socket } = await openTo(
+      async () =>
+        await Promise.resolve(
+          Response.json({ _tag: "ConversationNotFound" }, { status: 404 })
+        ),
+      {
+        ask: async (deletion) => {
+          asked.push(deletion);
+
+          return await Promise.resolve("approved");
+        },
+      }
+    );
+
+    await socket.set(true);
+
+    await expect(ask("POST", CHANGES, TRASH)).resolves.toMatchObject({
+      body: '{"_tag":"ConversationNotFound"}',
+      status: 404,
+    });
+    expect(asked).toStrictEqual([]);
+    expect(writesOf(reached)).toBe(0);
+  });
+
+  it("asks one call after the other, and takes no answer in 50 seconds of each for a no", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    const dialogs = ignoredDialogs();
+    const { ask, reached, socket } = await openTo(mailbox, dialogs);
+    await socket.set(true);
+
+    const calls = [ask("POST", CHANGES, TRASH), ask("POST", CHANGES, TRASH)];
+
+    const first = await dialogs.first;
+    await vi.advanceTimersByTimeAsync(49_999);
+    expect(first?.aborted).toBeFalsy();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(first?.aborted).toBeTruthy();
+
+    const second = await dialogs.second;
+    await vi.advanceTimersByTimeAsync(49_999);
+    expect(second?.aborted).toBeFalsy();
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(Promise.all(calls)).resolves.toMatchObject([
+      { body: '{"_tag":"ApprovalUnanswered"}', status: 403 },
+      { body: '{"_tag":"ApprovalUnanswered"}', status: 403 },
+    ]);
+    expect(writesOf(reached)).toBe(0);
+  });
+
+  it.each(["the agent gives up", "agents are turned off"])(
+    "closes the dialog, and drops the calls that wait, when %s",
+    async (how) => {
+      const agent = new AbortController();
+      const dialogs = ignoredDialogs();
+      const { ask, reached, socket } = await openTo(mailbox, dialogs);
+      await socket.set(true);
+
+      const calls = Promise.allSettled(
+        [TRASH, TRASH].map(
+          async ({ body }) =>
+            await ask("POST", CHANGES, { body, signal: agent.signal })
+        )
+      );
+
+      const first = await dialogs.first;
+
+      const closed = first === undefined ? null : once(first, "abort");
+
+      if (how === "the agent gives up") {
+        agent.abort();
+      } else {
+        await socket.set(false);
+      }
+
+      await closed;
+      await expect(calls).resolves.toMatchObject([
+        { status: "rejected" },
+        { status: "rejected" },
+      ]);
+
+      await socket.set(true);
+      const next = Promise.allSettled([ask("POST", CHANGES, TRASH)]);
+      const second = await dialogs.second;
+
+      expect(second?.aborted).toBeFalsy();
+      expect(writesOf(reached)).toBe(0);
+
+      await socket.set(false);
+      await next;
+    }
+  );
 });

@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 
-import { cut, MAX_BODY, withUntrusted } from "#/mcp/describe.ts";
-import { visible } from "#/mcp/plain-text.ts";
+import { MAX_BODY, withUntrusted } from "#/mcp/describe.ts";
 import { refuse } from "#/mcp/refused.ts";
+import { cut, visible } from "#/one-line.ts";
 
 const MAX_IMAGE_BYTES = 3_000_000;
 
