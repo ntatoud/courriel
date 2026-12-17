@@ -2,7 +2,10 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { cdp, page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { ACCENT_BACKGROUND_COLOR } from "@courriel/brand/background-color";
+import {
+  ACCENT_BACKGROUND_COLOR,
+  ACCENT_DARK_CARD_COLOR,
+} from "@courriel/brand/background-color";
 import { ACCENTS } from "@courriel/brand/presets";
 
 type ColorScheme = "light" | "dark";
@@ -255,6 +258,15 @@ describe("the theme, its accents", () => {
       );
     }
   );
+
+  it.each(ACCENTS)("has a message follow its card with %s", async (accent) => {
+    expect.hasAssertions();
+    const { background } = await setAccent(accent, "dark");
+
+    expect(paintedHex(background("bg-card text-muted-foreground"))).toBe(
+      ACCENT_DARK_CARD_COLOR[accent]
+    );
+  });
 
   it.each(ACCENTS.filter((accent) => accent !== "neutral"))(
     "gives %s to a part with its own scheme, but not to the preview of another accent",

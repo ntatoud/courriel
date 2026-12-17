@@ -42,7 +42,10 @@ export const MessageBody = ({
   html,
   text,
 }: Pick<ConversationMessage, "html" | "text">) => {
-  const { value } = usePreference(usePreferences().remoteImages);
+  const preferences = usePreferences();
+  const { value } = usePreference(preferences.remoteImages);
+  const accent = usePreference(preferences.accent).value;
+  const scheme = usePreference(preferences.colorScheme).value;
   const [isAsked, setIsAsked] = useState(false);
   const isRemote = isAsked || value === "on";
 
@@ -64,12 +67,15 @@ export const MessageBody = ({
           </p>
         )}
         <iframe
-          className="h-24 w-full rounded-md bg-white"
-          key={String(isRemote)}
+          className="h-24 w-full rounded-md"
+          key={`${String(isRemote)} ${scheme} ${accent}`}
           ref={fitHeight}
           referrerPolicy="no-referrer"
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-          srcDoc={documentOf(html, m.mail_quote(), isRemote)}
+          srcDoc={documentOf(html, m.mail_quote(), isRemote, {
+            accent,
+            scheme,
+          })}
           title={m.mail_message_body()}
         />
       </>

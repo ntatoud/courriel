@@ -12,3 +12,13 @@ export const ACCENT_BACKGROUND_COLOR = {
   rose: { dark: "#140a0c", light: "#fff3f5" },
   violet: { dark: "#0e0c14", light: "#f7f5ff" },
 } as const;
+
+/** `--card` of `theme.css` in the dark, in sRGB: for a page inside the page, which can't read the theme. */
+export const ACCENT_DARK_CARD_COLOR = {
+  blue: "#101822",
+  green: "#0e1a12",
+  neutral: "#141414",
+  orange: "#1f150c",
+  rose: "#211316",
+  violet: "#181521",
+} as const;

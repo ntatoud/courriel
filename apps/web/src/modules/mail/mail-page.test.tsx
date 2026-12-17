@@ -1,6 +1,6 @@
 import { Deferred, Effect } from "effect";
-import { describe, expect, it } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 import {
   MAILBOX,
@@ -73,6 +73,68 @@ const openMessage = async (parts: {
 };
 
 const DESKTOP = [1280, 800] as const;
+
+const DARKER_THAN = 110;
+const LIGHTER_THAN = 145;
+
+const brightness = (layers: readonly string[]) => {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d");
+
+  if (canvas === null) {
+    throw new Error("No 2d canvas to read a color from.");
+  }
+
+  for (const layer of layers) {
+    canvas.fillStyle = layer;
+    canvas.fillRect(0, 0, 1, 1);
+  }
+
+  const [red = 0, green = 0, blue = 0] = canvas.getImageData(0, 0, 1, 1).data;
+
+  return 0.299 * red + 0.587 * green + 0.114 * blue;
+};
+
+const backgroundsUnder = (element: Element | null): readonly string[] =>
+  element === null
+    ? []
+    : [
+        ...backgroundsUnder(
+          element.parentElement ??
+            element.ownerDocument.defaultView?.frameElement ??
+            null
+        ),
+        getComputedStyle(element).backgroundColor,
+      ];
+
+const preferOnDevice = async (value: "dark" | "light") => {
+  await cdp().send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value }],
+  });
+};
+
+const drawMessage = async (scheme: "dark" | "light", html: string) => {
+  await cookieStore.set("color-scheme", scheme);
+  stubConversation(() => [{ ...message, html }]);
+  await renderMail(`${MAILBOX}/inbox/900`);
+
+  const frame = page.getByTitle("Content of the message");
+  await expect
+    .element(page.frameLocator(frame).getByText("Merci"))
+    .toBeVisible();
+
+  const text = document
+    .querySelector("iframe")
+    ?.contentDocument?.querySelector("p, font");
+
+  if (!text) {
+    throw new Error("The message shows no text.");
+  }
+
+  return {
+    backgrounds: backgroundsUnder(text),
+    color: getComputedStyle(text).color,
+  };
+};
 
 const linus = { address: "linus@example.com", name: "Linus" };
 
@@ -295,6 +357,53 @@ describe(ConversationPage, () => {
         "href",
         "/api/mail/messages/900/attachments/2?account=ada%40example.com&folder=inbox"
       );
+  });
+
+  it.each([
+    ["nothing", "<p>Merci</p>"],
+    ["a style", '<p style="background:#fff;color:#222">Merci</p>'],
+    [
+      "a style sheet",
+      "<style>@media all{p{background:white;color:rgb(0,0,0)!important}}</style><p>Merci</p>",
+    ],
+    [
+      "attributes",
+      '<table><tr><td bgcolor="f4f4f4"><font color="#333333">Merci</font></td></tr></table>',
+    ],
+    ["dark colors", '<p style="background:#111;color:#eee">Merci</p>'],
+    [
+      "variables",
+      "<style>:root{--ink:#111;--paper:#fff}p{background:var(--paper);color:var(--ink)}</style><p>Merci</p>",
+    ],
+    [
+      "dark colors of its own",
+      "<style>p{background:#fff;color:#000}@media (prefers-color-scheme: dark){p{background:#101010;color:#fafafa}}</style><p>Merci</p>",
+    ],
+  ])(
+    "draws light text on a dark ground in the dark for a message colored by %s",
+    async (_by, html) => {
+      const { backgrounds, color } = await drawMessage("dark", html);
+
+      expect(brightness([color])).toBeGreaterThan(LIGHTER_THAN);
+      expect(brightness(backgrounds)).toBeLessThan(DARKER_THAN);
+    }
+  );
+
+  it("keeps the colors of a message in the light, whatever the device prefers", async () => {
+    onTestFinished(async () => {
+      await preferOnDevice("light");
+    });
+    await preferOnDevice("dark");
+
+    const { backgrounds, color } = await drawMessage(
+      "light",
+      "<style>p{background:#fffff0;color:#222}@media (prefers-color-scheme: dark){p{color:#eee}}</style><p>Merci</p>"
+    );
+
+    expect({ background: backgrounds.at(-1), color }).toStrictEqual({
+      background: "rgb(255, 255, 240)",
+      color: "rgb(34, 34, 34)",
+    });
   });
 
   it("shows the images attached, a very large one once opened, and the icon of a broken one", async () => {

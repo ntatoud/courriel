@@ -1,3 +1,6 @@
+import { adaptColors } from "#/modules/mail/message-colors.ts";
+import type { MessageLook } from "#/modules/mail/message-colors.ts";
+
 const policyOf = (sources: string) =>
   `default-src 'none'; img-src ${sources}; style-src 'unsafe-inline'; font-src ${sources}`;
 
@@ -6,7 +9,7 @@ const REMOTE =
 
 export const loadsRemote = (html: string) => REMOTE.test(html);
 
-const STYLE = `:root{color-scheme:light;font:14px/1.5 system-ui,sans-serif;overflow:auto hidden}body{margin:0;padding:12px;overflow-wrap:anywhere}body>:first-child{margin-top:0}img{max-width:100%;height:auto}summary{display:inline-block;margin:8px 0;padding:0 8px;border-radius:4px;background:#eee;color:#555;cursor:pointer;list-style:none;line-height:16px;user-select:none}summary::-webkit-details-marker{display:none}`;
+const STYLE = `:root{font:14px/1.5 system-ui,sans-serif;overflow:auto hidden}body{margin:0;padding:12px;overflow-wrap:anywhere}body>:first-child{margin-top:0}img{max-width:100%;height:auto}summary{display:inline-block;margin:8px 0;padding:0 8px;border-radius:4px;background:light-dark(#eee,#333);color:light-dark(#555,#bbb);cursor:pointer;list-style:none;line-height:16px;user-select:none}summary::-webkit-details-marker{display:none}`;
 
 const QUOTES = [
   ".gmail_quote",
@@ -40,11 +43,12 @@ const foldQuote = (page: Document, label: string) => {
   details.append(summary, quote);
 };
 
-/** The page the frame of a message shows: nothing of it runs, and it loads only images and fonts, from the web when `isRemote`. */
+/** The page the frame of a message shows: nothing of it runs, and it loads only images and fonts, from the web when `isRemote`. Its colors follow `look`. */
 export const documentOf = (
   html: string,
   quoteLabel: string,
-  isRemote: boolean
+  isRemote: boolean,
+  look: MessageLook
 ) => {
   const page = new DOMParser().parseFromString(html, "text/html");
   foldQuote(page, quoteLabel);
@@ -53,5 +57,7 @@ export const documentOf = (
     script.remove();
   }
 
-  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policyOf(isRemote ? "data: https:" : "data:")}"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${STYLE}</style>${page.documentElement.outerHTML}`;
+  const colors = adaptColors(page, look);
+
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policyOf(isRemote ? "data: https:" : "data:")}"><meta name="referrer" content="no-referrer"><base target="_blank"><style>${STYLE}${colors}</style>${page.documentElement.outerHTML}`;
 };
