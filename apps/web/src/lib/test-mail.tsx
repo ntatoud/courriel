@@ -1,4 +1,4 @@
-import { useParams } from "@tanstack/react-router";
+import { useParams, useSearch } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { page } from "vite-plus/test/browser";
 
@@ -92,7 +92,11 @@ const List = () => {
   const { folder = "inbox" } = useParams({ strict: false });
 
   return (
-    <MailPage folder={folder} openId={null}>
+    <MailPage
+      folder={folder}
+      openId={null}
+      search={useSearch({ strict: false })}
+    >
       {null}
     </MailPage>
   );
@@ -102,7 +106,11 @@ const Reading = () => {
   const { conversation = "", folder = "inbox" } = useParams({ strict: false });
 
   return (
-    <MailPage folder={folder} openId={conversation}>
+    <MailPage
+      folder={folder}
+      openId={conversation}
+      search={useSearch({ strict: false })}
+    >
       <ConversationPage folder={folder} id={conversation} />
     </MailPage>
   );

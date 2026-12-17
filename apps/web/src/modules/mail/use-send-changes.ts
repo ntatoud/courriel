@@ -9,10 +9,12 @@ import { api } from "#/lib/api.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { showChange } from "#/modules/mail/mail-cache.ts";
 
-const LISTS = [
-  api.mail.conversations.key({ type: "query" }),
-  api.mail.folders.key({ type: "query" }),
-];
+const FOLDERS = api.mail.folders.key({ type: "query" });
+
+const LISTS = [api.mail.conversations.key({ type: "query" }), FOLDERS];
+
+const isExact = ({ _tag }: Change["action"]) =>
+  _tag === "MarkRead" || _tag === "Star";
 
 const isLoaded = ({ state }: Query) => state.data !== undefined;
 
@@ -49,6 +51,8 @@ export const useSendChanges = () => {
       )
     );
 
+    const isDone = !done.includes(false);
+
     const isLast =
       queryClient.isMutating({
         mutationKey: api.mail.changeConversations.key(),
@@ -56,12 +60,15 @@ export const useSendChanges = () => {
 
     if (isLast) {
       await Promise.all(
-        LISTS.map(async (queryKey) => {
+        (changes.every(({ action }) => isExact(action)) && isDone
+          ? [FOLDERS]
+          : LISTS
+        ).map(async (queryKey) => {
           await queryClient.invalidateQueries({ queryKey });
         })
       );
     }
 
-    return !done.includes(false);
+    return isDone;
   };
 };

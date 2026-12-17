@@ -6,6 +6,7 @@ interface Triage {
   readonly act: (act: Act, targets: readonly Target[]) => Promise<void>;
   readonly folder: string;
   readonly isOffline: boolean;
+  readonly query: string;
   readonly select: (ids: readonly string[]) => void;
   readonly selected: ReadonlySet<string>;
   readonly undoLast: () => void;

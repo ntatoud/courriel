@@ -95,6 +95,7 @@ export const ConversationPage = ({
           aria-label={m.mail_back()}
           className={`${buttonVariants({ size: "icon", variant: "ghost" })} md:hidden`}
           params={{ folder }}
+          search
           to="/mail/$folder"
         >
           <RiArrowLeftLine aria-hidden />

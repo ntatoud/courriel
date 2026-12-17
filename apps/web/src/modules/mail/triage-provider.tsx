@@ -37,17 +37,21 @@ export const TriageProvider = ({
   children,
   folder,
   openId,
+  query,
 }: {
   readonly children: ReactNode;
   readonly folder: string;
   readonly openId: string | null;
+  readonly query: string;
 }) => {
   const queryClient = useQueryClient();
-  const leaveOpen = useLeaveOpen(folder, openId);
+  const leaveOpen = useLeaveOpen(folder, query, openId);
   const isOffline = useOffline();
   const confirmDelete = useConfirm<null>();
   const sendChanges = useSendChanges();
-  const [selected, setSelected] = useState(NOTHING);
+  const list = `${folder} ${query}`;
+  const [selection, setSelection] = useState({ ids: NOTHING, list });
+  const selected = selection.list === list ? selection.ids : NOTHING;
   const lastUndo = useRef(constVoid);
 
   const send = async (...sent: Parameters<typeof sendChanges>) => {
@@ -95,7 +99,7 @@ export const TriageProvider = ({
     const { change, undo } = changeFor(asked, folder, targets);
     const known = knownConversations(queryClient, change.ids);
 
-    setSelected(NOTHING);
+    setSelection({ ids: NOTHING, list });
     await leaveOpen(asked, change, targets);
     announce(asked, undo, known);
     await send([change], known);
@@ -107,8 +111,9 @@ export const TriageProvider = ({
         act,
         folder,
         isOffline,
+        query,
         select: (ids) => {
-          setSelected(new Set(ids));
+          setSelection({ ids: new Set(ids), list });
         },
         selected,
         undoLast: () => {

@@ -22,7 +22,7 @@ export const RowActions = ({
   const targets = [conversation];
 
   return (
-    <div className="bg-row-hover absolute top-1 right-2 hidden pointer-fine:group-hover/row:flex">
+    <div className="bg-row-hover group-has-data-[status=active]/row:bg-row-selected absolute top-1 right-2 hidden pointer-fine:group-hover/row:flex">
       {!isApart(folder) && folders.includes("inbox") ? (
         <ActButton
           act={{ _tag: "Archive" }}

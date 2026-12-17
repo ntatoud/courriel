@@ -1,4 +1,4 @@
-import { RiRefreshLine } from "@remixicon/react";
+import { RiRefreshLine, RiSearchLine } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -13,7 +13,9 @@ import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
 import { byDay, dayName } from "#/modules/mail/day.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
 import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
+import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
+import { SearchBar } from "#/modules/mail/search-bar.tsx";
 import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
 
@@ -28,6 +30,14 @@ const EmptyFolder = ({ folder }: { readonly folder: string }) => (
     title={
       folder === "inbox" ? m.mail_empty_inbox_title() : m.mail_empty_title()
     }
+  />
+);
+
+const NoMatch = () => (
+  <EmptyState
+    description={m.mail_search_empty_description()}
+    icon={<RiSearchLine aria-hidden />}
+    title={m.mail_search_empty_title()}
   />
 );
 
@@ -83,14 +93,16 @@ export const ConversationList = ({
   email,
   folder,
   menu,
+  search,
 }: {
   readonly email: string;
   readonly folder: string;
   readonly menu: ReactNode;
+  readonly search: typeof MailSearch.Type;
 }) => {
-  const query = useInfiniteQuery(conversationsQuery(folder));
+  const { query: gmailQuery, select, selected } = useTriage();
+  const query = useInfiniteQuery(conversationsQuery(folder, gmailQuery));
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
-  const { select, selected } = useTriage();
 
   const toggle = (id: string, isRange: boolean) => {
     const ids = (query.data ?? []).map((conversation) => conversation.id);
@@ -132,13 +144,17 @@ export const ConversationList = ({
           </>
         )}
       </header>
+      <SearchBar folder={folder} search={search} />
       <section
+        key={`${folder} ${gmailQuery}`}
         aria-label={m.mail_conversations()}
         className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain *:[p]:px-4"
       >
         <ListResultStates
           className="flex flex-col *:[p]:px-4 *:[p]:pb-2"
-          empty={<EmptyFolder folder={folder} />}
+          empty={
+            gmailQuery === "" ? <EmptyFolder folder={folder} /> : <NoMatch />
+          }
           messages={{
             loadFailed: m.mail_load_failed,
             loading: m.mail_loading,
