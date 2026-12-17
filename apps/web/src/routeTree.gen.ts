@@ -18,6 +18,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as MailFolderRouteImport } from './routes/mail.$folder'
 import { Route as MailFolderConversationRouteImport } from './routes/mail.$folder_.$conversation'
 import { Route as MailUAccountFolderRouteImport } from './routes/mail.u.$account.$folder'
+import { Route as MailUAccountSubscriptionsRouteImport } from './routes/mail.u.$account.subscriptions'
 import { Route as MailUAccountFolderIndexRouteImport } from './routes/mail.u.$account.$folder.index'
 import { Route as MailUAccountFolderConversationRouteImport } from './routes/mail.u.$account.$folder.$conversation'
 
@@ -66,6 +67,12 @@ const MailUAccountFolderRoute = MailUAccountFolderRouteImport.update({
   path: '/mail/u/$account/$folder',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MailUAccountSubscriptionsRoute =
+  MailUAccountSubscriptionsRouteImport.update({
+    id: '/mail/u/$account/subscriptions',
+    path: '/mail/u/$account/subscriptions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const MailUAccountFolderIndexRoute = MailUAccountFolderIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -88,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/mail/$folder': typeof MailFolderRoute
   '/mail/$folder/$conversation': typeof MailFolderConversationRoute
   '/mail/u/$account/$folder': typeof MailUAccountFolderRouteWithChildren
+  '/mail/u/$account/subscriptions': typeof MailUAccountSubscriptionsRoute
   '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
   '/mail/u/$account/$folder/': typeof MailUAccountFolderIndexRoute
 }
@@ -100,6 +108,7 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/mail/$folder': typeof MailFolderRoute
   '/mail/$folder/$conversation': typeof MailFolderConversationRoute
+  '/mail/u/$account/subscriptions': typeof MailUAccountSubscriptionsRoute
   '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
   '/mail/u/$account/$folder': typeof MailUAccountFolderIndexRoute
 }
@@ -114,6 +123,7 @@ export interface FileRoutesById {
   '/mail/$folder': typeof MailFolderRoute
   '/mail/$folder_/$conversation': typeof MailFolderConversationRoute
   '/mail/u/$account/$folder': typeof MailUAccountFolderRouteWithChildren
+  '/mail/u/$account/subscriptions': typeof MailUAccountSubscriptionsRoute
   '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
   '/mail/u/$account/$folder/': typeof MailUAccountFolderIndexRoute
 }
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/mail/$folder'
     | '/mail/$folder/$conversation'
     | '/mail/u/$account/$folder'
+    | '/mail/u/$account/subscriptions'
     | '/mail/u/$account/$folder/$conversation'
     | '/mail/u/$account/$folder/'
   fileRoutesByTo: FileRoutesByTo
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/mail/$folder'
     | '/mail/$folder/$conversation'
+    | '/mail/u/$account/subscriptions'
     | '/mail/u/$account/$folder/$conversation'
     | '/mail/u/$account/$folder'
   id:
@@ -154,6 +166,7 @@ export interface FileRouteTypes {
     | '/mail/$folder'
     | '/mail/$folder_/$conversation'
     | '/mail/u/$account/$folder'
+    | '/mail/u/$account/subscriptions'
     | '/mail/u/$account/$folder/$conversation'
     | '/mail/u/$account/$folder/'
   fileRoutesById: FileRoutesById
@@ -168,6 +181,7 @@ export interface RootRouteChildren {
   MailFolderRoute: typeof MailFolderRoute
   MailFolderConversationRoute: typeof MailFolderConversationRoute
   MailUAccountFolderRoute: typeof MailUAccountFolderRouteWithChildren
+  MailUAccountSubscriptionsRoute: typeof MailUAccountSubscriptionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -235,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MailUAccountFolderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mail/u/$account/subscriptions': {
+      id: '/mail/u/$account/subscriptions'
+      path: '/mail/u/$account/subscriptions'
+      fullPath: '/mail/u/$account/subscriptions'
+      preLoaderRoute: typeof MailUAccountSubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mail/u/$account/$folder/': {
       id: '/mail/u/$account/$folder/'
       path: '/'
@@ -275,6 +296,7 @@ const rootRouteChildren: RootRouteChildren = {
   MailFolderRoute: MailFolderRoute,
   MailFolderConversationRoute: MailFolderConversationRoute,
   MailUAccountFolderRoute: MailUAccountFolderRouteWithChildren,
+  MailUAccountSubscriptionsRoute: MailUAccountSubscriptionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

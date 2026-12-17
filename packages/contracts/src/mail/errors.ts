@@ -27,7 +27,13 @@ export const MessageRefused = Schema.TaggedStruct("MessageRefused", {});
 /** The desktop app lets no agent do this, whatever the User says. Only an agent is ever told so. */
 export const AgentRefused = Schema.TaggedStruct("AgentRefused", {});
 
-/** The User refused, in the desktop app, what an agent asked to delete or to sign with. Only an agent is ever told so. */
+/** The sender only takes an unsubscribe on a page of its own, which the User alone can fill. Only an agent is ever told so. */
+export const UnsubscribeNeedsUser = Schema.TaggedStruct(
+  "UnsubscribeNeedsUser",
+  {}
+);
+
+/** The User refused, in the desktop app, what an agent asked to delete, to unsubscribe from or to sign with. Only an agent is ever told so. */
 export const ApprovalRefused = Schema.TaggedStruct("ApprovalRefused", {});
 
 /** Nobody answered the desktop app, which asked whether an agent may do it. Only an agent is ever told so. */
@@ -35,3 +41,12 @@ export const ApprovalUnanswered = Schema.TaggedStruct("ApprovalUnanswered", {});
 
 /** The sender did not take the request to unsubscribe, or its message offers no way to send one. */
 export const UnsubscribeFailed = Schema.TaggedStruct("UnsubscribeFailed", {});
+
+/** No message of the account outside Spam and Trash belongs to the subscription. */
+export const SubscriptionNotFound = Schema.TaggedStruct(
+  "SubscriptionNotFound",
+  {}
+);
+
+/** Some messages of a subscription did not move to the trash. The unsubscribing asked for with it is done: only the `Trash` is to ask for again. */
+export const MailNotMoved = Schema.TaggedStruct("MailNotMoved", {});

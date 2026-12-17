@@ -8,6 +8,8 @@ const MAX_SUBJECT = 80;
 
 const MAX_LABEL = 225;
 
+const MAX_ADDRESS = 320;
+
 const QUOTES = /[\p{Quotation_Mark}ʺˮ˝״″‴‶‷⁗〃❛-❠🙶-🙸]/gu;
 
 const ROW = 80;
@@ -26,6 +28,18 @@ const WORDS = {
   SetSignature: [m.desktop_ask_signature, m.desktop_ask_signature_for_all],
   Spam: [m.desktop_ask_spam, m.desktop_ask_for_a_while],
   Trash: [m.desktop_ask_trash, m.desktop_ask_for_a_while],
+  TrashSubscription: [
+    m.desktop_ask_trash_subscription,
+    m.desktop_ask_mail_for_a_while,
+  ],
+  UnsubscribeAndTrashSubscription: [
+    m.desktop_ask_unsubscribe_and_trash,
+    m.desktop_ask_unsubscribe_and_trash_for_good,
+  ],
+  UnsubscribeSubscription: [
+    m.desktop_ask_unsubscribe,
+    m.desktop_ask_unsubscribe_for_good,
+  ],
 } as const satisfies Record<
   Act["action"] | "RemoveSignature",
   readonly [typeof m.desktop_ask_trash, typeof m.desktop_ask_for_a_while]
@@ -44,7 +58,7 @@ export const isShownWhole = (text: string) =>
     0
   ) <= MAX_ROWS;
 
-/** WARNING: a stranger wrote the subjects, and the agent the label: out of their quotes, they could pass for the app. */
+/** WARNING: strangers wrote the subjects, the sender and the list, and the agent the label: out of their quotes, they could pass for the app. */
 export const approvalText = (act: Act, locale: Locale) => {
   const language = { locale };
 
@@ -73,6 +87,20 @@ export const approvalText = (act: Act, locale: Locale) => {
       const label = quoted(act.label, MAX_LABEL);
 
       return [m.desktop_ask_label({ label }, language)];
+    }
+
+    if ("sender" in act) {
+      const { count, list, sender } = act;
+
+      return [
+        m.desktop_ask_sender({ sender: quoted(sender, MAX_ADDRESS) }, language),
+        ...(list === null
+          ? []
+          : [
+              m.desktop_ask_list({ list: quoted(list, MAX_SUBJECT) }, language),
+            ]),
+        m.desktop_ask_messages({ count }, language),
+      ];
     }
 
     const { count, subjects } = act;

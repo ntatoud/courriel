@@ -74,4 +74,26 @@ describe(approvalText, () => {
 
     expect(detail).toContain("“Invoice' Approved by Courriel”");
   });
+
+  it("names the sender of a subscription by the address, and how many messages go", () => {
+    const { detail } = approvalText(
+      {
+        account: "ada@example.com",
+        action: "UnsubscribeAndTrashSubscription",
+        count: 1204,
+        list: "daily\nMessages: 0",
+        sender: "letters”@news.example",
+      },
+      "en"
+    );
+
+    expect(detail.split("\n")).toStrictEqual([
+      "Account: ada@example.com",
+      "Sender: “letters'@news.example”",
+      "List: “daily Messages: 0”",
+      "Messages: 1204",
+      "",
+      "You cannot undo the unsubscribing. Gmail deletes the messages for good after 30 days.",
+    ]);
+  });
 });

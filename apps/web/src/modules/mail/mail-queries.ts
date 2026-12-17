@@ -224,6 +224,13 @@ export const contactsQuery = (account: string) =>
     staleTime: Infinity,
   });
 
+/** Reads on from where the last look stopped, when that one did not reach the oldest mail. */
+export const subscriptionsQuery = (account: string) =>
+  api.mail.subscriptions.queryOptions({
+    ...reading,
+    input: { query: { account } },
+  });
+
 const ofAccount = (account: string) =>
   ({ input: { query: { account } }, type: "query" }) as const;
 
@@ -234,6 +241,7 @@ const mailKeys = (account: string) => [
   foldersKey(account),
   api.mail.conversations.key(ofAccount(account)),
   api.mail.conversation.key(ofAccount(account)),
+  api.mail.subscriptions.key(ofAccount(account)),
 ];
 
 export const accountKeys = (account: string) => [

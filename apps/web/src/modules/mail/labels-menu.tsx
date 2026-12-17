@@ -24,7 +24,7 @@ export const LabelsMenu = ({
   labels,
   onNew,
 }: {
-  readonly folder: string;
+  readonly folder: string | null;
   readonly labels: readonly Folder[];
   readonly onNew: () => void;
 }) => {

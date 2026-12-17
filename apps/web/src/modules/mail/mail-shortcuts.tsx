@@ -1,13 +1,10 @@
-import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import type { UseHotkeyDefinition } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
-import { useCompose } from "#/modules/compose/compose-context.ts";
-import { blankDraft } from "#/modules/compose/draft.ts";
 import { shortcutOf } from "#/modules/mail/act-shortcut.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Act } from "#/modules/mail/mail-act.ts";
@@ -15,8 +12,6 @@ import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
-
-const GO_TO = ["inbox", "starred", "sent", "drafts", "all"] as const;
 
 const useActShortcuts = (openId: string | null) => {
   const account = useAccount();
@@ -127,18 +122,6 @@ const useMoveShortcuts = (openId: string | null) => {
       },
     },
     { callback: undoLast, hotkey: appHotkeys["mail.undo"] },
-    ...GO_TO.map(
-      (to) =>
-        ({
-          callback: () => {
-            void navigate({
-              params: { account, folder: to },
-              to: "/mail/u/$account/$folder",
-            });
-          },
-          hotkey: appHotkeys[`mail.go-to-${to}`],
-        }) satisfies UseHotkeyDefinition
-    ),
   ]);
 };
 
@@ -148,14 +131,8 @@ export const MailShortcuts = ({
 }: {
   readonly openId: string | null;
 }) => {
-  const account = useAccount();
-  const { write } = useCompose();
   useActShortcuts(openId);
   useMoveShortcuts(openId);
-
-  useHotkey(appHotkeys["compose.new"], () => {
-    write(blankDraft(account));
-  });
 
   return null;
 };

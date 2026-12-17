@@ -1,6 +1,7 @@
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import type { Correspondent } from "@courriel/contracts/mail/correspondent";
+import type { Subscription } from "@courriel/contracts/mail/subscription";
 
 import { readable, textOfHtml } from "#/mcp/plain-text.ts";
 import { cut, oneLine } from "#/one-line.ts";
@@ -81,13 +82,32 @@ export const describeMessage = (message: ConversationMessage) => {
   };
 };
 
+export const describeSubscription = ({
+  address,
+  count,
+  date,
+  list,
+  name,
+  way,
+}: Subscription) => ({
+  address,
+  count,
+  date,
+  list,
+  name: line(name),
+  onlyOnWebPage: way?._tag === "Page",
+});
+
 /** An answer with what came in the mail kept apart from the rest, and said not to be trusted. */
 export const withUntrusted = (
-  known: Readonly<Record<string, number | string | readonly string[] | null>>,
+  known: Readonly<
+    Record<string, Date | boolean | number | string | readonly string[] | null>
+  >,
   untrusted:
     | string
     | readonly (
         | ReturnType<typeof describeConversation>
         | ReturnType<typeof describeMessage>
+        | ReturnType<typeof describeSubscription>
       )[]
 ) => JSON.stringify({ ...known, notice: UNTRUSTED, untrusted });

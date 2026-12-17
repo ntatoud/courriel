@@ -11,6 +11,7 @@ import { LastMailbox } from "#/modules/accounts/last-mailbox.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 import type { SettingsPlace } from "#/modules/settings/settings-place.ts";
+import { SubscriptionsPage } from "#/modules/subscriptions/subscriptions-page.tsx";
 
 const MAIL = "/api/mail";
 export const ACCOUNTS = `${MAIL}/accounts`;
@@ -134,6 +135,12 @@ const Reading = () => {
   );
 };
 
+const Subscriptions = () => {
+  const { account = "" } = useParams({ strict: false });
+
+  return <SubscriptionsPage account={account} />;
+};
+
 const Old = () => {
   const { folder = "inbox" } = useParams({ strict: false });
 
@@ -152,6 +159,7 @@ export const renderMail = async (
       "/mail/$folder": Old,
       "/mail/u/$account/$folder": List,
       "/mail/u/$account/$folder/$conversation": Reading,
+      "/mail/u/$account/subscriptions": Subscriptions,
     },
     { ...options, at, toasts: true }
   );

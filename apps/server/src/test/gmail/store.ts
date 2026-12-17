@@ -1,3 +1,5 @@
+import { constVoid } from "effect/Function";
+
 import { readEntity } from "#/test/gmail/mime.ts";
 import type { Entity } from "#/test/gmail/mime.ts";
 
@@ -17,6 +19,13 @@ export interface Seed {
 }
 
 export type Categories = "ignored" | "refused" | "sorted";
+
+/** What makes an account answer unlike the others: a header its search knows nothing of, what happens at each fetch, and how many moves it refuses before it makes one. */
+export interface Quirks {
+  readonly blindTo?: string;
+  readonly onFetch?: () => void;
+  readonly refusedMoves?: number;
+}
 
 export interface Stored {
   readonly category: string;
@@ -126,13 +135,17 @@ export const mailStore = (
   seeds: readonly Seed[],
   initialLabels: readonly string[],
   {
+    blindTo,
     categories = "sorted",
     hidden = [],
-  }: {
+    onFetch = constVoid,
+    refusedMoves = 0,
+  }: Quirks & {
     readonly categories?: Categories | undefined;
     readonly hidden?: readonly string[] | undefined;
   } = {}
 ) => {
+  let movesToRefuse = refusedMoves;
   const labels = new Set(initialLabels);
   let lastId = 0;
 
@@ -225,6 +238,7 @@ export const mailStore = (
   return {
     add,
     addLabel,
+    isBlindTo: (header: string) => header.toLowerCase() === blindTo,
     labels,
     list: () =>
       paths().map((path) => ({ path, role: SYSTEM.get(path)?.role ?? null })),
@@ -253,8 +267,14 @@ export const mailStore = (
         message.labels.add(String.raw`\Inbox`);
       }
     },
+    onFetch,
     refuses: (query: string) =>
       categories === "refused" && query.includes("category:"),
+    refusesMove: () => {
+      movesToRefuse -= 1;
+
+      return movesToRefuse >= 0;
+    },
     remove: (message: Stored) => {
       messages.splice(messages.indexOf(message), 1);
     },

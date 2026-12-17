@@ -1,6 +1,7 @@
 import { once } from "node:events";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 
 import { inTime } from "#/agents/in-time.ts";
 
@@ -19,8 +20,15 @@ type UnsafeAction = Exclude<Action, SafeAction>;
 export const isUnsafe = (action: Action): action is UnsafeAction =>
   !SAFE_WITHOUT_ASKING.some((safe) => safe === action);
 
-/** What an agent wants to do, as the User is asked about it. Its subjects, label and text are not to be trusted. */
+/** What an agent wants to do, as the User is asked about it. Its subjects, sender, list, label and text are not to be trusted. */
 export type Act =
+  | {
+      readonly account: string;
+      readonly action: `${(typeof SubscriptionEnd.Type)["action"]}Subscription`;
+      readonly count: number;
+      readonly list: string | null;
+      readonly sender: string;
+    }
   | {
       readonly account: string;
       readonly action: "DeleteLabel";
@@ -68,10 +76,13 @@ const inTurn = () => {
   };
 };
 
-export const refusedWith = (failure: {
-  readonly _tag: string;
-  readonly reason?: string;
-}) => Response.json(failure, { status: HTTP_FORBIDDEN });
+export const refusedWith = (
+  failure: {
+    readonly _tag: string;
+    readonly reason?: string;
+  },
+  status = HTTP_FORBIDDEN
+) => Response.json(failure, { status });
 
 /**
  * Does one work of an agent after the other, so that one dialog shows at a time. The work gets `approve`, which asks

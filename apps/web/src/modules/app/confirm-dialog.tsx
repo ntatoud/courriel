@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { m } from "@courriel/i18n/messages";
 import {
   AlertDialog,
@@ -22,24 +24,31 @@ interface Words {
 /** What a question says, inside its `AlertDialogContent`: for one whose words depend on the payload it was asked with. */
 export const Question = ({
   action,
+  children,
   description,
   href,
   isDestructive = true,
+  onConfirm,
   title,
 }: Words & {
+  /** What else there is to choose before the answer. */
+  readonly children?: ReactNode;
   readonly isDestructive?: boolean;
   /** Where confirming leads, in a new tab: a link, as a browser blocks a tab opened after the answer of `confirm`. */
   readonly href?: string | undefined;
+  readonly onConfirm?: () => void;
 }) => (
   <ExclusiveKeys>
     <AlertDialogHeader>
       <AlertDialogTitle>{title}</AlertDialogTitle>
       <AlertDialogDescription>{description}</AlertDialogDescription>
     </AlertDialogHeader>
+    {children}
     <AlertDialogFooter>
       <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
       <AlertDialogConfirm
         href={href}
+        {...(onConfirm !== undefined && { onClick: onConfirm })}
         variant={isDestructive ? "destructive" : "default"}
       >
         {action}

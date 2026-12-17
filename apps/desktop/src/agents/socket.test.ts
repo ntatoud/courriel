@@ -11,6 +11,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import type { AgentChange } from "@courriel/contracts/agents";
 import { Api } from "@courriel/contracts/api";
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
@@ -111,8 +112,10 @@ const ALLOWED = new Set([
   "conversations",
   "createLabel",
   "deleteLabel",
+  "endSubscription",
   "folders",
   "renameLabel",
+  "subscriptions",
 ]);
 
 const ENDPOINTS = Object.values(Api.groups).flatMap(({ endpoints }) =>
@@ -143,9 +146,41 @@ const DELETE_LABEL = `/api/mail/labels/delete?${ACCOUNT}`;
 
 const TRASH = { body: change({ _tag: "Trash" }) };
 
+const END = `/api/mail/subscriptions/end?${ACCOUNT}`;
+
+const subscription = (list: string | null, way: string | null) => ({
+  address: "letters@news.example",
+  count: 12,
+  date: null,
+  list,
+  name: "The News",
+  way: way === null ? null : { _tag: way, url: "https://news.example/leave" },
+});
+
+const LISTED = {
+  inboxOnly: false,
+  since: null,
+  subscriptions: [
+    subscription("daily.news.example", "OneClick"),
+    subscription("weekly.news.example", "Page"),
+    subscription("monthly.news.example", null),
+  ],
+};
+
+const end = (action: (typeof SubscriptionEnd.Type)["action"], list = "daily") =>
+  JSON.stringify({
+    action,
+    address: "letters@news.example",
+    list: `${list}.news.example`,
+  });
+
 const mailbox = async (asked: Request) => {
   const { pathname } = new URL(asked.url);
   const id = pathname.split("/").at(-1);
+
+  if (id === "subscriptions") {
+    return await Promise.resolve(Response.json(LISTED));
+  }
 
   return await Promise.resolve(
     asked.method === "GET"
@@ -163,7 +198,7 @@ const ignoredDialogs = () => {
   const shown = [1, 2].map(() => Promise.withResolvers<AbortSignal>());
   let count = 0;
 
-  const ask: AskUser = async (_deletion, signal) => {
+  const ask: AskUser = async (_proposal, signal) => {
     shown[count]?.resolve(signal);
     count += 1;
     await once(signal, "abort");
@@ -226,24 +261,25 @@ describe(agentSocket, () => {
     }
   );
 
-  it.each(ENDPOINTS.filter(({ name }) => ALLOWED.has(name)))(
-    "passes $name on",
-    async ({ at, method, name }) => {
-      const { ask, reached, socket } = await openTo();
-      await socket.set(true);
+  it.each(
+    ENDPOINTS.filter(
+      ({ name }) => ALLOWED.has(name) && name !== "endSubscription"
+    )
+  )("passes $name on", async ({ at, method, name }) => {
+    const { ask, reached, socket } = await openTo();
+    await socket.set(true);
 
-      const { status } = await ask(
-        method,
-        `${at}?${ACCOUNT}`,
-        method === "POST" ? { body: BODIES.get(name) ?? "{}" } : {}
-      );
+    const { status } = await ask(
+      method,
+      `${at}?${ACCOUNT}`,
+      method === "POST" ? { body: BODIES.get(name) ?? "{}" } : {}
+    );
 
-      expect(status).toBe(200);
-      expect(reached.map(({ url }) => url)).toStrictEqual([
-        `${ORIGIN}${at}?${ACCOUNT}`,
-      ]);
-    }
-  );
+    expect(status).toBe(200);
+    expect(reached.map(({ url }) => url)).toStrictEqual([
+      `${ORIGIN}${at}?${ACCOUNT}`,
+    ]);
+  });
 
   it.each([
     ["POST", "/api/mail/conversations/../messages"],
@@ -386,16 +422,49 @@ describe(agentSocket, () => {
       JSON.stringify({ name: "Work" }),
       { action: "DeleteLabel", label: "Work" },
     ],
+    [
+      "a subscription",
+      END,
+      end("Unsubscribe"),
+      {
+        action: "UnsubscribeSubscription",
+        count: 12,
+        list: "daily.news.example",
+        sender: "letters@news.example",
+      },
+    ],
+    [
+      "a subscription with its mail",
+      END,
+      end("UnsubscribeAndTrash"),
+      {
+        action: "UnsubscribeAndTrashSubscription",
+        count: 12,
+        list: "daily.news.example",
+        sender: "letters@news.example",
+      },
+    ],
+    [
+      "the mail of a subscription",
+      END,
+      end("Trash"),
+      {
+        action: "TrashSubscription",
+        count: 12,
+        list: "daily.news.example",
+        sender: "letters@news.example",
+      },
+    ],
   ])(
-    "deletes (%s) only once the User approves, each time",
+    "deletes or unsubscribes (%s) only once the User approves, each time",
     async (_name, at, body, about) => {
       const answers = ["approved", "refused", "approved"] as const;
       const seen: { about: unknown; writes: number }[] = [];
 
       const { ask, reached, socket } = await openTo(mailbox, {
-        ask: async (deletion) => {
+        ask: async (proposal) => {
           const answer = answers[seen.length] ?? "refused";
-          seen.push({ about: deletion, writes: writesOf(reached) });
+          seen.push({ about: proposal, writes: writesOf(reached) });
 
           return await Promise.resolve(answer);
         },
@@ -429,8 +498,8 @@ describe(agentSocket, () => {
     const asked: unknown[] = [];
 
     const { ask, reached, socket } = await openTo(mailbox, {
-      ask: async (deletion) => {
-        asked.push(deletion);
+      ask: async (proposal) => {
+        asked.push(proposal);
 
         return await Promise.resolve("refused");
       },
@@ -475,6 +544,7 @@ describe(agentSocket, () => {
       change({ _tag: "Restore", folders: [String.raw`label:\Trash`] }),
     ],
     ["a label without its name", DELETE_LABEL, "{}"],
+    ["an end without its subscription", END, '{"action":"Unsubscribe"}'],
     ["no account", "/api/mail/labels/delete", JSON.stringify({ name: "Work" })],
   ])("refuses %s, and asks nothing", async (_name, at, body) => {
     const { ask, reached, socket } = await openTo(mailbox);
@@ -510,8 +580,8 @@ describe(agentSocket, () => {
           Response.json({ _tag: "ConversationNotFound" }, { status: 404 })
         ),
       {
-        ask: async (deletion) => {
-          asked.push(deletion);
+        ask: async (proposal) => {
+          asked.push(proposal);
 
           return await Promise.resolve("approved");
         },
@@ -528,6 +598,49 @@ describe(agentSocket, () => {
     expect(writesOf(reached)).toBe(0);
   });
 
+  it.each([
+    ["Unsubscribe", "weekly", "UnsubscribeNeedsUser", 403],
+    ["Trash", "weekly", "UnsubscribeNeedsUser", 403],
+    ["UnsubscribeAndTrash", "monthly", "UnsubscribeFailed", 502],
+    ["UnsubscribeAndTrash", "yearly", "SubscriptionNotFound", 404],
+  ] as const)(
+    "asks nothing for what cannot be done: %s of the %s list",
+    async (action, list, tag, status) => {
+      const asked: unknown[] = [];
+
+      const { ask, reached, socket } = await openTo(mailbox, {
+        ask: async (proposal) => {
+          asked.push(proposal);
+
+          return await Promise.resolve("approved");
+        },
+      });
+
+      await socket.set(true);
+
+      await expect(
+        ask("POST", END, { body: end(action, list) })
+      ).resolves.toMatchObject({ body: JSON.stringify({ _tag: tag }), status });
+      expect(asked).toStrictEqual([]);
+      expect(writesOf(reached)).toBe(0);
+    }
+  );
+
+  it("shows what moved even when the rest did not", async () => {
+    const { ask, changes, socket } = await openTo(async (asked) =>
+      asked.method === "GET"
+        ? await mailbox(asked)
+        : Response.json({ _tag: "MailNotMoved" }, { status: 502 })
+    );
+
+    await socket.set(true);
+    await ask("POST", END, { body: end("UnsubscribeAndTrash") });
+
+    expect(changes).toStrictEqual([
+      { account: "ada@example.com", label: null },
+    ]);
+  });
+
   it("asks one call after the other, and takes no answer in 50 seconds of each for a no", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     onTestFinished(() => {
@@ -538,7 +651,10 @@ describe(agentSocket, () => {
     const { ask, reached, socket } = await openTo(mailbox, dialogs);
     await socket.set(true);
 
-    const calls = [ask("POST", CHANGES, TRASH), ask("POST", CHANGES, TRASH)];
+    const calls = [
+      ask("POST", CHANGES, TRASH),
+      ask("POST", END, { body: end("UnsubscribeAndTrash") }),
+    ];
 
     const first = await dialogs.first;
     await vi.advanceTimersByTimeAsync(49_999);

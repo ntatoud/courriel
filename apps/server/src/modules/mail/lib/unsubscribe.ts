@@ -59,7 +59,11 @@ const addressesIn = (header: string) =>
     (groups?.address ?? "").replaceAll(/\s/gu, "")
   );
 
-const wayIn = (message: FetchMessageObject, folder: string) => {
+export const isOfList = (message: FetchMessageObject) =>
+  headerOf(message, LIST) !== "";
+
+/** The way out of a list that `message` of `folder` offers, addresses included: for the server alone. */
+export const wayIn = (message: FetchMessageObject, folder: string) => {
   // WARNING: an answer tells a spammer that someone reads the address.
   if (folder === "spam") {
     return null;
@@ -85,13 +89,8 @@ const wayIn = (message: FetchMessageObject, folder: string) => {
   return letter ?? (url === undefined ? null : { _tag: "Page" as const, url });
 };
 
-/** What the page may know of the way out of a list: never the address the server is to call or to write to. */
-export const unsubscribeWayOf = (
-  message: FetchMessageObject,
-  folder: string
-) => {
-  const way = wayIn(message, folder);
-
+/** What the page may know of a way out of a list: never the address the server is to call or to write to. */
+export const shownWay = (way: Way | null) => {
   if (way === null) {
     return null;
   }
@@ -127,6 +126,8 @@ const wayOf = Effect.fnUntraced(function* wayOf(
   return message === false ? null : wayIn(message, folder);
 });
 
+export type Way = NonNullable<ReturnType<typeof wayIn>>;
+
 const refuse = () => Effect.fail(UnsubscribeFailed.make({}));
 
 const click = (url: string, dns: Option.Option<string>) =>
@@ -143,23 +144,13 @@ const click = (url: string, dns: Option.Option<string>) =>
 type Account = Pick<
   Parameters<typeof sendMessage>[1],
   "credentials" | "server"
->;
+> & { readonly dns: Option.Option<string> };
 
-export const unsubscribe = Effect.fn("unsubscribe")(function* unsubscribe(
+export const leave = Effect.fn("leave")(function* leave(
   connection: Connection,
-  {
-    dns,
-    folder,
-    uid,
-    ...account
-  }: Account & {
-    readonly dns: Option.Option<string>;
-    readonly folder: string;
-    readonly uid: number;
-  }
+  way: Way | null,
+  { dns, ...account }: Account
 ) {
-  const way = yield* wayOf(connection, { folder, uid });
-
   if (way === null) {
     return yield* refuse();
   }
@@ -190,4 +181,17 @@ export const unsubscribe = Effect.fn("unsubscribe")(function* unsubscribe(
     OneClick: ({ url }) => click(url, dns),
     Page: refuse,
   });
+});
+
+export const unsubscribe = Effect.fn("unsubscribe")(function* unsubscribe(
+  connection: Connection,
+  {
+    folder,
+    uid,
+    ...account
+  }: Account & { readonly folder: string; readonly uid: number }
+) {
+  const way = yield* wayOf(connection, { folder, uid });
+
+  return yield* leave(connection, way, account);
 });
