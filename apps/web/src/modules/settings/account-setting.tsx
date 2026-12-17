@@ -10,10 +10,10 @@ import { Skeleton } from "@courriel/ui/skeleton";
 import { toast } from "@courriel/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
 import { keepSignature } from "#/modules/compose/signature.ts";
-import { DeleteDialog } from "#/modules/mail/delete-dialog.tsx";
 import { badgeApp } from "#/modules/notifications/app-badge.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
@@ -103,7 +103,7 @@ export const AccountSetting = ({
           )
         }
       </QueryStates>
-      <DeleteDialog
+      <ConfirmDialog
         action={m.settings_disconnect()}
         confirm={confirm}
         description={m.settings_disconnect_description()}

@@ -11,9 +11,9 @@ import {
 } from "@courriel/ui/alert-dialog";
 import type { Confirm } from "@courriel/ui/alert-dialog";
 
-import { ExclusiveKeys } from "#/modules/mail/exclusive-keys.tsx";
+import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
 
-export const DeleteDialog = ({
+export const ConfirmDialog = ({
   action,
   confirm,
   description,

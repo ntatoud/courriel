@@ -9,7 +9,7 @@ import { m } from "@courriel/i18n/messages";
 import { useConfirm } from "@courriel/ui/alert-dialog";
 import { toast } from "@courriel/ui/toast";
 
-import { DeleteDialog } from "#/modules/mail/delete-dialog.tsx";
+import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
@@ -122,7 +122,7 @@ export const TriageProvider = ({
       }}
     >
       {children}
-      <DeleteDialog
+      <ConfirmDialog
         action={m.mail_delete()}
         confirm={confirmDelete}
         description={m.mail_delete_description()}

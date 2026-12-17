@@ -20,7 +20,7 @@ import {
 } from "@courriel/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
-import { ExclusiveKeys } from "#/modules/mail/exclusive-keys.tsx";
+import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const LabelForm = Schema.Struct({ name: LabelName });
