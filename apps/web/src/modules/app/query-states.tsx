@@ -11,8 +11,8 @@ import { matchListQuery, matchQuery } from "@courriel/ui-state";
 
 import { RefreshFailedAlert } from "#/modules/app/refresh-failed-alert.tsx";
 import { RetryAlert } from "#/modules/app/retry-alert.tsx";
+import { RetryIcon } from "#/modules/app/retry-icon.tsx";
 import { useOffline } from "#/modules/offline/connection.ts";
-import { NotAvailableOffline } from "#/modules/offline/not-available-offline.tsx";
 
 export interface QueryMessages {
   readonly loadFailed: () => string;
@@ -23,6 +23,7 @@ export interface QueryMessages {
 
 interface LoadingProps {
   readonly inRow?: boolean;
+  readonly isCompact?: boolean;
   readonly isRetrying: boolean;
   readonly offline: boolean;
   readonly messages: QueryMessages;
@@ -53,36 +54,42 @@ interface ListProps<Item> {
 
 const loadingCases = ({
   inRow = false,
+  isCompact = false,
   isRetrying,
   messages,
   offline,
   onRetry,
   skeleton,
-}: LoadingProps) => ({
-  Error: () => (
-    <RetryAlert
-      inRow={inRow}
-      isRetrying={isRetrying}
-      message={messages.loadFailed()}
-      onRetry={async () => {
+}: LoadingProps) => {
+  const failed = () => {
+    const failure = {
+      isRetrying,
+      message: messages.loadFailed(),
+      onRetry: async () => {
         await onRetry();
-      }}
-    />
-  ),
-  Pending: () =>
-    offline ? (
-      <NotAvailableOffline
-        inRow={inRow}
-        isRetrying={isRetrying}
-        onRetry={onRetry}
-      />
+      },
+    };
+
+    return isCompact ? (
+      <RetryIcon {...failure} />
     ) : (
-      <div className="flex flex-col gap-4">
-        <output className="sr-only">{messages.loading()}</output>
-        {skeleton}
-      </div>
-    ),
-});
+      <RetryAlert {...failure} inRow={inRow} />
+    );
+  };
+
+  return {
+    Error: failed,
+    Pending: () =>
+      offline ? (
+        failed()
+      ) : (
+        <div className="flex flex-col gap-4">
+          <output className="sr-only">{messages.loading()}</output>
+          {skeleton}
+        </div>
+      ),
+  };
+};
 
 const Refreshed = ({
   children,
@@ -109,10 +116,13 @@ export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
   children,
   className,
   inRow = false,
+  isCompact = false,
   messages,
   options,
   skeleton,
 }: QueryProps<Fetched, Failure, Loaded, Key> & {
+  /** Where only an icon fits: a failed load is a button, its message in a tooltip. */
+  readonly isCompact?: boolean;
   readonly children: (data: Loaded) => ReactElement;
   /** In a row of a card: its offline state takes one line, not a page. */
   readonly inRow?: boolean;
@@ -123,6 +133,7 @@ export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
   return matchQuery(query, {
     ...loadingCases({
       inRow,
+      isCompact,
       isRetrying: query.isFetching,
       messages,
       offline,
