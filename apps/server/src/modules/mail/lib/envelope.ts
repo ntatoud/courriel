@@ -25,23 +25,23 @@ export const isDraft = (message: FetchMessageObject) =>
   hasFlag(message, "Draft") ||
   (message.labels?.has(String.raw`\Draft`) ?? false);
 
-const isReceived = ({ labels = new Set() }: FetchMessageObject) =>
-  !labels.has(String.raw`\Sent`) || labels.has(String.raw`\Inbox`);
+/** Whether it came to the User, from whichever of their addresses they send: one they sent to themselves did. */
+export const isReceived = (message: FetchMessageObject) => {
+  const { labels = new Set() } = message;
 
-const lastOf = (
-  messages: Arr.NonEmptyReadonlyArray<FetchMessageObject>,
-  isWanted: (message: FetchMessageObject) => boolean
-) =>
-  pipe(
-    messages,
-    Arr.findLast((message) => !isDraft(message) && isWanted(message))
+  return (
+    !isDraft(message) &&
+    (!labels.has(String.raw`\Sent`) || labels.has(String.raw`\Inbox`))
   );
+};
 
 /** The newest message of a conversation, from its oldest, but a draft. */
 export const newestOf = (
   messages: Arr.NonEmptyReadonlyArray<FetchMessageObject>
 ) =>
-  lastOf(messages, () => true).pipe(
+  pipe(
+    messages,
+    Arr.findLast((message) => !isDraft(message)),
     Option.getOrElse(() => Arr.lastNonEmpty(messages))
   );
 
@@ -49,4 +49,8 @@ export const newestOf = (
 export const newestReceivedOf = (
   messages: Arr.NonEmptyReadonlyArray<FetchMessageObject>
 ) =>
-  lastOf(messages, isReceived).pipe(Option.getOrElse(() => newestOf(messages)));
+  pipe(
+    messages,
+    Arr.findLast(isReceived),
+    Option.getOrElse(() => newestOf(messages))
+  );

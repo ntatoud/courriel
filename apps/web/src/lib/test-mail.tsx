@@ -56,6 +56,7 @@ export const message = {
   from: grace,
   html: "<p>Merci</p><script>parent.document.title = 'owned'</script><blockquote type=cite>Before</blockquote>",
   messageId: "<invoice@example.com>",
+  received: true,
   references: [],
   replyTo: [],
   starred: false,

@@ -58,6 +58,8 @@ export const pathOf = Effect.fnUntraced(function* pathOf(
   return path ?? (yield* Effect.fail(FolderNotFound.make({})));
 });
 
+const MOST_LABELS_OPENED = 25;
+
 const isUncounted = ({ role, unread }: Folder) =>
   role === "inbox"
     ? unread > 0
@@ -85,18 +87,21 @@ const countIn = (client: ImapFlow, { name, role, unread }: Folder) =>
 
 /**
  * Gmail's folders, then the labels. The unread of the inbox, of Spam and of a label are conversations: `STATUS` counts
- * messages, so it only tells which of them to open.
+ * messages, so it only tells which of them to open. Without All Mail each label is opened in turn: past
+ * `MOST_LABELS_OPENED` they keep the count of `STATUS`, or the folders would time out.
  */
 export const listFolders = Effect.fn("listFolders")(function* listFolders(
   connection: Connection
 ) {
   const folders = yield* readFolders(connection);
 
-  const byLabel = folders.some(
-    (folder) => folder.role === null && isUncounted(folder)
-  )
-    ? yield* countByLabel(connection)
-    : null;
+  const uncounted = folders.filter(isUncounted);
+  const labels = uncounted.filter(({ role }) => role === null);
+  const byLabel = labels.length > 0 ? yield* countByLabel(connection) : null;
+
+  const left = new Set(
+    byLabel === null ? labels.slice(MOST_LABELS_OPENED) : []
+  );
 
   const counted: Folder[] = [];
 
@@ -109,7 +114,7 @@ export const listFolders = Effect.fn("listFolders")(function* listFolders(
         : Effect.succeed(ofLabel.get(folder.name) ?? 0);
 
     counted.push(
-      isUncounted(folder)
+      isUncounted(folder) && !left.has(folder)
         ? Folder.make(Struct.assign(folder, { unread: yield* count }))
         : folder
     );

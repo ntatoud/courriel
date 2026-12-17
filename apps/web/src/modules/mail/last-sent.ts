@@ -17,13 +17,9 @@ export const lastToLeave = ({ messages }: Conversation) =>
     Option.getOrUndefined
   );
 
-/** The last message `account` received: the one Gmail marks for an unread conversation. */
-export const lastReceivedOf = ({ messages }: Conversation, account: string) =>
+export const lastReceivedOf = ({ messages }: Conversation) =>
   pipe(
     messages,
-    Arr.findLast(
-      ({ draft, from }) =>
-        !draft && from?.address.toLowerCase() !== account.toLowerCase()
-    ),
+    Arr.findLast(({ received }) => received),
     Option.getOrUndefined
   );

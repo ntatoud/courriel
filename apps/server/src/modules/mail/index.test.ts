@@ -494,10 +494,12 @@ describe("/api/mail, reading", () => {
           from: grace,
           html: '<style>p{color:red}</style><p>Réglé</p><img src="data:image/png;base64,AAEC">',
           messageId: "<invoice@example.com>",
+          received: true,
           unread: true,
           unsubscribe: { _tag: "Mail" },
         },
         {
+          received: false,
           references: ["<invoice@example.com>"],
           text: "Thanks Grace",
           to: [grace],

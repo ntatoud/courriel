@@ -33,6 +33,7 @@ const message = {
   from: grace,
   html: null,
   messageId: null,
+  received: true,
   references: [],
   replyTo: [],
   starred: false,

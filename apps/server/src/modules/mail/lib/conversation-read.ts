@@ -13,6 +13,7 @@ import {
   dateOf,
   hasFlag,
   isDraft,
+  isReceived,
   peopleOf,
   senderOf,
 } from "#/modules/mail/lib/envelope.ts";
@@ -147,6 +148,7 @@ const messageOf = (
     draft: isDraft(message),
     from,
     messageId: envelope.messageId ?? null,
+    received: isReceived(message),
     references: referencesOf(message),
     replyTo: peopleOf(envelope.replyTo),
     starred: hasFlag(message, "Flagged"),

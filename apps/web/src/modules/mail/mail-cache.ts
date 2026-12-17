@@ -234,10 +234,10 @@ const unreadAfter = (
 const markMessages = (
   conversation: Conversation,
   action: Action,
-  { account, shown }: { readonly account: string; readonly shown: Conversation }
+  shown: Conversation
 ) => {
   const newest = lastSentOf(shown) ?? shown.messages.at(-1);
-  const received = lastReceivedOf(shown, account) ?? newest;
+  const received = lastReceivedOf(shown) ?? newest;
 
   return Conversation.make(
     Struct.assign(conversation, {
@@ -310,10 +310,11 @@ export const showChange = (
   redrawMail(queryClient, account, {
     conversation: (conversation) =>
       ids.has(conversation.id)
-        ? markMessages(conversation, change.action, {
-            account,
-            shown: withoutHidden(queryClient, conversation),
-          })
+        ? markMessages(
+            conversation,
+            change.action,
+            withoutHidden(queryClient, conversation)
+          )
         : conversation,
     folder: (folder) =>
       Folder.make(

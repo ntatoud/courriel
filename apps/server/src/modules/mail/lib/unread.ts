@@ -9,7 +9,6 @@ const BY_UID = { uid: true } as const;
 const UNREAD = { seen: false } as const;
 
 const MESSAGES_PER_FETCH = 1000;
-const MOST_READ_WHOLE = 10_000;
 
 const findUnread = async (client: ImapFlow) =>
   done(await client.search(UNREAD, BY_UID));
@@ -48,15 +47,11 @@ export const countUnreadHere = async (
   return countThreads(await fetchEach(client, uids, { threadId: true }));
 };
 
-/** The unread conversations of every label, by its name, in one pass over All Mail, which is selected: `null` when it holds too many unread messages for that. */
+/** Run in All Mail, which holds every label: opening each in turn would time out. */
 export const countUnreadByLabel = async (client: ImapFlow) => {
   await client.noop();
 
   const uids = await findUnread(client);
-
-  if (uids.length > MOST_READ_WHOLE) {
-    return null;
-  }
 
   const messages = await fetchEach(client, uids, {
     labels: true,
