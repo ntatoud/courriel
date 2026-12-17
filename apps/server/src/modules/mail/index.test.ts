@@ -1,98 +1,187 @@
-import { describe, expect, it } from "vite-plus/test";
+import { Schema } from "effect";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import { Conversation } from "@courriel/contracts/mail/conversation";
+import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import { ConversationList } from "@courriel/contracts/mail/conversation-list";
+
+import { fakeGmail } from "#/test/fake-gmail.ts";
 import { testApp } from "#/test/harness.ts";
-import { imapServer } from "#/test/imap-server.ts";
 
-const ACCOUNT = "http://localhost/api/mail/account";
-const MESSAGES = "http://localhost/api/mail/messages";
+const decodeConversation = Schema.decodeUnknownSync(Conversation);
+const decodeList = Schema.decodeUnknownSync(ConversationList);
+
+const MAIL = "http://localhost/api/mail";
+const ACCOUNT = `${MAIL}/account`;
+const CHANGES = `${MAIL}/conversations/changes`;
 
 const email = "ada@example.com";
-const from = { address: "grace@example.com", name: "Grace Hopper" };
+const grace = { address: "grace@example.com", name: "Grace Hopper" };
+const me = { address: email, name: "Ada Lovelace" };
 
-const invoice = [
-  "From: Grace Hopper <grace@example.com>",
-  "To: Ada Lovelace <ada@example.com>",
-  "Subject: Invoice",
-  'Content-Type: multipart/mixed; boundary="mixed"',
-  "",
-  "--mixed",
-  'Content-Type: multipart/related; boundary="related"',
-  "",
-  "--related",
-  "Content-Type: text/html; charset=utf-8",
-  "",
-  '<p>Merci</p><img src="cid:logo">',
-  "--related",
-  "Content-Type: image/png",
-  "Content-ID: <logo>",
-  "Content-Disposition: inline",
-  "Content-Transfer-Encoding: base64",
-  "",
-  "AAEC",
-  "--related--",
-  "--mixed",
-  "Content-Type: application/pdf",
-  'Content-Disposition: attachment; filename="invoice.pdf"',
-  "Content-Transfer-Encoding: base64",
-  "",
-  "AAEC",
-  "--mixed--",
-  "",
-].join("\r\n");
+const SEEN = String.raw`\Seen`;
+const INBOX = String.raw`\Inbox`;
 
-const older = Array.from({ length: 50 }, (_, index) => ({
-  from,
-  seen: true,
-  source: "Subject: Old\r\n\r\nOld",
-  subject: `Old ${index + 1}`,
-  uid: index + 1,
-}));
+const mail = (headers: Readonly<Record<string, string>>, body: string) =>
+  [
+    ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
+    "",
+    body,
+  ].join("\r\n");
 
-const newest = {
-  from,
-  seen: false,
-  source: invoice,
-  subject: "Invoice",
-  uid: 900,
+const fromGrace = {
+  From: "Grace Hopper <grace@example.com>",
+  To: "Ada Lovelace <ada@example.com>",
 };
 
-const gmail = await imapServer({
-  email,
-  messages: [...older, newest],
-  password: "abcdefghijklmnop",
-});
+const invoice = mail(
+  {
+    ...fromGrace,
+    "Content-Type": 'multipart/mixed; boundary="mixed"',
+    "List-Unsubscribe":
+      "<mailto:leave@example.com>, <https://example.com/leave>",
+    "Message-ID": "<invoice@example.com>",
+    Subject: "Invoice",
+  },
+  [
+    "--mixed",
+    'Content-Type: multipart/related; boundary="related"',
+    "",
+    "--related",
+    "Content-Type: text/html; charset=iso-8859-1",
+    "Content-Transfer-Encoding: quoted-printable",
+    "",
+    '<style>p{color:red}</style><p>R=E9gl=\r\n=E9</p><img src=3D"cid:logo">',
+    "--related",
+    "Content-Type: image/png",
+    "Content-ID: <logo>",
+    "Content-Disposition: inline",
+    "Content-Transfer-Encoding: base64",
+    "",
+    "AAEC",
+    "--related--",
+    "--mixed",
+    "Content-Type: text/html; name=page.html",
+    'Content-Disposition: attachment; filename="page.html"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from("<script>alert(1)</script>").toString("base64"),
+    "--mixed--",
+    "",
+  ].join("\r\n")
+);
 
-describe("/api/mail", () => {
-  const handler = testApp({ COURRIEL_IMAP_URL: gmail.url });
+const reply = mail(
+  {
+    From: "Ada Lovelace <ada@example.com>",
+    "In-Reply-To": "<invoice@example.com>",
+    Subject: "Re: Invoice",
+    To: "Grace Hopper <grace@example.com>",
+  },
+  "Thanks Grace"
+);
 
-  const connect = async (appPassword: string) =>
-    await handler(
-      new Request(ACCOUNT, {
-        body: JSON.stringify({ appPassword, email }),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      })
-    );
+const OLD = 45;
 
-  const connected = async () => {
-    const response = await connect("abcd efgh ijkl mnop");
-    const [cookie = ""] = response.headers.getSetCookie();
-    const headers = { cookie: cookie.split(";")[0] ?? "" };
+const old = Array.from({ length: OLD }, (_, index) => ({
+  date: "2026-11-01T10:00:00Z",
+  flags: [SEEN],
+  labels: [INBOX],
+  source: mail({ ...fromGrace, Subject: `Old ${index + 1}` }, "Old"),
+  thread: String(index + 1),
+}));
 
-    return {
-      cookie,
-      get: async (url: string) => await handler(new Request(url, { headers })),
-    };
+const messages = [
+  ...old,
+  {
+    date: "2026-11-30T15:04:00Z",
+    labels: [INBOX, "Work/Bills"],
+    source: invoice,
+    thread: "900",
+  },
+  {
+    date: "2026-12-01T09:00:00Z",
+    flags: [SEEN],
+    labels: [String.raw`\Sent`],
+    source: reply,
+    thread: "900",
+  },
+  {
+    date: "2026-12-02T09:00:00Z",
+    place: "spam" as const,
+    source: mail({ ...fromGrace, Subject: "Win" }, "Win"),
+    thread: "901",
+  },
+];
+
+const password = "abcdefghijklmnop";
+
+const account = async () => {
+  const gmail = await fakeGmail({
+    email,
+    labels: ["Work/Bills"],
+    messages,
+    password,
+  });
+
+  return { gmail, handler: testApp({ COURRIEL_IMAP_URL: gmail.url }) };
+};
+
+const connect = async (
+  handler: ReturnType<typeof testApp>,
+  appPassword: string
+) =>
+  await handler(
+    new Request(ACCOUNT, {
+      body: JSON.stringify({ appPassword, email }),
+      headers: { "content-type": "application/json" },
+      method: "POST",
+    })
+  );
+
+const connected = async () => {
+  const { gmail, handler } = await account();
+  const response = await connect(handler, "abcd efgh ijkl mnop");
+  const [cookie = ""] = response.headers.getSetCookie();
+  const headers = { cookie: cookie.split(";")[0] ?? "" };
+
+  const get = async (path: string) =>
+    await handler(new Request(`${MAIL}/${path}`, { headers }));
+
+  const list = async (query: string) => {
+    const answer = await get(`conversations?${query}`);
+
+    return decodeList(await answer.json());
   };
 
+  return {
+    change: async (body: typeof ConversationChange.Encoded) =>
+      await handler(
+        new Request(CHANGES, {
+          body: JSON.stringify(body),
+          headers: { ...headers, "content-type": "application/json" },
+          method: "POST",
+        })
+      ),
+    cookie,
+    get,
+    gmail,
+    handler,
+    list,
+  };
+};
+
+type Connected = Awaited<ReturnType<typeof connected>>;
+
+describe("/api/mail/account", () => {
   it("keeps the account in a cookie no page script can read, and forgets it", async () => {
-    const { cookie, get } = await connected();
-    const account = await get(ACCOUNT);
+    const { cookie, get, handler } = await connected();
+    const kept = await get("account");
 
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
     expect(cookie).toContain("SameSite=Strict");
-    await expect(account.json()).resolves.toStrictEqual({ email });
+    await expect(kept.json()).resolves.toStrictEqual({ email });
 
     const left = await handler(new Request(ACCOUNT, { method: "DELETE" }));
 
@@ -100,81 +189,233 @@ describe("/api/mail", () => {
   });
 
   it("keeps nothing when Gmail refuses the password", async () => {
-    const response = await connect("wrong");
+    const { handler } = await account();
+    const response = await connect(handler, "wrong");
 
     expect(response.status).toBe(403);
     expect(response.headers.getSetCookie()).toStrictEqual([]);
   });
 
-  it.each([`${MESSAGES}?page=1`, `${MESSAGES}/900`])(
-    "shows no message without an account: %s",
-    async (url) => {
-      const response = await handler(new Request(url));
+  it.each([
+    "folders",
+    "conversations?folder=inbox",
+    "conversations/900?folder=inbox",
+    "messages/46/attachments/2?folder=inbox",
+  ])("shows no mail without an account: %s", async (path) => {
+    const { handler } = await account();
+    const response = await handler(new Request(`${MAIL}/${path}`));
 
-      expect(response.status).toBe(401);
-    }
-  );
-
-  it("lists every message a page at a time, the newest first, over one connection", async () => {
-    const { get } = await connected();
-    const { logins } = gmail.stats;
-
-    const first = await get(`${MESSAGES}?page=1`);
-    const second = await get(`${MESSAGES}?page=2`);
-    const beyond = await get(`${MESSAGES}?page=3`);
-
-    await expect(first.json()).resolves.toMatchObject({
-      messages: {
-        0: { from, read: false, subject: "Invoice", uid: 900 },
-        1: { read: true, subject: "Old 50" },
-        length: 50,
-      },
-      total: 51,
-    });
-    await expect(second.json()).resolves.toMatchObject({
-      messages: [{ subject: "Old 1" }],
-    });
-    await expect(beyond.json()).resolves.toStrictEqual({
-      messages: [],
-      total: 51,
-    });
-    expect(gmail.stats.logins).toBe(logins);
+    expect(response.status).toBe(401);
   });
 
-  it("reads a message with the images it embeds, and names its attachments", async () => {
-    const { get } = await connected();
+  it("tells Gmail out of reach from a refused password", async () => {
+    const response = await connect(
+      testApp({ COURRIEL_IMAP_URL: "imap://127.0.0.1:1" }),
+      password
+    );
 
-    const response = await get(`${MESSAGES}/900`);
+    expect(response.status).toBe(502);
+  });
+});
+
+describe("/api/mail, reading", () => {
+  let mailbox: Connected;
+
+  beforeEach(async () => {
+    mailbox = await connected();
+  });
+
+  it("lists Gmail's folders by their role, whatever their name, then the labels", async () => {
+    const folders = await mailbox.get("folders");
+
+    await expect(folders.json()).resolves.toMatchObject([
+      { id: "inbox", total: OLD + 1, unread: 1 },
+      { id: "starred" },
+      { id: "important" },
+      { id: "sent" },
+      { id: "drafts" },
+      { id: "all" },
+      { id: "spam", total: 1 },
+      { id: "trash" },
+      { id: "label:Work/Bills", name: "Work/Bills", role: null },
+    ]);
+  });
+
+  it("lists a folder by conversation, a reply filed elsewhere included, a page at a time", async () => {
+    const first = await mailbox.list("folder=inbox");
+    const second = await mailbox.list(`folder=inbox&before=${first.next}`);
+
+    expect(first.conversations).toHaveLength(40);
+    expect(first.conversations[0]).toMatchObject({
+      count: 2,
+      date: new Date("2026-11-30T15:04:00Z"),
+      folders: ["inbox", "label:Work/Bills", "sent"],
+      hasAttachments: true,
+      id: "900",
+      senders: [grace, me],
+      snippet: "Thanks Grace",
+      subject: "Invoice",
+      unread: true,
+    });
+    expect(second.conversations).toHaveLength(OLD + 1 - 40);
+    expect(second.next).toBeNull();
+  });
+
+  it("searches with the operators of Gmail", async () => {
+    await expect(
+      mailbox.list("folder=all&search=from:grace%20is:unread")
+    ).resolves.toMatchObject({ conversations: [{ id: "900" }], next: null });
+    await expect(
+      mailbox.list("folder=all&search=nothing")
+    ).resolves.toMatchObject({ conversations: [], next: null });
+  });
+
+  it("reads a conversation: its text decoded, its images embedded, its files apart", async () => {
+    const response = await mailbox.get("conversations/900?folder=inbox");
 
     await expect(response.json()).resolves.toMatchObject({
-      attachments: ["invoice.pdf"],
-      html: '<p>Merci</p><img src="data:image/png;base64,AAEC">',
+      messages: [
+        {
+          attachments: [{ name: "page.html", part: "2" }],
+          from: grace,
+          html: '<style>p{color:red}</style><p>Réglé</p><img src="data:image/png;base64,AAEC">',
+          messageId: "<invoice@example.com>",
+          unread: true,
+          unsubscribe: "https://example.com/leave",
+        },
+        {
+          references: ["<invoice@example.com>"],
+          text: "Thanks Grace",
+          to: [grace],
+        },
+      ],
       subject: "Invoice",
-      to: [{ address: email, name: "Ada Lovelace" }],
     });
   });
 
-  it("says a message is gone", async () => {
-    const { get } = await connected();
+  it("serves a file as a download a browser never runs", async () => {
+    const conversation = await mailbox.get("conversations/900?folder=inbox");
 
-    const response = await get(`${MESSAGES}/901`);
+    const {
+      messages: [message],
+    } = decodeConversation(await conversation.json());
+
+    const response = await mailbox.get(
+      `messages/${message?.uid}/attachments/2?folder=inbox`
+    );
+
+    await expect(response.text()).resolves.toBe("<script>alert(1)</script>");
+    expect(response.headers.get("content-type")).toBe(
+      "application/octet-stream"
+    );
+    expect(response.headers.get("content-disposition")).toContain(
+      "attachment; filename*=UTF-8''page.html"
+    );
+  });
+
+  it.each([
+    "conversations/900?folder=trash",
+    "conversations?folder=label:Gone",
+    "messages/1/attachments/9?folder=inbox",
+  ])("says what is gone: %s", async (path) => {
+    const response = await mailbox.get(path);
 
     expect(response.status).toBe(404);
   });
 });
 
-describe("/api/mail, with Gmail out of reach", () => {
-  const handler = testApp({ COURRIEL_IMAP_URL: "imap://127.0.0.1:1" });
+describe("/api/mail/conversations/changes", () => {
+  let mailbox: Connected;
 
-  it("says so instead of refusing the password", async () => {
-    const response = await handler(
-      new Request(ACCOUNT, {
-        body: JSON.stringify({ appPassword: "abcdefghijklmnop", email }),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      })
-    );
+  const idsIn = async (folder: string) => {
+    const { conversations } = await mailbox.list(`folder=${folder}`);
 
-    expect(response.status).toBe(502);
+    return conversations.map(({ id }) => id);
+  };
+
+  beforeEach(async () => {
+    mailbox = await connected();
+  });
+
+  it("archives a conversation, and takes it back", async () => {
+    const file = { folder: "inbox", ids: ["900"] };
+
+    const response = await mailbox.change({
+      ...file,
+      action: { _tag: "File", add: [], remove: ["inbox"] },
+    });
+
+    expect(response.status).toBe(204);
+    await expect(idsIn("inbox")).resolves.not.toContain("900");
+    await expect(idsIn("all")).resolves.toContain("900");
+
+    await mailbox.change({
+      ...file,
+      action: { _tag: "File", add: ["inbox"], remove: [] },
+    });
+
+    await expect(idsIn("inbox")).resolves.toContain("900");
+  });
+
+  it("trashes a whole conversation, and restores it with its labels", async () => {
+    await mailbox.change({
+      action: { _tag: "Trash" },
+      folder: "inbox",
+      ids: ["900", "45"],
+    });
+
+    await expect(idsIn("trash")).resolves.toStrictEqual(["900", "45"]);
+    await expect(idsIn("all")).resolves.not.toContain("900");
+
+    await mailbox.change({
+      action: { _tag: "Restore", folders: ["inbox", "label:Work/Bills"] },
+      folder: "trash",
+      ids: ["900"],
+    });
+
+    await expect(idsIn("trash")).resolves.toStrictEqual(["45"]);
+    await expect(idsIn("label:Work/Bills")).resolves.toStrictEqual(["900"]);
+  });
+
+  it("deletes for good only what is already in the trash", async () => {
+    const remove = { action: { _tag: "Delete" }, ids: ["901"] } as const;
+    const refused = await mailbox.change({ ...remove, folder: "inbox" });
+
+    expect(refused.status).toBe(404);
+    await expect(idsIn("spam")).resolves.toStrictEqual(["901"]);
+
+    await mailbox.change({ ...remove, folder: "spam" });
+
+    await expect(idsIn("spam")).resolves.toStrictEqual([]);
+  });
+
+  it("marks and stars a conversation", async () => {
+    const on = { folder: "inbox", ids: ["900"] };
+
+    await mailbox.change({ ...on, action: { _tag: "MarkRead", read: true } });
+    await mailbox.change({ ...on, action: { _tag: "Star", starred: true } });
+
+    await expect(mailbox.list("folder=starred")).resolves.toMatchObject({
+      conversations: [{ id: "900", starred: true, unread: false }],
+    });
+
+    await mailbox.change({ ...on, action: { _tag: "MarkRead", read: false } });
+    await mailbox.change({ ...on, action: { _tag: "Star", starred: false } });
+
+    await expect(
+      mailbox.list("folder=all&search=is:unread")
+    ).resolves.toMatchObject({
+      conversations: [{ id: "900", starred: false, unread: true }],
+    });
+  });
+
+  it("keeps one connection for each kind of read", async () => {
+    const { logins } = mailbox.gmail.stats;
+
+    await mailbox.list("folder=inbox");
+    await mailbox.list("folder=all");
+    await mailbox.get("conversations/900?folder=inbox");
+
+    expect(mailbox.gmail.stats.logins).toBe(logins + 1);
   });
 });

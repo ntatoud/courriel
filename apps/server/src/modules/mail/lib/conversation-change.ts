@@ -1,0 +1,161 @@
+import { Effect, Match } from "effect";
+import type { ImapFlow } from "imapflow";
+
+import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import { FolderNotFound } from "@courriel/contracts/mail/errors";
+
+import { done, withMailbox } from "#/modules/mail/lib/connection.ts";
+import type { Connection } from "#/modules/mail/lib/connection.ts";
+import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
+import { labelsOf, pathOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
+
+type Action = (typeof ConversationChange.Type)["action"];
+
+const BY_UID = { uid: true } as const;
+
+const LABELS = { uid: true, useLabels: true } as const;
+
+const newestOf = async (client: ImapFlow, range: string) => {
+  const messages = await client.fetchAll(range, { threadId: true }, BY_UID);
+  const newest = new Map<string, number>();
+
+  for (const { threadId = "", uid } of messages) {
+    newest.set(threadId, Math.max(uid, newest.get(threadId) ?? 0));
+  }
+
+  return [...newest.values()].join(",");
+};
+
+const addLabels = async (
+  client: ImapFlow,
+  range: string,
+  folders: readonly string[]
+) => {
+  const labels = labelsOf(folders);
+
+  if (labels.length > 0) {
+    done(await client.messageFlagsAdd(range, labels, LABELS));
+  }
+};
+
+const removeLabels = async (
+  client: ImapFlow,
+  range: string,
+  folders: readonly string[]
+) => {
+  const labels = labelsOf(folders);
+
+  if (labels.length > 0) {
+    done(await client.messageFlagsRemove(range, labels, LABELS));
+  }
+};
+
+const SEEN = [String.raw`\Seen`];
+const STARRED = [String.raw`\Flagged`];
+
+const apply = async (
+  client: ImapFlow,
+  range: string,
+  { action, target }: { readonly action: Action; readonly target: string }
+) => {
+  const move = async () => {
+    done(await client.messageMove(range, target, BY_UID));
+  };
+
+  await Match.valueTags(action, {
+    Delete: async () => {
+      done(await client.messageDelete(range, BY_UID));
+    },
+    File: async ({ add, remove }) => {
+      await addLabels(client, range, add);
+      await removeLabels(client, range, remove);
+    },
+    MarkRead: async ({ read }) => {
+      done(
+        read
+          ? await client.messageFlagsAdd(range, SEEN, BY_UID)
+          : await client.messageFlagsRemove(
+              await newestOf(client, range),
+              SEEN,
+              BY_UID
+            )
+      );
+    },
+    Restore: move,
+    Spam: move,
+    Star: async ({ starred }) => {
+      done(
+        starred
+          ? await client.messageFlagsAdd(
+              await newestOf(client, range),
+              STARRED,
+              BY_UID
+            )
+          : await client.messageFlagsRemove(range, STARRED, BY_UID)
+      );
+    },
+    Trash: move,
+  });
+};
+
+const destinationOf = (action: Action) => {
+  if (action._tag === "Trash") {
+    return "trash";
+  }
+
+  if (action._tag === "Spam") {
+    return "spam";
+  }
+
+  return action._tag === "Restore" && action.folders.includes("inbox")
+    ? "inbox"
+    : "all";
+};
+
+const onMessagesOf = (
+  client: ImapFlow,
+  path: string,
+  ids: readonly string[],
+  use: (range: string) => Promise<void>
+) =>
+  withMailbox(client, path, async () => {
+    await client.noop();
+
+    const uids = await uidsOf(client, ids);
+
+    if (uids.length > 0) {
+      await use(uids.join(","));
+    }
+  });
+
+export const changeConversations = Effect.fn("changeConversations")(
+  function* changeConversations(
+    connection: Connection,
+    { action, folder, ids }: typeof ConversationChange.Type
+  ) {
+    const { client } = connection;
+
+    const isRefused =
+      action._tag === "Delete" && folder !== "spam" && folder !== "trash";
+
+    const source = yield* isRefused
+      ? Effect.fail(FolderNotFound.make({}))
+      : wholePathOf(connection, folder);
+
+    const target = yield* pathOf(connection, destinationOf(action)).pipe(
+      Effect.catch(() => pathOf(connection, "inbox"))
+    );
+
+    yield* onMessagesOf(client, source, ids, async (range) => {
+      await apply(client, range, { action, target });
+    });
+
+    if (action._tag === "Restore") {
+      const home = yield* wholePathOf(connection, "all");
+
+      yield* onMessagesOf(client, home, ids, async (range) => {
+        await addLabels(client, range, action.folders);
+      });
+    }
+  }
+);

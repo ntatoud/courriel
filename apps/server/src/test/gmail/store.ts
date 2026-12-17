@@ -1,0 +1,199 @@
+import { readEntity } from "#/test/gmail/mime.ts";
+import type { Entity } from "#/test/gmail/mime.ts";
+
+type Place = "all" | "spam" | "trash";
+
+/** A message as a test gives it: `labels` as Gmail names them (`\Inbox`, `Work`), `flags` as IMAP does (`\Seen`). */
+export interface Seed {
+  readonly date: string;
+  readonly flags?: readonly string[];
+  readonly labels?: readonly string[];
+  readonly place?: Place;
+  readonly source: string;
+  readonly thread: string;
+}
+
+export interface Stored {
+  readonly date: Date;
+  readonly entity: Entity;
+  readonly flags: Set<string>;
+  readonly id: number;
+  readonly labels: Set<string>;
+  place: Place;
+  readonly source: string;
+  readonly thread: string;
+  uid: number;
+}
+
+const DRAFT = String.raw`\Draft`;
+const FLAGGED = String.raw`\Flagged`;
+
+interface Mailbox {
+  readonly holds: (message: Stored) => boolean;
+  readonly role: string | null;
+}
+
+const labelled = (label: string) => (message: Stored) =>
+  message.place === "all" && message.labels.has(label);
+
+const SYSTEM = new Map<string, Mailbox>([
+  ["INBOX", { holds: labelled(String.raw`\Inbox`), role: null }],
+  ["[Gmail]/Brouillons", { holds: labelled(DRAFT), role: String.raw`\Drafts` }],
+  [
+    "[Gmail]/Corbeille",
+    { holds: ({ place }) => place === "trash", role: String.raw`\Trash` },
+  ],
+  [
+    "[Gmail]/Important",
+    {
+      holds: labelled(String.raw`\Important`),
+      role: String.raw`\Important`,
+    },
+  ],
+  [
+    "[Gmail]/Messages envoyés",
+    { holds: labelled(String.raw`\Sent`), role: String.raw`\Sent` },
+  ],
+  [
+    "[Gmail]/Spam",
+    { holds: ({ place }) => place === "spam", role: String.raw`\Junk` },
+  ],
+  [
+    "[Gmail]/Suivis",
+    {
+      holds: ({ flags, place }) => place === "all" && flags.has(FLAGGED),
+      role: FLAGGED,
+    },
+  ],
+  [
+    "[Gmail]/Tous les messages",
+    { holds: ({ place }) => place === "all", role: String.raw`\All` },
+  ],
+]);
+
+const PLACES = new Map<string, Place>([
+  ["[Gmail]/Corbeille", "trash"],
+  ["[Gmail]/Spam", "spam"],
+]);
+
+const UIDS_PER_MAILBOX = 1000;
+
+const matches = (message: Stored, term: string) => {
+  const [name = "", value = ""] = term.toLowerCase().split(":");
+  const { headers } = message.entity;
+
+  switch (term.includes(":") ? name : "") {
+    case "is": {
+      return value === "unread"
+        ? !message.flags.has(String.raw`\Seen`)
+        : message.flags.has(FLAGGED);
+    }
+
+    case "has": {
+      return message.source.includes("filename=");
+    }
+
+    case "from":
+    case "subject":
+    case "to": {
+      return (headers.get(name) ?? "").toLowerCase().includes(value);
+    }
+
+    default: {
+      return message.source.toLowerCase().includes(term.toLowerCase());
+    }
+  }
+};
+
+/**
+ * The mail of one account, filed as Gmail files it: a message is in the mailbox of each of its labels, under a uid of
+ * that mailbox alone, so a uid read in one and used in another finds nothing.
+ */
+export const mailStore = (
+  seeds: readonly Seed[],
+  initialLabels: readonly string[]
+) => {
+  const labels = new Set(initialLabels);
+  let lastId = 0;
+
+  const nextId = () => {
+    lastId += 1;
+
+    return lastId;
+  };
+
+  const messages: Stored[] = [];
+
+  const add = ({
+    date,
+    flags = [],
+    labels: own = [],
+    place = "all",
+    source,
+    thread,
+  }: Seed) => {
+    const id = nextId();
+
+    messages.push({
+      date: new Date(date),
+      entity: readEntity(source),
+      flags: new Set(flags),
+      id,
+      labels: new Set(own),
+      place,
+      source,
+      thread,
+      uid: id,
+    });
+
+    return id;
+  };
+
+  for (const seed of seeds) {
+    add(seed);
+  }
+
+  const paths = () => [...SYSTEM.keys(), ...labels];
+
+  return {
+    add,
+    labels,
+    list: () =>
+      paths().map((path) => ({ path, role: SYSTEM.get(path)?.role ?? null })),
+    messages,
+    messagesIn: (path: string) => {
+      const index = paths().indexOf(path);
+      const holds = SYSTEM.get(path)?.holds ?? labelled(path);
+
+      return index === -1
+        ? undefined
+        : messages
+            .filter((message) => holds(message))
+            .toSorted((one, other) => one.uid - other.uid)
+            .map((message) => ({
+              message,
+              uid: message.uid + index * UIDS_PER_MAILBOX,
+            }));
+    },
+    move: (message: Stored, path: string) => {
+      message.place = PLACES.get(path) ?? "all";
+      message.uid = nextId();
+
+      if (message.place !== "all") {
+        message.labels.clear();
+      } else if (path === "INBOX") {
+        message.labels.add(String.raw`\Inbox`);
+      }
+    },
+    remove: (message: Stored) => {
+      messages.splice(messages.indexOf(message), 1);
+    },
+    search: (message: Stored, query: string) =>
+      query
+        .split(" ")
+        .filter((term) => term !== "")
+        .every((term) => matches(message, term)),
+  };
+};
+
+export type MailStore = ReturnType<typeof mailStore>;

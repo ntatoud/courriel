@@ -1,0 +1,371 @@
+import type { ImapResponse } from "imapflow/lib/handler/types";
+
+import { envelopeOf, partAt, structureOf } from "#/test/gmail/mime.ts";
+import type { Entity } from "#/test/gmail/mime.ts";
+import type { MailStore, Stored } from "#/test/gmail/store.ts";
+
+type Token = NonNullable<ImapResponse["attributes"]>[number];
+
+interface Entry {
+  readonly message: Stored;
+  readonly uid: number;
+}
+
+export interface Session {
+  readonly send: (line: string) => void;
+  selected: string;
+}
+
+interface Call {
+  readonly args: readonly Token[];
+  readonly byUid: boolean;
+  readonly session: Session;
+}
+
+const DONE = "OK done";
+
+const valueOf = (token: Token | undefined) =>
+  token === undefined || Array.isArray(token) || token === null
+    ? ""
+    : String(token.value ?? "");
+
+const listOf = (token: Token | undefined) =>
+  Array.isArray(token) ? token : [];
+
+const isIn = (set: string, id: number) =>
+  set.split(",").some((range) => {
+    const [first = 0, last = first] = range.split(":").map(Number);
+
+    return id >= first && id <= last;
+  });
+
+const literal = (name: string, content: string) =>
+  `${name} {${Buffer.byteLength(content)}}\r\n${content}`;
+
+const headerFieldsOf = ({ headers }: Entity, names: readonly string[]) => {
+  const lines = names.flatMap((name) => {
+    const value = headers.get(name.toLowerCase());
+
+    return value === undefined ? [] : [`${name}: ${value}\r\n`];
+  });
+
+  return literal(
+    `BODY[HEADER.FIELDS (${names.join(" ")})]`,
+    `${lines.join("")}\r\n`
+  );
+};
+
+const partialOf = (
+  key: string,
+  content: string,
+  [start, length = 0]: readonly number[] = []
+) =>
+  start === undefined
+    ? literal(`BODY[${key}]`, content)
+    : literal(`BODY[${key}]<${start}>`, content.slice(start, start + length));
+
+const bodyOf = ({ entity, source }: Stored, token: Token) => {
+  if (Array.isArray(token) || token === null) {
+    return "";
+  }
+
+  const [section, fields] = token.section ?? [];
+  const key = valueOf(section);
+
+  if (key === "") {
+    return literal("BODY[]", source);
+  }
+
+  if (key === "HEADER.FIELDS") {
+    return headerFieldsOf(entity, listOf(fields).map(valueOf));
+  }
+
+  return partialOf(key, partAt(entity, key)?.body ?? "", token.partial);
+};
+
+const quoteLabel = (label: string) =>
+  label.startsWith("\\") ? label : JSON.stringify(label);
+
+const internalDate = (date: Date) => {
+  const [, day, month, year, time] = date.toUTCString().split(" ");
+
+  return `${day}-${month}-${year} ${time} +0000`;
+};
+
+const itemOf = ({ message, uid }: Entry, token: Token) => {
+  switch (valueOf(token)) {
+    case "UID": {
+      return `UID ${uid}`;
+    }
+
+    case "FLAGS": {
+      return `FLAGS (${[...message.flags].join(" ")})`;
+    }
+
+    case "INTERNALDATE": {
+      return `INTERNALDATE "${internalDate(message.date)}"`;
+    }
+
+    case "ENVELOPE": {
+      return `ENVELOPE ${envelopeOf(message.entity)}`;
+    }
+
+    case "BODYSTRUCTURE": {
+      return `BODYSTRUCTURE ${structureOf(message.entity)}`;
+    }
+
+    case "X-GM-MSGID": {
+      return `X-GM-MSGID ${message.id}`;
+    }
+
+    case "X-GM-THRID": {
+      return `X-GM-THRID ${message.thread}`;
+    }
+
+    case "X-GM-LABELS": {
+      return `X-GM-LABELS (${[...message.labels].map(quoteLabel).join(" ")})`;
+    }
+
+    default: {
+      return bodyOf(message, token);
+    }
+  }
+};
+
+type Matches = (entry: Entry) => boolean;
+
+const readKey = (
+  store: MailStore,
+  [name, ...rest]: readonly Token[]
+): readonly [Matches, readonly Token[]] => {
+  if (Array.isArray(name)) {
+    return [readSearch(store, name), rest];
+  }
+
+  const [value, ...after] = rest;
+
+  switch (valueOf(name)) {
+    case "OR": {
+      const [one, others] = readKey(store, rest);
+      const [other, left] = readKey(store, others);
+
+      return [(entry) => one(entry) || other(entry), left];
+    }
+
+    case "UID": {
+      return [({ uid }) => isIn(valueOf(value), uid), after];
+    }
+
+    case "X-GM-THRID": {
+      return [({ message }) => message.thread === valueOf(value), after];
+    }
+
+    case "X-GM-RAW": {
+      return [({ message }) => store.search(message, valueOf(value)), after];
+    }
+
+    default: {
+      return [() => true, rest];
+    }
+  }
+};
+
+const readSearch = (store: MailStore, tokens: readonly Token[]): Matches => {
+  if (tokens.length === 0) {
+    return () => true;
+  }
+
+  const [matches, rest] = readKey(store, tokens);
+  const others = readSearch(store, rest);
+
+  return (entry) => matches(entry) && others(entry);
+};
+
+const expunge = (
+  session: Session,
+  gone: readonly { readonly seq: number }[]
+) => {
+  for (const { seq } of gone.toReversed()) {
+    session.send(`* ${seq} EXPUNGE`);
+  }
+};
+
+export const imapCommands = (
+  store: MailStore,
+  { logIn }: { readonly logIn: (user: string, password: string) => boolean }
+) => {
+  const entries = ({ selected }: Session) => store.messagesIn(selected) ?? [];
+
+  const chosen = ({ args: [range], byUid, session }: Call) =>
+    entries(session).flatMap((entry, index) =>
+      isIn(valueOf(range), byUid ? entry.uid : index + 1)
+        ? [{ ...entry, seq: index + 1 }]
+        : []
+    );
+
+  const announce = (session: Session) => {
+    session.send(`* ${entries(session).length} EXISTS`);
+  };
+
+  const select = ({ args: [path], session }: Call) => {
+    if (store.messagesIn(valueOf(path)) === undefined) {
+      return "NO [NONEXISTENT] Unknown Mailbox";
+    }
+
+    session.selected = valueOf(path);
+    announce(session);
+    session.send("* OK [UIDVALIDITY 1] UIDs valid");
+    session.send(
+      String.raw`* OK [PERMANENTFLAGS (\Answered \Flagged \Draft \Deleted \Seen \*)] Limited`
+    );
+
+    return "OK [READ-WRITE] done";
+  };
+
+  return new Map<string, (call: Call) => string>([
+    [
+      "CAPABILITY",
+      ({ session }) => {
+        session.send(
+          "* CAPABILITY IMAP4rev1 SPECIAL-USE LIST-STATUS UIDPLUS MOVE X-GM-EXT-1"
+        );
+
+        return DONE;
+      },
+    ],
+    ["CLOSE", () => DONE],
+    ["EXAMINE", select],
+    [
+      "EXPUNGE",
+      (call) => {
+        const gone = chosen(call).filter(({ message }) =>
+          message.flags.has(String.raw`\Deleted`)
+        );
+
+        for (const { message } of gone) {
+          store.remove(message);
+        }
+
+        expunge(call.session, gone);
+
+        return DONE;
+      },
+    ],
+    [
+      "FETCH",
+      (call) => {
+        const [, items] = call.args;
+
+        for (const entry of chosen(call)) {
+          call.session.send(
+            `* ${entry.seq} FETCH (${listOf(items)
+              .map((item) => itemOf(entry, item))
+              .join(" ")})`
+          );
+        }
+
+        return DONE;
+      },
+    ],
+    [
+      "LIST",
+      ({ args, session }) => {
+        if (valueOf(args[1]) === "") {
+          session.send(String.raw`* LIST (\Noselect) "/" ""`);
+
+          return DONE;
+        }
+
+        session.send(String.raw`* LIST (\HasChildren \Noselect) "/" "[Gmail]"`);
+
+        for (const { path, role } of store.list()) {
+          session.send(
+            `* LIST (${["\\HasNoChildren", ...(role === null ? [] : [role])].join(" ")}) "/" ${JSON.stringify(path)}`
+          );
+
+          if (args.length > 2) {
+            const messages = store.messagesIn(path) ?? [];
+
+            const unseen = messages.filter(
+              ({ message }) => !message.flags.has(String.raw`\Seen`)
+            );
+
+            session.send(
+              `* STATUS ${JSON.stringify(path)} (MESSAGES ${messages.length} UNSEEN ${unseen.length})`
+            );
+          }
+        }
+
+        return DONE;
+      },
+    ],
+    [
+      "LOGIN",
+      ({ args: [user, password] }) =>
+        logIn(valueOf(user), valueOf(password))
+          ? DONE
+          : "NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)",
+    ],
+    ["LSUB", () => DONE],
+    [
+      "MOVE",
+      (call) => {
+        const [, path] = call.args;
+        const moved = chosen(call);
+
+        for (const { message } of moved) {
+          store.move(message, valueOf(path));
+        }
+
+        expunge(call.session, moved);
+
+        return DONE;
+      },
+    ],
+    [
+      "NOOP",
+      ({ session }) => {
+        announce(session);
+
+        return DONE;
+      },
+    ],
+    [
+      "SEARCH",
+      (call) => {
+        const matches = readSearch(store, call.args);
+
+        const found = entries(call.session).flatMap((entry, index) =>
+          matches(entry) ? [call.byUid ? entry.uid : index + 1] : []
+        );
+
+        call.session.send(["* SEARCH", ...found].join(" "));
+
+        return DONE;
+      },
+    ],
+    ["SELECT", select],
+    [
+      "STORE",
+      (call) => {
+        const [, operation, values] = call.args;
+        const adds = valueOf(operation).startsWith("+");
+        const isLabels = valueOf(operation).endsWith("X-GM-LABELS");
+
+        for (const { message } of chosen(call)) {
+          const marks = isLabels ? message.labels : message.flags;
+
+          for (const value of listOf(values).map(valueOf)) {
+            if (adds) {
+              marks.add(value);
+            } else {
+              marks.delete(value);
+            }
+          }
+        }
+
+        return DONE;
+      },
+    ],
+  ]);
+};
