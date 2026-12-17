@@ -22,6 +22,7 @@ export function FormTextField({
   prefix,
   type,
   inputMode,
+  "aria-describedby": ariaDescribedBy,
   "aria-label": ariaLabel,
 }: Pick<
   ComponentProps<typeof Input>,
@@ -30,13 +31,14 @@ export function FormTextField({
   | "placeholder"
   | "type"
   | "inputMode"
+  | "aria-describedby"
   | "aria-label"
 > & { readonly prefix?: string }) {
   const control = useFieldControl();
   const { field, id, size, invalid, describedBy } = control;
 
   const inputProps = {
-    "aria-describedby": describedBy,
+    "aria-describedby": describedBy ?? ariaDescribedBy,
     "aria-invalid": invalid,
     "aria-label": ariaLabel,
     autoComplete,

@@ -333,7 +333,9 @@ describe(PictureSetting, () => {
     await stubAccounts();
     const asked = stubPictures();
     await renderMail("/settings");
-    await expect.element(linkOf(me.address)).toBeVisible();
+    await expect
+      .element(linkOf(me.address))
+      .toHaveAccessibleDescription(/opens it once/u);
     onlineManager.setOnline(false);
     await expect
       .element(saveOf(me.address))

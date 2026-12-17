@@ -85,6 +85,7 @@ export const PictureSetting = ({ account }: { readonly account: string }) => {
                 {(field) => (
                   <field.Root>
                     <field.Text
+                      aria-describedby={descriptionId}
                       aria-label={m.settings_picture_link({ email: account })}
                       autoComplete="off"
                       inputMode="url"
