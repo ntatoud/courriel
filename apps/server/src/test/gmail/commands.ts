@@ -264,6 +264,16 @@ export const imapCommands = (
       },
     ],
     ["CLOSE", () => DONE],
+    [
+      "CREATE",
+      ({ args: [path] }) =>
+        store.addLabel(valueOf(path)) ? DONE : "NO [ALREADYEXISTS] Duplicate",
+    ],
+    [
+      "DELETE",
+      ({ args: [path] }) =>
+        store.removeLabel(valueOf(path)) ? DONE : "NO [CANNOT] Not a label",
+    ],
     ["EXAMINE", select],
     [
       "EXPUNGE",
@@ -373,6 +383,13 @@ export const imapCommands = (
 
         return DONE;
       },
+    ],
+    [
+      "RENAME",
+      ({ args: [path, to] }) =>
+        store.renameLabel(valueOf(path), valueOf(to))
+          ? DONE
+          : "NO [ALREADYEXISTS] Duplicate",
     ],
     ["SELECT", select],
     [

@@ -14,23 +14,27 @@ import type { Confirm } from "@courriel/ui/alert-dialog";
 import { ExclusiveKeys } from "#/modules/mail/exclusive-keys.tsx";
 
 export const DeleteDialog = ({
+  action,
   confirm,
+  description,
+  title,
 }: {
+  readonly action: string;
   readonly confirm: Confirm<null>;
+  readonly description: string;
+  readonly title: string;
 }) => (
   <AlertDialog controller={confirm.controller}>
     <AlertDialogContent>
       <ExclusiveKeys>
         <AlertDialogHeader>
-          <AlertDialogTitle>{m.mail_delete_title()}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {m.mail_delete_description()}
-          </AlertDialogDescription>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
           <AlertDialogConfirm variant="destructive">
-            {m.mail_delete()}
+            {action}
           </AlertDialogConfirm>
         </AlertDialogFooter>
       </ExclusiveKeys>

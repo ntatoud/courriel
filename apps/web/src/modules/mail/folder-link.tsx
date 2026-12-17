@@ -37,7 +37,7 @@ export const FolderLink = ({
 
   return (
     <Link
-      className={`hover:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-accent data-[status=active]:text-accent-foreground text-muted-foreground flex h-8 items-center gap-2.5 rounded-md pr-3 text-sm outline-none select-none focus-visible:ring-3 pointer-coarse:h-11 ${NESTED[depth] ?? ""}`}
+      className={`hover:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-accent data-[status=active]:text-accent-foreground text-muted-foreground flex h-8 items-center gap-2.5 rounded-md text-sm outline-none select-none focus-visible:ring-3 pointer-coarse:h-11 ${NESTED[depth] ?? ""} ${folder.role === null ? "pr-3 pointer-coarse:pr-12" : "pr-3"}`}
       onClick={onNavigate}
       params={{ folder: folder.id }}
       to="/mail/$folder"
@@ -50,7 +50,7 @@ export const FolderLink = ({
         {path.at(-1)}
       </span>
       {count === 0 ? null : (
-        <span className="text-xs tabular-nums">
+        <span className="text-xs tabular-nums pointer-fine:group-focus-within/label:opacity-0 pointer-fine:group-hover/label:opacity-0">
           <span aria-hidden>{count}</span>
           <span className="sr-only">{said}</span>
         </span>

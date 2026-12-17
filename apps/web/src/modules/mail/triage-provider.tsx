@@ -122,7 +122,12 @@ export const TriageProvider = ({
       }}
     >
       {children}
-      <DeleteDialog confirm={confirmDelete} />
+      <DeleteDialog
+        action={m.mail_delete()}
+        confirm={confirmDelete}
+        description={m.mail_delete_description()}
+        title={m.mail_delete_title()}
+      />
     </TriageContext>
   );
 };

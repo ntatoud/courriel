@@ -70,6 +70,20 @@ export const MailHandlers = HttpApiBuilder.group(
           return yield* gmail.conversations(credentials, query);
         }
       ),
+      createLabel: Effect.fn("MailHandlers.createLabel")(function* createLabel({
+        payload,
+      }) {
+        const credentials = yield* connectedAccount;
+
+        yield* gmail.createLabel(credentials, payload);
+      }),
+      deleteLabel: Effect.fn("MailHandlers.deleteLabel")(function* deleteLabel({
+        payload,
+      }) {
+        const credentials = yield* connectedAccount;
+
+        yield* gmail.deleteLabel(credentials, payload);
+      }),
       discardDraft: Effect.fn("MailHandlers.discardDraft")(
         function* discardDraft({ payload }) {
           const credentials = yield* connectedAccount;
@@ -82,6 +96,13 @@ export const MailHandlers = HttpApiBuilder.group(
         const credentials = yield* connectedAccount;
 
         return yield* gmail.folders(credentials);
+      }),
+      renameLabel: Effect.fn("MailHandlers.renameLabel")(function* renameLabel({
+        payload,
+      }) {
+        const credentials = yield* connectedAccount;
+
+        yield* gmail.renameLabel(credentials, payload);
       }),
       saveDraft: Effect.fn("MailHandlers.saveDraft")(function* saveDraft({
         payload,

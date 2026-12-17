@@ -15,17 +15,20 @@ import {
   AttachmentNotFound,
   ConversationNotFound,
   FolderNotFound,
+  LabelRefused,
   MailCredentialsRefused,
   MailNotConnected,
   MailUnreachable,
   MessageRefused,
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
+import { LabelName } from "#/mail/label-name.ts";
 import { OutgoingMessage } from "#/mail/outgoing-message.ts";
 
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const CONFLICT = 409;
 const UNPROCESSABLE = 422;
 const BAD_GATEWAY = 502;
 
@@ -46,6 +49,11 @@ const folderErrors = [
 const writeErrors = [
   ...folderErrors,
   AttachmentNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
+] as const;
+
+const labelErrors = [
+  ...folderErrors,
+  LabelRefused.pipe(HttpApiSchema.status(CONFLICT)),
 ] as const;
 
 const PositiveFromString = Schema.FiniteFromString.check(
@@ -81,6 +89,26 @@ export class MailApi extends HttpApiGroup.make("mail")
       OpenApi.annotations({
         description:
           "Gmail's own folders, then the labels of the User, each with how many messages it holds.",
+      })
+    ),
+    HttpApiEndpoint.post("createLabel", "/labels", {
+      error: labelErrors,
+      payload: Schema.Struct({ name: LabelName }),
+    }).annotateMerge(OpenApi.annotations({ description: "Adds a label." })),
+    HttpApiEndpoint.post("renameLabel", "/labels/rename", {
+      error: labelErrors,
+      payload: Schema.Struct({ name: Schema.String, to: LabelName }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description: "Renames a label, and those under it with it.",
+      })
+    ),
+    HttpApiEndpoint.post("deleteLabel", "/labels/delete", {
+      error: labelErrors,
+      payload: Schema.Struct({ name: Schema.String }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description: "Removes a label; its messages stay in the account.",
       })
     ),
     HttpApiEndpoint.get("conversations", "/conversations", {

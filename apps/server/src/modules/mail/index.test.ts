@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
+import { Folder } from "@courriel/contracts/mail/folder";
 import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import { testApp } from "#/test/harness.ts";
 
 const decodeConversation = Schema.decodeUnknownSync(Conversation);
+
+const decodeFolders = Schema.decodeUnknownSync(Schema.Array(Folder));
 
 const decodeDraft = Schema.decodeUnknownSync(
   Schema.Struct({ messageId: Schema.String })
@@ -147,7 +150,8 @@ const connect = async (
 type Body =
   | typeof ConversationChange.Encoded
   | typeof OutgoingMessage.Encoded
-  | { readonly messageId: string };
+  | { readonly messageId: string }
+  | { readonly name: string; readonly to?: string };
 
 const connected = async () => {
   const { gmail, handler } = await account();
@@ -583,6 +587,60 @@ describe("/api/mail, writing", () => {
     await expect(response.json()).resolves.toStrictEqual([
       { address: "GRACE@example.com", name: "Grace Hopper" },
       { address: "linus@example.com", name: "Linus" },
+    ]);
+  });
+});
+
+describe("/api/mail/labels", () => {
+  let mailbox: Connected;
+
+  beforeEach(async () => {
+    mailbox = await connected();
+  });
+
+  const labels = async () => {
+    const response = await mailbox.get("folders");
+
+    return decodeFolders(await response.json()).flatMap(({ name, role }) =>
+      role === null ? [name] : []
+    );
+  };
+
+  it("adds a label, its accents kept, and renames it with those under it", async () => {
+    await mailbox.post("labels", { name: " Été " });
+    await mailbox.post("labels", { name: "Été/Corse" });
+    await mailbox.post("labels/rename", { name: "Été", to: "Vacances" });
+
+    await expect(labels()).resolves.toStrictEqual([
+      "Vacances",
+      "Vacances/Corse",
+      "Work/Bills",
+    ]);
+  });
+
+  it("deletes a label and keeps its messages", async () => {
+    const response = await mailbox.post("labels/delete", {
+      name: "Work/Bills",
+    });
+
+    expect(response.status).toBe(204);
+    await expect(labels()).resolves.toStrictEqual([]);
+    await expect(
+      mailbox.list("folder=all&search=is:unread")
+    ).resolves.toMatchObject({ conversations: [{ id: "900" }] });
+  });
+
+  it("refuses a name in use, one of Gmail's, and to touch Gmail's own folders", async () => {
+    const answers = await Promise.all([
+      mailbox.post("labels", { name: "Work/Bills" }),
+      mailbox.post("labels", { name: "Inbox" }),
+      mailbox.post("labels/rename", { name: "INBOX", to: "Old" }),
+      mailbox.post("labels/delete", { name: "[Gmail]/Corbeille" }),
+      mailbox.post("labels/delete", { name: "Nothing" }),
+    ]);
+
+    expect(answers.map(({ status }) => status)).toStrictEqual([
+      409, 409, 409, 409, 409,
     ]);
   });
 });

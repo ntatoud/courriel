@@ -10,6 +10,7 @@ import { Skeleton } from "@courriel/ui/skeleton";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
+import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
 
 const ROWS = ["one", "two", "three", "four", "five", "six"] as const;
@@ -23,9 +24,11 @@ const FoldersSkeleton = () => (
 );
 
 const Folders = ({
+  folder: shown,
   folders,
   onNavigate,
 }: {
+  readonly folder: string;
   readonly folders: readonly Folder[];
   readonly onNavigate: (() => void) | undefined;
 }) => {
@@ -42,30 +45,19 @@ const Folders = ({
           )
         )}
       </ul>
-      {labels.length === 0 ? null : (
-        <section className="mt-6 flex flex-col">
-          <h2 className="text-muted-foreground px-3 pb-1 text-xs font-medium">
-            {m.mail_labels()}
-          </h2>
-          <ul className="flex flex-col">
-            {labels.map((folder) => (
-              <li key={folder.id}>
-                <FolderLink folder={folder} onNavigate={onNavigate} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <LabelsNav folder={shown} labels={labels} onNavigate={onNavigate} />
     </>
   );
 };
 
 export const FolderNav = ({
   email,
+  folder,
   onHelp,
   onNavigate,
 }: {
   readonly email: string;
+  readonly folder: string;
   readonly onHelp: () => void;
   readonly onNavigate?: () => void;
 }) => (
@@ -88,7 +80,9 @@ export const FolderNav = ({
         options={foldersQuery()}
         skeleton={<FoldersSkeleton />}
       >
-        {(folders) => <Folders folders={folders} onNavigate={onNavigate} />}
+        {(folders) => (
+          <Folders folder={folder} folders={folders} onNavigate={onNavigate} />
+        )}
       </QueryStates>
     </nav>
     <div className="pb-safe-2 flex shrink-0 items-center gap-2 border-t pt-2 pr-2 pl-5">
