@@ -194,6 +194,7 @@
   "mail_label_offline": "Connect to the internet to change your labels.",
   "mail_label_color": "Color",
   "mail_label_color_help": "Kept on this device. Gmail does not show it.",
+  "mail_label_color_failed": "Could not keep the color: this device has no room left for it.",
   "mail_label_color_none": "No color",
   "mail_label_color_inherited": "Same as {name}",
   "mail_label_color_red": "Red",

@@ -159,6 +159,14 @@ describe("labels", () => {
   });
 });
 
+const STORAGE_QUOTA = 5 * 1024 * 1024;
+
+const fillStorage = () => {
+  localStorage.setItem("full", "");
+  const used = Object.entries(localStorage).join("").length;
+  localStorage.setItem("full", "x".repeat(STORAGE_QUOTA - used));
+};
+
 describe("label colors", () => {
   it("takes one with no server to reach, keeps it over a reload, and gives it back", async () => {
     stubApi(() => unreachable);
@@ -235,6 +243,23 @@ describe("label colors", () => {
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
     await expect(colorOf("Office")).resolves.toBe("Green");
+  });
+
+  it("creates the label when the device has no room for its color, and says so", async () => {
+    await stubMail();
+    await renderLabels();
+    fillStorage();
+
+    await userEvent.click(page.getByRole("button", { name: "New label" }));
+    await userEvent.fill(name, "Office");
+    await userEvent.click(page.getByRole("combobox", { name: "Color" }));
+    await userEvent.click(page.getByRole("option", { name: "Green" }));
+    await userEvent.click(page.getByRole("button", { name: "Create" }));
+
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText(/Could not keep the color/u).first())
+      .toBeVisible();
   });
 
   it("changes in the dialog offline, as long as the name stays", async () => {

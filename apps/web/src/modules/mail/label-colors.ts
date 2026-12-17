@@ -1,6 +1,9 @@
 import { Array as Arr, Option, Result, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 
+import { m } from "@courriel/i18n/messages";
+import { toast } from "@courriel/ui/toast";
+
 import { useAccount } from "#/modules/accounts/account-context.ts";
 
 const KEY = "label-colors";
@@ -45,7 +48,11 @@ const keep = (entries: readonly Entry[]) => {
   if (entries.length === 0) {
     localStorage.removeItem(KEY);
   } else {
-    localStorage.setItem(KEY, encode(entries));
+    try {
+      localStorage.setItem(KEY, encode(entries));
+    } catch {
+      toast.error(m.mail_label_color_failed());
+    }
   }
 
   globalThis.dispatchEvent(new Event(CHANGE));
