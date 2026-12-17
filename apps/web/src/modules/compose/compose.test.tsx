@@ -18,7 +18,7 @@ import {
   renderMail,
   stubMail,
 } from "#/lib/test-mail.tsx";
-import { pngFile } from "#/lib/test-utils.tsx";
+import { fillStorage, pngFile } from "#/lib/test-utils.tsx";
 import { blankDraft } from "#/modules/compose/draft.ts";
 import { keepDraft, keptDraft } from "#/modules/compose/kept-draft.ts";
 import {
@@ -366,15 +366,7 @@ describe("a signature with an image", () => {
     const image = `${LOGO}${"A".repeat(400_000)}`;
     const signature = `<p>Ada <img alt="Logo" src="${image}"></p>`;
     keepSignature(me.address, signature);
-    const room = "A".repeat(100_000);
-
-    for (let at = 0; at < 100; at += 1) {
-      try {
-        localStorage.setItem(`filler:${at}`, room);
-      } catch {
-        break;
-      }
-    }
+    fillStorage(10_000);
 
     const html = `<p>Hello</p>${signature}`;
     const isKept = keepDraft({ ...blankDraft(me.address), html });

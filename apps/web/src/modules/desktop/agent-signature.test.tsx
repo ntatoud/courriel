@@ -12,6 +12,7 @@ import {
   renderSettings,
   stubMail,
 } from "#/lib/test-mail.tsx";
+import { fillStorage } from "#/lib/test-utils.tsx";
 import {
   keepSignature,
   keptSignature,
@@ -186,13 +187,7 @@ describe("the signature, for an agent", () => {
     await openSettings("<p>Ada</p>");
     const proposal = await propose("a".repeat(150_000));
 
-    for (let at = 0; at < 100; at += 1) {
-      try {
-        localStorage.setItem(`filler:${at}`, "A".repeat(100_000));
-      } catch {
-        break;
-      }
-    }
+    fillStorage();
 
     await expect(askPage({ ...proposal, _tag: "Keep" })).resolves.toStrictEqual(
       { _tag: "SignatureRefused", reason: "NoRoom" }
