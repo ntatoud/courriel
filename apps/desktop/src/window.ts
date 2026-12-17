@@ -2,6 +2,8 @@ import { BrowserWindow, nativeTheme, shell } from "electron";
 
 import { BACKGROUND_COLOR } from "@courriel/brand/background-color";
 
+import { askToLeave } from "#/unsent.ts";
+
 const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 const backgroundColor = () =>
@@ -15,10 +17,14 @@ const openOutside = (url: string) => {
 
 interface WindowOptions {
   readonly hidden: boolean;
+  readonly language: Parameters<typeof askToLeave>[1];
 }
 
 /** The app's window, on `origin`: any other address opens in the browser. */
-export const openWindow = async (origin: string, { hidden }: WindowOptions) => {
+export const openWindow = async (
+  origin: string,
+  { hidden, language }: WindowOptions
+) => {
   const window = new BrowserWindow({
     backgroundColor: backgroundColor(),
     height: 800,
@@ -45,6 +51,7 @@ export const openWindow = async (origin: string, { hidden }: WindowOptions) => {
     });
   }
 
+  askToLeave(window, language);
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
 

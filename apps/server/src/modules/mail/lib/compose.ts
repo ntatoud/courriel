@@ -12,7 +12,7 @@ const peopleTo = (people: (typeof OutgoingMessage.Type)["to"]) =>
   people.map(({ address, name }) => ({ address, name }));
 
 /**
- * A message as the mail library takes it. IMAP does not tell the name of the User, so it is the one they last sent a
+ * A message as the mail library takes it, the images in its text turned into files it shows, as Gmail drops the others. IMAP does not tell the name of the User, so it is the one they last sent a
  * message under.
  */
 export const compose = Effect.fn("compose")(function* compose(
@@ -31,6 +31,7 @@ export const compose = Effect.fn("compose")(function* compose(
   );
 
   return {
+    attachDataUrls: true,
     attachments: [...forwarded, ...message.files].map(
       ({ content, name, type }) => ({
         content: Buffer.from(content),

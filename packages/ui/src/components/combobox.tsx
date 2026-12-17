@@ -1,7 +1,10 @@
 "use client";
 
-import { RiCheckLine } from "@remixicon/react";
+import { RiCheckLine, RiCloseLine } from "@remixicon/react";
 import {
+  ComboboxChip as ComboboxChipPrimitive,
+  ComboboxChipRemove,
+  ComboboxChips as ComboboxChipsPrimitive,
   ComboboxContent as ComboboxContentPrimitive,
   ComboboxEmpty as ComboboxEmptyPrimitive,
   ComboboxInput as ComboboxInputPrimitive,
@@ -42,6 +45,67 @@ function ComboboxInput({
         showTrigger={showTrigger}
       />
     </InputGroup>
+  );
+}
+
+/** With `multiple`: the chosen values, each a `ComboboxChip`, then a `ComboboxChipsInput`, on as many lines as they need. */
+function ComboboxChips({
+  className,
+  ...props
+}: WithClassName<ComponentProps<typeof ComboboxChipsPrimitive>>) {
+  return (
+    <ComboboxChipsPrimitive
+      className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}
+      {...props}
+    />
+  );
+}
+
+function ComboboxChip<Value = string>({
+  children,
+  className,
+  invalid = false,
+  removeLabel,
+  ...props
+}: WithClassName<ComponentProps<typeof ComboboxChipPrimitive<Value>>> & {
+  invalid?: boolean;
+  removeLabel: string;
+}) {
+  return (
+    <ComboboxChipPrimitive
+      className={cn(
+        "bg-muted focus-visible:ring-ring/50 flex h-7 max-w-full items-center gap-0.5 rounded-full pr-1 pl-2.5 text-sm outline-none focus-visible:ring-3 pointer-coarse:h-8",
+        invalid && "bg-destructive/10 text-destructive",
+        className
+      )}
+      {...props}
+    >
+      <span className="truncate">{children}</span>
+      <ComboboxChipRemove
+        aria-label={removeLabel}
+        className="hover:bg-foreground/10 grid size-5 shrink-0 cursor-pointer place-items-center rounded-full pointer-coarse:size-7"
+      >
+        <RiCloseLine aria-hidden="true" className="size-3.5" />
+      </ComboboxChipRemove>
+    </ComboboxChipPrimitive>
+  );
+}
+
+/** The input after the chips, without a frame of its own. */
+function ComboboxChipsInput({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof ComboboxInputPrimitive>, "className"> & {
+  className?: string | undefined;
+}) {
+  return (
+    <ComboboxInputPrimitive
+      className={cn(
+        "h-7 min-w-16 flex-1 bg-transparent text-base outline-none md:text-sm pointer-coarse:h-9",
+        className
+      )}
+      {...props}
+    />
   );
 }
 
@@ -117,6 +181,9 @@ export type WithClassName<Props> = Omit<Props, "className" | "children"> & {
 };
 
 export {
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
@@ -124,4 +191,4 @@ export {
   ComboboxList,
 };
 
-export { Combobox } from "@ui-sdk/react/combobox";
+export { Combobox, ComboboxValue } from "@ui-sdk/react/combobox";

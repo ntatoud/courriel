@@ -5,6 +5,7 @@ import { formatDateTime } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
 import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 
+import { DraftBar } from "#/modules/compose/draft-bar.tsx";
 import { AttachmentList } from "#/modules/mail/attachment-list.tsx";
 import { fullName, initialOf } from "#/modules/mail/correspondents.ts";
 import { MessageBody } from "#/modules/mail/message-body.tsx";
@@ -115,6 +116,7 @@ export const MessageCard = ({
             folder={folder}
             uid={message.uid}
           />
+          {draft ? <DraftBar folder={folder} message={message} /> : null}
           {unsubscribe === null ? null : (
             <a
               className="text-muted-foreground hover:text-foreground self-start text-xs underline underline-offset-4"

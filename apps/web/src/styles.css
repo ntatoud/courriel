@@ -51,3 +51,39 @@ body,
 @utility touch-callout-none {
   -webkit-touch-callout: none;
 }
+
+@utility bottom-safe-* {
+  bottom: calc(var(--safe-bottom) + --spacing(--value(number)));
+}
+
+/* What the editor draws: an empty line takes its height, and lists and quotes look as they will once sent. */
+@utility message-editor {
+  & ul {
+    list-style: disc;
+    padding-left: --spacing(6);
+  }
+
+  & ol {
+    list-style: decimal;
+    padding-left: --spacing(6);
+  }
+
+  & blockquote {
+    border-left: 2px solid var(--border);
+    padding-left: --spacing(3);
+    color: var(--muted-foreground);
+  }
+
+  & a {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  & p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+}

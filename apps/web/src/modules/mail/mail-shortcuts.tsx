@@ -1,10 +1,12 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
+import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import type { UseHotkeyDefinition } from "@tanstack/react-hotkeys";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
 
+import { useCompose } from "#/modules/compose/compose-context.ts";
+import { blankDraft } from "#/modules/compose/draft.ts";
 import { hotkeyOf } from "#/modules/mail/act-hotkey.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { isApart } from "#/modules/mail/mail-act.ts";
@@ -174,8 +176,17 @@ export const MailShortcuts = ({
 }: {
   readonly openId: string | null;
 }) => {
+  const { write } = useCompose();
   useActShortcuts(openId);
   useMoveShortcuts(openId);
+
+  useHotkey(
+    "C",
+    () => {
+      write(blankDraft());
+    },
+    { meta: { group: m.mail_shortcuts_write(), name: m.compose_new() } }
+  );
 
   return null;
 };

@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
 
 import { QueryStates } from "#/modules/app/query-states.tsx";
+import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
 
@@ -71,6 +72,9 @@ export const FolderNav = ({
   <>
     <div className="flex h-14 shrink-0 items-center px-5">
       <Logo className="text-xl" label={m.common_app_name()} />
+    </div>
+    <div className="px-3 pb-3">
+      <ComposeButton className="w-full" onCompose={onNavigate} />
     </div>
     <nav
       aria-label={m.mail_folders()}

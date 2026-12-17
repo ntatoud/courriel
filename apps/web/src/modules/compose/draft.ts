@@ -1,0 +1,197 @@
+import { Schema } from "effect";
+
+import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
+import { Correspondent } from "@courriel/contracts/mail/correspondent";
+import { formatDateTime } from "@courriel/i18n/format";
+import { m } from "@courriel/i18n/messages";
+
+import { quoteOf, splitQuote, textOf } from "#/modules/compose/message-html.ts";
+
+const People = Schema.Array(Correspondent);
+
+const ForwardedFile = Schema.Struct({
+  folder: Schema.String,
+  name: Schema.String,
+  part: Schema.String,
+  size: Schema.Number,
+  uid: Schema.Number,
+});
+
+/** The words of a message being written, which this device keeps; `quote` is what it answers or forwards. */
+export const DraftWords = Schema.Struct({
+  bcc: People,
+  cc: People,
+  forwarded: Schema.Array(ForwardedFile),
+  html: Schema.String,
+  id: Schema.String,
+  inReplyTo: Schema.NullOr(Schema.String),
+  quote: Schema.String,
+  references: Schema.Array(Schema.String),
+  replaces: Schema.NullOr(Schema.String),
+  subject: Schema.String,
+  to: People,
+});
+
+interface NewFile {
+  readonly file: File;
+  readonly id: string;
+}
+
+export interface Draft extends Readonly<typeof DraftWords.Type> {
+  readonly files: readonly NewFile[];
+}
+
+type Person = typeof Correspondent.Type;
+
+const newId = () => crypto.randomUUID();
+
+export const filesOf = (files: readonly File[]) =>
+  files.map((file) => ({ file, id: newId() }));
+
+export const blankDraft = () =>
+  ({
+    bcc: [],
+    cc: [],
+    files: [],
+    forwarded: [],
+    html: "",
+    id: newId(),
+    inReplyTo: null,
+    quote: "",
+    references: [],
+    replaces: null,
+    subject: "",
+    to: [],
+  }) satisfies Draft;
+
+const withPrefix = (subject: string, prefix: string, known: RegExp) =>
+  known.test(subject) ? subject : `${prefix} ${subject}`.trim();
+
+const REPLY = /^\s*(?:re|rép)\s*:/iu;
+const FORWARD = /^\s*(?:fwd?|tr)\s*:/iu;
+
+const written = ({ address, name }: Person) =>
+  name === "" ? address : `${name} <${address}>`;
+
+const dateOf = ({ date }: ConversationMessage) =>
+  date === null ? "" : formatDateTime(date);
+
+const threadOf = ({ messageId, references }: ConversationMessage) => ({
+  inReplyTo: messageId,
+  references:
+    messageId === null ? references : [...new Set([...references, messageId])],
+});
+
+const keyOf = ({ address }: Person) => address.toLowerCase();
+
+const distinct = (people: readonly Person[], left: readonly string[] = []) => {
+  const seen = new Set(left);
+
+  return people.filter((person) => {
+    const key = keyOf(person);
+    const isNew = !seen.has(key);
+    seen.add(key);
+
+    return isNew;
+  });
+};
+
+const answeredBy = (message: ConversationMessage, email: string) => {
+  const { from, replyTo, to } = message;
+
+  if (from !== null && keyOf(from) === email.toLowerCase()) {
+    return distinct(to);
+  }
+
+  return distinct(replyTo.length > 0 ? replyTo : [from ?? []].flat());
+};
+
+export const othersOf = (message: ConversationMessage, email: string) =>
+  distinct(
+    [...message.to, ...message.cc],
+    [email.toLowerCase(), ...answeredBy(message, email).map(keyOf)]
+  );
+
+export const replyDraft = (
+  message: ConversationMessage,
+  email: string,
+  { isToAll }: { readonly isToAll: boolean }
+) =>
+  ({
+    ...blankDraft(),
+    ...threadOf(message),
+    cc: isToAll ? othersOf(message, email) : [],
+    quote: quoteOf(
+      message,
+      [
+        m.compose_quote_intro({
+          date: dateOf(message),
+          name: message.from === null ? "" : written(message.from),
+        }),
+      ],
+      { isIndented: true }
+    ),
+    subject: withPrefix(message.subject, "Re:", REPLY),
+    to: answeredBy(message, email),
+  }) satisfies Draft;
+
+const carried = ({ attachments, uid }: ConversationMessage, folder: string) =>
+  attachments.map(({ name, part, size }) => ({
+    folder,
+    name,
+    part,
+    size,
+    uid,
+  }));
+
+export const forwardDraft = (message: ConversationMessage, folder: string) =>
+  ({
+    ...blankDraft(),
+    ...threadOf(message),
+    forwarded: carried(message, folder),
+    quote: quoteOf(
+      message,
+      [
+        `---------- ${m.compose_forwarded()} ----------`,
+        m.compose_forward_from({
+          name: message.from === null ? "" : written(message.from),
+        }),
+        m.compose_forward_date({ date: dateOf(message) }),
+        m.compose_forward_subject({ subject: message.subject }),
+        m.compose_forward_to({ names: message.to.map(written).join(", ") }),
+      ],
+      { isIndented: false }
+    ),
+    subject: withPrefix(message.subject, "Fwd:", FORWARD),
+  }) satisfies Draft;
+
+/** A draft Gmail keeps, to write on: the one that takes its place carries its files over. */
+export const reopenedDraft = (message: ConversationMessage, folder: string) => {
+  const { own, quote } = splitQuote(message);
+
+  return {
+    ...blankDraft(),
+    bcc: message.bcc,
+    cc: message.cc,
+    forwarded: carried(message, folder),
+    html: own,
+    inReplyTo: message.references.at(-1) ?? null,
+    quote,
+    references: message.references,
+    replaces: message.messageId,
+    subject: message.subject,
+    to: message.to,
+  } satisfies Draft;
+};
+
+/** Nothing the User would miss: no words, no recipient, no file. */
+export const isBlank = (draft: Draft) =>
+  [
+    draft.to,
+    draft.cc,
+    draft.bcc,
+    draft.files,
+    draft.forwarded,
+    draft.subject.trim(),
+    textOf(draft.html),
+  ].every(({ length }) => length === 0);
