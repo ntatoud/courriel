@@ -21,6 +21,7 @@ const PHONE = [390, 844] as const;
 const openMessage = async (parts: {
   readonly from?: typeof me;
   readonly replyTo?: readonly (typeof me)[];
+  readonly to?: readonly (typeof me)[];
 }) => {
   stubApi(({ path }) => ({
     body:
@@ -255,6 +256,32 @@ describe(ConversationPage, () => {
 
     await userEvent.click(page.getByRole("button", { name: /To me/u }));
     await expect.element(card.getByText(address)).toHaveLength(2);
+  });
+
+  it("names the people without an address, with nothing to copy", async () => {
+    await openMessage({
+      to: [
+        { address: "", name: "undisclosed-recipients" },
+        { address: "", name: "Friends" },
+      ],
+    });
+
+    await userEvent.click(
+      page.getByRole("button", { name: /To undisclosed-recipients/u })
+    );
+
+    const people = page.getByRole("definition").getByRole("listitem");
+
+    await expect
+      .poll(() => people.elements().map(({ textContent }) => textContent))
+      .toEqual([
+        "Grace Hopper <grace@example.com>",
+        "undisclosed-recipients",
+        "Friends",
+      ]);
+    expect(
+      page.getByRole("button", { name: /^Copy/u }).elements()
+    ).toHaveLength(1);
   });
 
   it("goes back to the list on a phone", async () => {

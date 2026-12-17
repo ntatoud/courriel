@@ -10,6 +10,7 @@ import { CopyAddressButton } from "#/modules/mail/copy-address-button.tsx";
 import {
   answeredElsewhere,
   distinct,
+  keyOf,
   nameBesideAddress,
 } from "#/modules/mail/correspondents.ts";
 
@@ -35,16 +36,15 @@ const Person = ({ person }: { readonly person: typeof Correspondent.Type }) => {
   return (
     <li className="flex items-start gap-2 py-1 pointer-coarse:py-1.5">
       <span className="min-w-0 py-1 leading-4 wrap-anywhere">
-        {name === null ? (
-          address
-        ) : (
+        {name === null ? address : <bdi className="font-medium">{name}</bdi>}
+        {name === null || address === "" ? null : (
           <>
-            <bdi className="font-medium">{name}</bdi>{" "}
+            {" "}
             <bdi className="text-muted-foreground">{`<${address}>`}</bdi>
           </>
         )}
       </span>
-      <CopyAddressButton address={address} />
+      {address === "" ? null : <CopyAddressButton address={address} />}
     </li>
   );
 };
@@ -68,7 +68,7 @@ export const MessageDetails = ({
         <Detail key={label} label={label}>
           <ul>
             {distinct(people).map((person) => (
-              <Person key={person.address} person={person} />
+              <Person key={keyOf(person)} person={person} />
             ))}
           </ul>
         </Detail>

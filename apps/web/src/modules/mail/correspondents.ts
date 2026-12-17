@@ -42,11 +42,25 @@ const shortName = (person: Person, email: string) => {
   return FIRST_WORD.exec(name)?.[0] ?? name;
 };
 
-export const distinct = (people: readonly Person[]) =>
-  people.filter(
-    ({ address }, index) =>
-      people.findIndex((other) => isSame(other.address, address)) === index
-  );
+/** Who someone is, whatever the case of their address: their name when they have none, as a group of undisclosed recipients. */
+export const keyOf = ({ address, name }: Person) =>
+  (address || name).toLowerCase();
+
+/** Each of `people` once, without those whose key is in `left`. */
+export const distinct = (
+  people: readonly Person[],
+  left: readonly string[] = []
+) => {
+  const seen = new Set(left);
+
+  return people.filter((person) => {
+    const key = keyOf(person);
+    const isNew = !seen.has(key);
+    seen.add(key);
+
+    return isNew;
+  });
+};
 
 /** Each of `people` once, in full when alone, by their first name with others. */
 export const namesOf = (people: readonly Person[], email: string) => {

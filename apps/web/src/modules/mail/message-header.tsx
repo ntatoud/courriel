@@ -5,7 +5,11 @@ import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { MessageMenu } from "#/modules/compose/message-menu.tsx";
-import { fullName, initialOf } from "#/modules/mail/correspondents.ts";
+import {
+  fullName,
+  initialOf,
+  nameBesideAddress,
+} from "#/modules/mail/correspondents.ts";
 import { RecipientsButton } from "#/modules/mail/recipients-button.tsx";
 import { SenderAddress } from "#/modules/mail/sender-address.tsx";
 
@@ -33,7 +37,11 @@ export const MessageHeader = ({
   readonly onToggleDetails: () => void;
 }) => {
   const { date, draft, from } = message;
-  const name = fullName(from, useAccount());
+  const account = useAccount();
+  const name = fullName(from, account);
+
+  const isAddressOnly =
+    from !== null && nameBesideAddress(from, account) === null;
 
   return (
     <div className="hover:bg-row-hover relative flex items-start gap-3 px-4 py-3">
@@ -49,7 +57,7 @@ export const MessageHeader = ({
                 ? m.mail_message_collapse({ name })
                 : m.mail_message_expand({ name })
             }
-            className="focus-visible:after:ring-ring/50 min-w-0 flex-1 cursor-pointer truncate text-left font-medium outline-none select-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-inset md:max-w-1/2 md:flex-none"
+            className={`focus-visible:after:ring-ring/50 min-w-0 cursor-pointer text-left font-medium outline-none select-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-inset ${isOpen && isAddressOnly ? "grow wrap-anywhere" : "flex-1 truncate md:max-w-1/2 md:flex-none"}`}
             onClick={onToggle}
             type="button"
           >
