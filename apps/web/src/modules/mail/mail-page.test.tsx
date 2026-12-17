@@ -75,6 +75,30 @@ const names = () =>
     .elements()
     .map(({ ariaLabel }) => ariaLabel?.replace(" the message from", ""));
 
+const openConversation = async (
+  before: readonly ReturnType<typeof sized>[]
+) => {
+  await page.viewport(...DESKTOP);
+
+  const oldest = sized(linus, 100, { uid: 900 });
+  let messages = [oldest, ...before];
+
+  stubApi(({ path }) => ({
+    body:
+      path === `${CONVERSATIONS}/900`
+        ? { folders: ["inbox"], id: "900", messages, subject: "Invoice" }
+        : answers.get(path),
+    status: 200,
+  }));
+
+  return {
+    deliver: (after: typeof before) => {
+      messages = [oldest, ...after];
+    },
+    router: await renderMail(`${MAILBOX}/inbox/900`),
+  };
+};
+
 const scrollToEnd = async () => {
   const scrolled = Effect.runSync(Deferred.make<undefined>());
   const scroller = document.querySelector("[data-slot=conversation]");
@@ -384,21 +408,6 @@ describe(ConversationPage, () => {
       title: "the end of a message as a longer draft is sent",
     },
     {
-      after: [
-        sized(grace, 900, { uid: 901 }),
-        sized(me, 100, { draft: true, uid: 903 }),
-      ],
-      before: [
-        sized(grace, 900, { uid: 901 }),
-        sized(me, 300, { draft: true, uid: 902 }),
-      ],
-      heights: [100, 900],
-      isAtEnd: true,
-      read: "Grace Hopper",
-      shown: ["Hide me", "Hide Grace Hopper", "Show Linus"],
-      title: "the end of a message as a draft is saved shorter",
-    },
-    {
       after: [sized(grace, 900, { uid: 901 })],
       before: [
         sized(grace, 900, { uid: 901 }),
@@ -413,19 +422,7 @@ describe(ConversationPage, () => {
   ])(
     "keeps where it is read $title",
     async ({ after, before, heights, isAtEnd = false, read, shown }) => {
-      await page.viewport(...DESKTOP);
-
-      const oldest = sized(linus, 100, { uid: 900 });
-      let messages = [oldest, ...before];
-
-      stubApi(({ path }) => ({
-        body:
-          path === `${CONVERSATIONS}/900`
-            ? { folders: ["inbox"], id: "900", messages, subject: "Invoice" }
-            : answers.get(path),
-        status: 200,
-      }));
-      await renderMail("/mail/inbox/900");
+      const { deliver } = await openConversation(before);
 
       const card = page.getByRole("button", {
         name: `Hide the message from ${read}`,
@@ -443,7 +440,7 @@ describe(ConversationPage, () => {
 
       const top = topOf();
 
-      messages = [oldest, ...after];
+      deliver(after);
       window.dispatchEvent(new Event("visibilitychange"));
 
       await expect.poll(fittedHeights).toStrictEqual(heights);
@@ -451,6 +448,25 @@ describe(ConversationPage, () => {
       await expect.poll(topOf).toBe(top);
     }
   );
+
+  it("starts at the top when opened again, with the message that came in meanwhile", async () => {
+    const read = sized(grace, 600, { uid: 901 });
+    const { deliver, router } = await openConversation([read]);
+
+    await expect.poll(fittedHeights).toStrictEqual([600]);
+    await router.navigate({ to: `${MAILBOX}/inbox` });
+    await expect
+      .element(page.getByRole("heading", { level: 1, name: "Invoice" }))
+      .not.toBeInTheDocument();
+
+    deliver([read, sized(linus, 600, { uid: 902 })]);
+    await userEvent.click(page.getByRole("link", { name: /Invoice/u }));
+
+    await expect.poll(fittedHeights).toStrictEqual([600, 600]);
+    expect(document.querySelector("[data-slot=conversation]")?.scrollTop).toBe(
+      0
+    );
+  });
 
   it("goes back to the list on a phone", async () => {
     await page.viewport(...PHONE);

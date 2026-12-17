@@ -89,7 +89,12 @@ export const keepPlace = (article: HTMLElement) => {
       held = null;
     }
 
-    if ([...next.keys()].some((item) => !places.has(item))) {
+    const isPushedDown = [...next.keys()].some(
+      (item) =>
+        !places.has(item) && (top > 0 || item.dataset.arrived !== undefined)
+    );
+
+    if (isPushedDown) {
       held ??= byShown(kept)[0] ?? null;
     }
 

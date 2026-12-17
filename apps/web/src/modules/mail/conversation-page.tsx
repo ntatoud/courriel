@@ -2,8 +2,10 @@ import { RiArrowLeftLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Array as Arr, Option, pipe } from "effect";
+import { useState } from "react";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
+import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { m } from "@courriel/i18n/messages";
 import { buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
@@ -11,8 +13,8 @@ import { Skeleton } from "@courriel/ui/skeleton";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
-import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 import { keepPlace, SCROLLER } from "#/modules/mail/keep-place.ts";
+import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
@@ -28,11 +30,19 @@ const ConversationSkeleton = () => (
 const Messages = ({
   conversation,
   folder,
+  isFetching,
 }: {
   readonly conversation: Conversation;
   readonly folder: string;
+  readonly isFetching: boolean;
 }) => {
+  const [opened, setOpened] = useState<Conversation | null>(null);
+
   useReadOnOpen(summaryOf(conversation));
+
+  if (opened === null && !isFetching) {
+    setOpened(conversation);
+  }
 
   const { folders, subject } = conversation;
   const newest = lastSentOf(conversation);
@@ -49,7 +59,10 @@ const Messages = ({
       </header>
       <ol className="flex flex-col gap-3">
         {draftsThenNewest(conversation).map((message) => (
-          <li key={message.uid}>
+          <li
+            data-arrived={hasArrivedSince(opened, message) || undefined}
+            key={message.uid}
+          >
             <MessageCard
               folder={folder}
               defaultOpen={
@@ -78,6 +91,11 @@ const lastSentOf = ({ messages }: Conversation) =>
     Option.getOrUndefined
   );
 
+const hasArrivedSince = (
+  opened: Conversation | null,
+  { uid }: ConversationMessage
+) => opened !== null && !opened.messages.some((known) => known.uid === uid);
+
 const draftsThenNewest = ({ messages }: Conversation) => {
   const newestFirst = Arr.reverse(messages);
 
@@ -96,7 +114,7 @@ export const ConversationPage = ({
 }) => {
   const account = useAccount();
 
-  const { data: conversation } = useQuery(
+  const { data: conversation, isFetching } = useQuery(
     conversationQuery(account, folder, id)
   );
 
@@ -137,7 +155,13 @@ export const ConversationPage = ({
             options={conversationQuery(account, folder, id)}
             skeleton={<ConversationSkeleton />}
           >
-            {(loaded) => <Messages conversation={loaded} folder={folder} />}
+            {(loaded) => (
+              <Messages
+                conversation={loaded}
+                folder={folder}
+                isFetching={isFetching}
+              />
+            )}
           </QueryStates>
         </div>
       </div>
