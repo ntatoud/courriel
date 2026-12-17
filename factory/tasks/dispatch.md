@@ -27,11 +27,13 @@ At most 2 open issues carry `factory:building`.
 3. **Claim and launch**, one candidate at a time while a slot is free:
    1. Claim it: `gh issue edit <n> --repo ntatoud/courriel --remove-label factory:ready --add-label factory:building`.
    2. Count again as in step 1. More than 2 open issues carry `factory:building`: another run claimed at the same time, so give yours back (`--remove-label factory:building --add-label factory:ready`) and end.
-   3. Launch its thread with `t3_thread_launch`:
+   3. Pick the least loaded machine, read again for each issue. The choices are this machine and every one `t3_environment_links` lists as `reachable` with `full-access` (with less, the build would stop on an approval nobody gives) whose `t3_project_list` has ntatoud/courriel. Compare the `machine` of `t3_environment_read` for each: one with no `pressure` beats one with some, then the lowest `cpuUsedPercent` wins, then the most `memoryAvailableGb`. A machine that does not answer is out.
+   4. Launch its thread there with `t3_thread_launch`:
+      - on another machine, `environmentId`: its id, and `projectId`: the id of its ntatoud/courriel project;
       - `title`: `🤖 🏗️ <issue title>`;
       - `workspaceStrategy`: `{ "type": "worktree", "baseRef": "origin/main", "startFromOrigin": true, "branch": "factory/<n>-<three or four words of the title, kebab-case>" }`;
       - `clientRequestId`: `factory-implement-<n>-<the issue's updatedAt>`;
       - `message`: `You are a run of the software factory's Implement task on ntatoud/courriel. ISSUE=<n> URL=<issue url> BRANCH=<the branch>. Follow factory/tasks/implement.md in this worktree.`
-   4. The launch fails: give the claim back as in 3.2, [report the problem](../README.md#report-a-problem), and end with the error.
+   5. The launch fails: give the claim back as in 3.2, [report the problem](../README.md#report-a-problem), and end with the error.
 
-End your turn with one line: the trigger (`#<n> <action>:`, or `sweep:` with the PRs whose Review it restarted), then `picked up #A, #B` with their threads' links, or `nothing to pick up` and why (`2/2 slots busy`, `no unblocked factory:ready issue`).
+End your turn with one line: the trigger (`#<n> <action>:`, or `sweep:` with the PRs whose Review it restarted), then `picked up #A, #B` with their threads' links and machines, or `nothing to pick up` and why (`2/2 slots busy`, `no unblocked factory:ready issue`).
