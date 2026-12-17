@@ -13,6 +13,8 @@ import { Correspondent } from "#/mail/correspondent.ts";
 import { MailCredentials } from "#/mail/credentials.ts";
 import { EmailAddress } from "#/mail/email-address.ts";
 import {
+  ApprovalRefused,
+  ApprovalUnanswered,
   AttachmentNotFound,
   ConversationNotFound,
   FolderNotFound,
@@ -53,6 +55,16 @@ const writeErrors = [
 const labelErrors = [
   ...folderErrors,
   LabelRefused.pipe(HttpApiSchema.status(CONFLICT)),
+] as const;
+
+const approvalErrors = [
+  ApprovalRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
+  ApprovalUnanswered.pipe(HttpApiSchema.status(FORBIDDEN)),
+] as const;
+
+const conversationErrors = [
+  ...folderErrors,
+  ConversationNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
 ] as const;
 
 const PositiveFromString = Schema.FiniteFromString.check(
@@ -110,7 +122,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("deleteLabel", "/labels/delete", {
-      error: labelErrors,
+      error: [...labelErrors, ...approvalErrors],
       payload: Schema.Struct({ name: Schema.String }),
       query: ofAccount,
     }).annotateMerge(
@@ -135,10 +147,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {
-      error: [
-        ...folderErrors,
-        ConversationNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
-      ],
+      error: conversationErrors,
       params: { id: Schema.String },
       query: { ...ofAccount, folder: Schema.String },
       success: Conversation,
@@ -149,7 +158,7 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("changeConversations", "/conversations/changes", {
-      error: folderErrors,
+      error: [...conversationErrors, ...approvalErrors],
       payload: ConversationChange,
       query: ofAccount,
     }).annotateMerge(
