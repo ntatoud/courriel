@@ -40,11 +40,13 @@ const blank = { ...draft, html: "", subject: "", to: [] };
 
 const stubDraft = async ({
   answer = DONE,
+  hasOlder = false,
   lags = false,
   received = [],
   written = draft,
 }: {
   readonly answer?: { readonly status: number };
+  readonly hasOlder?: boolean;
   readonly lags?: boolean;
   readonly received?: readonly Received[];
   readonly written?: typeof draft | null;
@@ -53,6 +55,7 @@ const stubDraft = async ({
   const held = heldBack();
   let isDown = false;
   let isHeld = false;
+  let isOlderHeld = false;
   let isKept = true;
   let lists = 0;
   let reads = 0;
@@ -107,7 +110,22 @@ const stubDraft = async ({
           snippet: `Listed ${lists}`,
         },
       ],
-      next: null,
+      next: hasOlder ? 40 : null,
+    };
+  };
+
+  const older = () => {
+    lists += 1;
+
+    return {
+      after: isOlderHeld ? held.until : Promise.resolve(),
+      body: {
+        conversations: [
+          { ...summary("3", "Older"), snippet: `Listed ${lists}` },
+        ],
+        next: null,
+      },
+      status: 200,
     };
   };
 
@@ -154,6 +172,10 @@ const stubDraft = async ({
       return { status: 502 };
     }
 
+    if (query?.before !== undefined) {
+      return older();
+    }
+
     if (method === "GET") {
       return read(path, query?.folder);
     }
@@ -174,6 +196,9 @@ const stubDraft = async ({
     holdLists: () => {
       isHeld = true;
     },
+    holdOlder: () => {
+      isOlderHeld = true;
+    },
     isReadAgain: async (act: () => Promise<void> | void) => {
       const nextList = lists + 1;
       const nextRead = reads + 1;
@@ -185,6 +210,7 @@ const stubDraft = async ({
         .toBeVisible();
       await expect.element(row.getByText(`Listed ${nextList}`)).toBeVisible();
     },
+    letGo: held.letGo,
     lists: () => lists,
   };
 };
@@ -223,6 +249,8 @@ const fromComposer = async () => {
 };
 
 const lunch = page.getByRole("link", { name: /Lunch/u });
+
+const older = page.getByRole("link", { name: /Older/u });
 
 const deleteLongAgo = async (gmail: Awaited<ReturnType<typeof stubDraft>>) => {
   const next = gmail.lists() + 1;
@@ -339,6 +367,50 @@ describe(ComposeProvider, () => {
 
       await expect.element(lunch).toBeVisible();
       await expect.element(row).not.toBeInTheDocument();
+    });
+
+    it("stays out of Drafts when older conversations were loading", async () => {
+      const gmail = await stubDraft({
+        hasOlder: true,
+        received: [{ ...message, unread: false }],
+      });
+
+      gmail.holdOlder();
+      await renderMail(`${MAILBOX}/drafts/1`);
+      await expect.element(row).toBeVisible();
+      await expect.poll(gmail.lists).toBe(2);
+
+      await userEvent.click(bin);
+      await expect.element(row).not.toBeInTheDocument();
+      gmail.letGo();
+
+      await expect.element(older).toBeVisible();
+      expect(row.elements()).toHaveLength(0);
+      await userEvent.click(deleteNow);
+      await expect.poll(gmail.discards).toBe(1);
+    });
+
+    it("stays out of Drafts when its pages were being read again", async () => {
+      const gmail = await stubDraft({
+        hasOlder: true,
+        received: [{ ...message, unread: false }],
+      });
+
+      await renderMail(`${MAILBOX}/drafts/1`);
+      await expect.element(older.getByText("Listed 2")).toBeVisible();
+      gmail.holdOlder();
+      comeBack();
+      await expect.poll(gmail.lists).toBe(4);
+
+      await userEvent.click(bin);
+      await expect.element(row).not.toBeInTheDocument();
+      gmail.letGo();
+
+      await expect.element(older.getByText("Listed 2")).not.toBeInTheDocument();
+      await expect.element(older).toBeVisible();
+      expect(row.elements()).toHaveLength(0);
+      await userEvent.click(deleteNow);
+      await expect.poll(gmail.discards).toBe(1);
     });
 
     it("leaves the lists at once from the composer, restored with no conversation read", async () => {

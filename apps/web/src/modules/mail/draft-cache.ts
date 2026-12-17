@@ -1,7 +1,8 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 
+import { api } from "#/lib/api.ts";
 import {
   hiddenDrafts,
   placeOf,
@@ -31,6 +32,28 @@ export const conversationOf = (
           messages.some(({ messageId }) => messageId === replaces)
         ) ?? null);
 
+const isReadAgain = ({ state }: Query) =>
+  state.data !== undefined && state.fetchStatus !== "idle";
+
+// WARNING: a list being read keeps the pages it had when it started, and writes them back over what is drawn meanwhile.
+const redrawListsAnew = (queryClient: QueryClient, account: string) => {
+  const reads = new Set(
+    queryClient.getQueryCache().findAll({
+      predicate: isReadAgain,
+      queryKey: api.mail.conversations.key({
+        input: { query: { account } },
+        type: "query",
+      }),
+    })
+  );
+
+  const predicate = (query: Query) => reads.has(query);
+
+  void queryClient.cancelQueries({ predicate });
+  redrawMail(queryClient, account);
+  void queryClient.invalidateQueries({ predicate });
+};
+
 export const hideDraft = (queryClient: QueryClient, draft: Discarded) => {
   const { account, home, replaces } = draft;
 
@@ -47,7 +70,7 @@ export const hideDraft = (queryClient: QueryClient, draft: Discarded) => {
     hasNewer: false,
     place: placeOf(home?.folder ?? "drafts"),
   });
-  redrawMail(queryClient, account);
+  redrawListsAnew(queryClient, account);
 };
 
 export const revealDraft = (
