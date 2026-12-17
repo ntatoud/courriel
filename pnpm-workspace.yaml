@@ -52,6 +52,7 @@ catalog:
   "@types/nodemailer": 8.0.2
   imapflow: 2.15.0
   "@courriel/form": workspace:*
+  parse5: 8.1.1
 
 overrides:
   vite@*: "catalog:"

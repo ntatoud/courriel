@@ -8,6 +8,8 @@ import { ResizeHandle } from "@courriel/ui/resize-handle";
 import { SidebarContent, SidebarHeader } from "@courriel/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
 
+import { AgentsSetting } from "#/modules/desktop/agents-setting.tsx";
+import { isDesktop } from "#/modules/desktop/is-desktop.ts";
 import { NotificationsSetting } from "#/modules/notifications/notifications-setting.tsx";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
@@ -104,6 +106,11 @@ export const SettingsPage = () => {
               <ToastPositionPicker />
             </SettingsRow>
           </SettingsGroup>
+          {isDesktop() ? (
+            <SettingsGroup id="agents">
+              <AgentsSetting />
+            </SettingsGroup>
+          ) : null}
           <SettingsGroup id="shortcuts">
             <SettingsRow
               description={m.shortcuts_description()}

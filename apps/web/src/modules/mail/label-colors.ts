@@ -73,7 +73,7 @@ export const setLabelColor = (
 };
 
 export const renameLabelColors = (email: string, from: string, to: string) => {
-  const [others, moved] = Arr.partition(entriesOf(read()), (entry) =>
+  const [moved, others] = Arr.partition(entriesOf(read()), (entry) =>
     entry.email === email &&
     (entry.label === from || entry.label.startsWith(`${from}/`))
       ? Result.succeed({

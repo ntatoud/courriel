@@ -4,6 +4,8 @@ import { app, net, protocol, session } from "electron";
 
 import type { Locale } from "@courriel/i18n/runtime";
 
+import { agentsDoor } from "#/agents/agents-door.ts";
+import { keepAgentsOut } from "#/agents/keep-agents-out.ts";
 import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
@@ -40,6 +42,13 @@ const serve = serveApp({
   storeCookies: cookies.store,
 });
 
+const askDevServer = async (request: Request) => {
+  const headers = new Headers(request.headers);
+  headers.set("cookie", await pageCookies(origin).read());
+
+  return await fetch(new Request(request, { headers }));
+};
+
 const PAGE_MAY = new Set(["clipboard-sanitized-write", "notifications"]);
 
 const start = async () => {
@@ -60,9 +69,23 @@ const start = async () => {
   let shown: Locale = "en";
   const options = { hidden: isAgentRun, language: () => shown };
 
-  await followPreferences(origin, (locale) => {
-    shown = locale;
-    setMenu(locale);
+  const agents = agentsDoor({
+    answer: devServerUrl === undefined ? serve : askDevServer,
+    origin,
+  });
+
+  await followPreferences(origin, {
+    onAgents: (areIn) => {
+      agents.set(areIn).catch(async () => {
+        if (areIn) {
+          await keepAgentsOut(origin, shown);
+        }
+      });
+    },
+    onLocale: (locale) => {
+      shown = locale;
+      setMenu(locale);
+    },
   });
   await openWindow(origin, options);
 };

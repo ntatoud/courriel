@@ -1,3 +1,4 @@
+import { AGENTS_COOKIE } from "@courriel/contracts/agents";
 import {
   createCookieStorage,
   createPreference,
@@ -27,4 +28,13 @@ export const createSidebarPreference = (cookie: string | null) =>
     defaultValue: "expanded",
     storage: createCookieStorage("sidebar", { cookie }),
     values: ["expanded", "collapsed"],
+  });
+
+/** Whether agents may use the mail: off until asked. The desktop app follows its cookie, so its name must not change alone. */
+export const createAgentsPreference = (cookie: string | null) =>
+  createPreference({
+    attribute: "data-agents",
+    defaultValue: "off",
+    storage: createCookieStorage(AGENTS_COOKIE, { cookie }),
+    values: ["on", "off"],
   });

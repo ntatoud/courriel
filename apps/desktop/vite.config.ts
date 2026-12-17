@@ -24,6 +24,14 @@ const main: PackUserConfig = {
   outDir: "dist",
 };
 
+const mcp: PackUserConfig = {
+  ...shared,
+  clean: false,
+  deps: { alwaysBundle: /^(?!node:)/u, onlyBundle: false },
+  entry: ["src/mcp.ts"],
+  outDir: "dist",
+};
+
 if (devElectron !== undefined) {
   let closed: Promise<unknown> = Promise.resolve();
 
@@ -55,7 +63,7 @@ const web: PackUserConfig = {
 };
 
 export default defineConfig({
-  pack: devElectron === undefined ? [main, web] : [main],
+  pack: devElectron === undefined ? [main, mcp, web] : [main, mcp],
   run: {
     tasks: {
       build: { cache: false, command: "vp pack", dependsOn: ["web#build"] },

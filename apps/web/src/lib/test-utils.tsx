@@ -18,6 +18,7 @@ import { toast } from "@courriel/ui/toast";
 import { worker } from "#/lib/test-worker.ts";
 import { AppToaster } from "#/modules/app/undo-toast.tsx";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
+import { AgentWatch } from "#/modules/desktop/agent-watch.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
 
@@ -140,6 +141,7 @@ const TOAST_EXIT_WAIT_MS = 5000;
 const Root = () => (
   <ShortcutsProvider>
     <ComposeProvider>
+      <AgentWatch />
       <Outlet />
     </ComposeProvider>
   </ShortcutsProvider>

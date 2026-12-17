@@ -4,6 +4,7 @@ import {
   RiNotification3Line,
   RiPaletteLine,
   RiQuillPenLine,
+  RiRobot2Line,
   RiUserLine,
 } from "@remixicon/react";
 
@@ -16,13 +17,14 @@ import {
 
 import {
   GROUP_TITLES,
-  SETTINGS_GROUPS,
+  shownGroups,
 } from "#/modules/settings/settings-groups.ts";
 import type { SettingsGroupId } from "#/modules/settings/settings-groups.ts";
 import { useGroupInView } from "#/modules/settings/use-group-in-view.ts";
 
 const GROUP_ICONS = {
   account: RiUserLine,
+  agents: RiRobot2Line,
   appearance: RiPaletteLine,
   notifications: RiNotification3Line,
   reading: RiBookOpenLine,
@@ -37,7 +39,7 @@ export const SettingsNav = () => {
   return (
     <nav aria-label={m.settings_groups()}>
       <SidebarMenu>
-        {SETTINGS_GROUPS.map((id) => {
+        {shownGroups().map((id) => {
           const Icon = GROUP_ICONS[id];
 
           return (

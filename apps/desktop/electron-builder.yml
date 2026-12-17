@@ -21,4 +21,6 @@ win:
   target: [nsis]
 linux:
   category: Office
+  # The package's own name has an `@` and a `/`, which an AppImage refuses.
+  executableName: courriel
   target: [AppImage]

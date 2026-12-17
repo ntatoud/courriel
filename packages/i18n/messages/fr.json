@@ -264,6 +264,8 @@
   "desktop_front": "Tout ramener au premier plan",
   "desktop_unsent": "Un message n'est pas encore parti",
   "desktop_unsent_detail": "Si vous quittez maintenant, il n'est pas envoyé, et ses fichiers ne sont pas gardés.",
+  "desktop_agents_failed": "Impossible de laisser entrer les agents",
+  "desktop_agents_failed_detail": "Courriel n'a pas pu ouvrir l'accès aux agents de cet ordinateur : le réglage est de nouveau désactivé. Réactivez-le pour réessayer.",
   "desktop_stay": "Rester",
   "desktop_leave": "Quitter",
   "shortcuts_label": "Raccourcis clavier",
@@ -365,5 +367,14 @@
   "toast_position_bottom_center": "Bas",
   "toast_position_bottom_right": "Bas droite",
   "notifications_title": "{name} à {account}",
-  "compose_from": "De"
+  "compose_from": "De",
+  "settings_group_agents": "Agents",
+  "agents_label": "Agents sur cet ordinateur",
+  "agents_description": "Laisse Claude Code, Codex et les autres lire, ranger et supprimer les messages de tous les comptes tant que Courriel est ouvert. Ils ne peuvent rien envoyer. Ce qu'ils lisent part vers le service qui les fait tourner.",
+  "agents_command": "Ajouter à {agent}",
+  "agents_command_description": "Lancez cette commande une fois dans un terminal.",
+  "agents_copy": "Copier",
+  "agents_copy_of": "Copier la commande pour {agent}",
+  "agents_copied": "Commande copiée",
+  "agents_copy_failed": "Impossible de copier la commande. Sélectionnez-la."
 }

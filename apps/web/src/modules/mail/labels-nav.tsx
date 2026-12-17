@@ -4,7 +4,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useState } from "react";
 
-import { labelFolder } from "@courriel/contracts/mail/folder";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { useMutation } from "@courriel/effect-query/use-mutation";
 import { m } from "@courriel/i18n/messages";
@@ -27,6 +26,7 @@ import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelColorItems } from "#/modules/mail/label-color-items.tsx";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
+import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { LabelsMenu } from "#/modules/mail/labels-menu.tsx";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
@@ -83,11 +83,15 @@ export const LabelsNav = ({
     setNaming({ isOpen: true, label: null });
   };
 
-  const goTo = async (next: string) => {
-    await navigate({
-      params: { account, folder: next },
-      to: "/mail/u/$account/$folder",
-    });
+  const follow = async (label: Parameters<typeof folderAfter>[1]) => {
+    const next = folderAfter(folder, label);
+
+    if (next !== folder) {
+      await navigate({
+        params: { account, folder: next },
+        to: "/mail/u/$account/$folder",
+      });
+    }
   };
 
   const remove = async (name: string) => {
@@ -109,10 +113,7 @@ export const LabelsNav = ({
 
     setLabelColor(account, name, null);
 
-    if (folder === labelFolder(name)) {
-      await goTo("inbox");
-    }
-
+    await follow({ from: name, to: null });
     await refreshMail(queryClient, account);
   };
 
@@ -161,13 +162,10 @@ export const LabelsNav = ({
           setNaming({ isOpen: false, label: naming.label });
         }}
         onDone={async (name) => {
-          const isShown =
-            naming.label !== null && folder === labelFolder(naming.label);
-
           setNaming({ isOpen: false, label: naming.label });
 
-          if (isShown) {
-            await goTo(labelFolder(name));
+          if (naming.label !== null) {
+            await follow({ from: naming.label, to: name });
           }
         }}
       />
