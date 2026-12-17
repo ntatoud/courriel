@@ -21,7 +21,9 @@ const listen = async (
     const gone = new AbortController();
 
     outgoing.once("close", () => {
-      gone.abort();
+      if (!outgoing.writableFinished) {
+        gone.abort();
+      }
     });
 
     const reply = async () => {
