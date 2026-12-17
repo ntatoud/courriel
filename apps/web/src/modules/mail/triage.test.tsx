@@ -251,6 +251,7 @@ const counts = () =>
   page
     .getByRole("navigation", { name: "Folders" })
     .getByRole("link")
+    .filter({ hasNotText: "Subscriptions" })
     .elements()
     .map(({ textContent }) =>
       Number(/(?<count>\d) unread/u.exec(textContent)?.[1])
