@@ -1,4 +1,3 @@
-import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 
 const DAYS = ["today", "yesterday", "week", "earlier"] as const;
@@ -35,13 +34,13 @@ const dayOf = (date: Date | null, now: Date) => {
   return date >= daysBefore(now, DAYS_PER_WEEK - 1) ? "week" : "earlier";
 };
 
-/** Conversations under the day they came, the days without any left out; each day keeps their order. */
-export const byDay = (
-  conversations: readonly ConversationSummary[],
+/** What a list shows under the day it came, the days without any left out; each day keeps their order. */
+export const byDay = <Item extends { readonly date: Date | null }>(
+  listed: readonly Item[],
   now: Date
 ) =>
   DAYS.flatMap((day) => {
-    const items = conversations.filter(({ date }) => dayOf(date, now) === day);
+    const items = listed.filter(({ date }) => dayOf(date, now) === day);
 
     return items.length === 0 ? [] : [{ day, items }];
   });

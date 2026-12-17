@@ -1,10 +1,11 @@
-import { RiRefreshLine, RiSearchLine } from "@remixicon/react";
+import { RiArrowLeftLine, RiRefreshLine, RiSearchLine } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
+import { categoryOf } from "@courriel/contracts/mail/category";
 import { m } from "@courriel/i18n/messages";
-import { Button } from "@courriel/ui/button";
+import { Button, buttonVariants } from "@courriel/ui/button";
 import { useSidebar } from "@courriel/ui/sidebar";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
@@ -14,12 +15,18 @@ import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skele
 import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
 import { byDay, dayName } from "#/modules/mail/day.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
-import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
+import { GroupRow } from "#/modules/mail/group-row.tsx";
+import { entriesQuery } from "#/modules/mail/mail-queries.ts";
+import type {
+  ConversationEntry,
+  GroupEntry,
+} from "#/modules/mail/mail-queries.ts";
 import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
 import { SearchBar } from "#/modules/mail/search-bar.tsx";
 import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const EmptyFolder = ({ folder }: { readonly folder: string }) => (
   <EmptyState
@@ -43,45 +50,69 @@ const NoMatch = () => (
   />
 );
 
+const conversationsOf = (
+  entries: readonly (ConversationEntry | GroupEntry)[] = []
+) => entries.flatMap(({ conversation }) => conversation ?? []);
+
+const BackToInbox = () => {
+  const label = m.mail_go_to({ name: folderName("inbox") });
+
+  return (
+    <Link
+      aria-label={label}
+      className={buttonVariants({ size: "icon", variant: "ghost" })}
+      params={{ account: useAccount(), folder: "inbox" }}
+      search
+      title={label}
+      to="/mail/u/$account/$folder"
+    >
+      <RiArrowLeftLine aria-hidden />
+    </Link>
+  );
+};
+
 const Days = ({
-  conversations,
+  entries,
   folder,
   now,
   onToggle,
   selected,
 }: {
-  readonly conversations: readonly ConversationSummary[];
+  readonly entries: readonly (ConversationEntry | GroupEntry)[];
   readonly folder: string;
   readonly now: Date;
   readonly onToggle: (id: string, isRange: boolean) => void;
   readonly selected: ReadonlySet<string>;
-}) =>
-  byDay(conversations, now).map(({ day, items }) => (
+}) => {
+  const chosen = conversationsOf(entries).filter(({ id }) => selected.has(id));
+
+  return byDay(entries, now).map(({ day, items }) => (
     <section key={day}>
       <h2 className="bg-background/90 text-muted-foreground sticky top-0 z-10 px-4 py-1.5 text-xs font-medium backdrop-blur-sm">
         {dayName(day)}
       </h2>
       <ul>
-        {items.map((conversation) => (
-          <ConversationRow
-            conversation={conversation}
+        {items.map(({ conversation, group }) =>
+          conversation === undefined ? (
+            <GroupRow group={group} key={group.category} now={now} />
+          ) : (
+            <ConversationRow
+              conversation={conversation}
 
-            folder={folder}
-            key={conversation.id}
-            isSelected={selected.has(conversation.id)}
-            isSelecting={selected.size > 0}
-            now={now}
-            onToggle={onToggle}
-            targets={
-              selected.has(conversation.id)
-                ? conversations.filter(({ id }) => selected.has(id))
-                : [conversation]
-            }
-          />
-        ))}
+              folder={folder}
+              key={conversation.id}
+              isSelected={selected.has(conversation.id)}
+              isSelecting={selected.size > 0}
+              now={now}
+              onToggle={onToggle}
+              targets={selected.has(conversation.id) ? chosen : [conversation]}
+            />
+          )
+        )}
       </ul>
     </section>
   ));
+};
 
 const toggled = (selected: ReadonlySet<string>, id: string) =>
   selected.has(id)
@@ -107,14 +138,19 @@ export const ConversationList = ({
   const { query: gmailQuery, select, selected } = useTriage();
   const isCollapsed = useSidebar().state === "collapsed";
 
+  const grouped = useGrouped();
+
   const query = useInfiniteQuery(
-    conversationsQuery(account, folder, gmailQuery)
+    entriesQuery(account, folder, gmailQuery, grouped)
   );
 
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
 
   const toggle = (id: string, isRange: boolean) => {
-    const ids = (query.data ?? []).map((conversation) => conversation.id);
+    const ids = conversationsOf(query.data).map(
+      (conversation) => conversation.id
+    );
+
     const anchor = [...selected].at(-1);
 
     select(
@@ -133,10 +169,11 @@ export const ConversationList = ({
           className={`window-drag pl-window-buttons-2 flex h-full items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
         >
           {selected.size > 0 && query.data !== undefined ? (
-            <SelectionBar conversations={query.data} />
+            <SelectionBar conversations={conversationsOf(query.data)} />
           ) : (
             <>
               {menu}
+              {categoryOf(folder) === null ? null : <BackToInbox />}
               <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
                 {folderName(folder)}
               </h1>
@@ -178,11 +215,10 @@ export const ConversationList = ({
           query={query}
           skeleton={<ConversationListSkeleton />}
         >
-          {(conversations) => (
+          {(entries) => (
             <>
               <Days
-                conversations={conversations}
-
+                entries={entries}
                 folder={folder}
                 now={new Date(query.dataUpdatedAt)}
                 onToggle={toggle}

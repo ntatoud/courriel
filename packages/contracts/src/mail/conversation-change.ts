@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 const Folders = Schema.Array(Schema.String);
 
-const MAX_CONVERSATIONS = 500;
+export const MAX_CONVERSATIONS = 500;
 
 /**
  * An action on the conversations `ids`, as seen from `folder`. `File` out of `inbox` is how Gmail archives. Like

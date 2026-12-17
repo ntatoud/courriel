@@ -9,7 +9,8 @@ import { api } from "#/lib/api.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { showChange } from "#/modules/mail/mail-cache.ts";
 import {
-  foldersQuery,
+  conversationsKey,
+  foldersKey,
   isLoaded,
   isReadDue,
 } from "#/modules/mail/mail-queries.ts";
@@ -26,18 +27,20 @@ const isOutdated = (query: Query) => outdated.has(query);
 export const useSendChanges = (account: string) => {
   const queryClient = useQueryClient();
   const scope = `mail ${account}`;
-  const folders = foldersQuery(account).queryKey;
+  const folders = foldersKey(account);
 
   const conversations = api.mail.conversations.key({
     input: { query: { account } },
     type: "query",
   });
 
-  const listsWhere = (predicate: (query: Query) => boolean) =>
-    queryClient.getQueryCache().findAll({ predicate, queryKey: conversations });
+  const listsWhere = (
+    predicate: (query: Query) => boolean,
+    queryKey = conversations
+  ) => queryClient.getQueryCache().findAll({ predicate, queryKey });
 
-  const keepOutdated = (predicate: (query: Query) => boolean) => {
-    for (const list of listsWhere(predicate)) {
+  const keepOutdated = (...lists: Parameters<typeof listsWhere>) => {
+    for (const list of listsWhere(...lists)) {
       outdated.add(list);
     }
   };
@@ -90,6 +93,8 @@ export const useSendChanges = (account: string) => {
 
     if (!isDone || !changes.every(({ action }) => isExact(action))) {
       keepOutdated(isLoaded);
+    } else if (changes.some(({ folder }) => folder !== "inbox")) {
+      keepOutdated(isLoaded, conversationsKey(account, "inbox"));
     }
 
     const isLast =

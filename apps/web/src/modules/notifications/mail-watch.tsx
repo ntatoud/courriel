@@ -12,13 +12,14 @@ import {
   useAccountStates,
 } from "#/modules/accounts/use-account-states.ts";
 import { namesOf } from "#/modules/mail/correspondents.ts";
-import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { foldersQuery, listingOf } from "#/modules/mail/mail-queries.ts";
 import { badgeApp } from "#/modules/notifications/app-badge.ts";
 import { markTitle } from "#/modules/notifications/mark-title.ts";
 import { newMailIn } from "#/modules/notifications/new-mail.ts";
 import { notify, permissionNow } from "#/modules/notifications/notify.ts";
 import { useOpenedNotice } from "#/modules/notifications/use-opened-notice.ts";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const INBOX = "inbox";
 
@@ -35,7 +36,8 @@ const AccountWatch = ({
 }) => {
   const { buildLocation, history } = useRouter();
   const { value } = usePreference(usePreferences().notifications);
-  const { data: folders } = useQuery(foldersQuery(account));
+  const grouped = useGrouped();
+  const { data: folders } = useQuery(foldersQuery(account, grouped));
   const since = useRef<Date | null>(null);
 
   const open = (path: string) => {
@@ -55,7 +57,10 @@ const AccountWatch = ({
 
     try {
       const { conversations } = await api.mail.conversations.fetch({
-        query: { account, background: "true", folder: INBOX },
+        query: {
+          ...listingOf(account, INBOX, "", grouped),
+          background: "true",
+        },
       });
 
       const told = newMailIn(conversations, current)

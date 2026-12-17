@@ -1,7 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { Array as Arr, Match, Order, Struct } from "effect";
 
+import { categoryOf } from "@courriel/contracts/mail/category";
+import type { Category } from "@courriel/contracts/mail/category";
 import { Conversation } from "@courriel/contracts/mail/conversation";
+import { ConversationGroup } from "@courriel/contracts/mail/conversation-group";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
@@ -19,16 +22,22 @@ import type { Pages } from "#/modules/mail/hidden-drafts.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { lastSentOf } from "#/modules/mail/last-sent.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
-import type { Change } from "#/modules/mail/mail-act.ts";
-import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import type { Change, GroupAct } from "#/modules/mail/mail-act.ts";
+import { conversationsKey, foldersKey } from "#/modules/mail/mail-queries.ts";
 import { redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 type Action = Change["action"];
 
+const inboxPlaceOf = ({ folders }: ConversationSummary) =>
+  folders.find((id) => categoryOf(id) !== null) ?? "inbox";
+
+const mailboxOf = (folder: string) =>
+  categoryOf(folder) === null ? folder : "inbox";
+
 export const leaves = (folder: string, action: Action) =>
   Match.valueTags(action, {
     Delete: () => true,
-    File: ({ remove }) => remove.includes(folder),
+    File: ({ remove }) => remove.includes(mailboxOf(folder)),
     MarkRead: () => false,
     Restore: () => isApart(folder),
     Spam: () => folder !== "spam",
@@ -36,16 +45,28 @@ export const leaves = (folder: string, action: Action) =>
     Trash: () => folder !== "trash",
   });
 
-const enters = (folder: string, action: Action) =>
+const reaches = (mailbox: string, action: Action) =>
   Match.valueTags(action, {
     Delete: () => false,
-    File: ({ add }) => add.includes(folder),
+    File: ({ add }) => add.includes(mailbox),
     MarkRead: () => false,
-    Restore: ({ folders }) => folder === "all" || folders.includes(folder),
-    Spam: () => folder === "spam",
-    Star: ({ starred }) => folder === "starred" && starred,
-    Trash: () => folder === "trash",
+    Restore: ({ folders }) => mailbox === "all" || folders.includes(mailbox),
+    Spam: () => mailbox === "spam",
+    Star: ({ starred }) => mailbox === "starred" && starred,
+    Trash: () => mailbox === "trash",
   });
+
+const enters = (
+  folder: string,
+  action: Action,
+  conversation: ConversationSummary
+) =>
+  reaches(mailboxOf(folder), action) &&
+  (mailboxOf(folder) !== "inbox" || inboxPlaceOf(conversation) === folder);
+
+const isIn = (folder: string, conversation: ConversationSummary) =>
+  conversation.folders.includes(folder) &&
+  (folder !== "inbox" || inboxPlaceOf(conversation) === folder);
 
 const refiled = (folders: readonly string[], action: Action) =>
   Match.valueTags(action, {
@@ -110,11 +131,11 @@ const changePages = (
     )
   );
 
-  const arrivals = enters(folder, action)
-    ? known.flatMap((conversation) =>
-        here.has(conversation.id) ? [] : [changed(conversation, action)]
-      )
-    : [];
+  const arrivals = known.flatMap((conversation) =>
+    here.has(conversation.id) || !enters(folder, action, conversation)
+      ? []
+      : [changed(conversation, action)]
+  );
 
   return {
     ...pages,
@@ -147,16 +168,14 @@ const unreadAfter = (
 ) => {
   const gained = known.filter((conversation) =>
     action._tag === "MarkRead"
-      ? !action.read &&
-        !conversation.unread &&
-        conversation.folders.includes(id)
-      : conversation.unread && enters(id, action)
+      ? !action.read && !conversation.unread && isIn(id, conversation)
+      : conversation.unread && enters(id, action, conversation)
   ).length;
 
   const lost = known.filter(
     (conversation) =>
       conversation.unread &&
-      conversation.folders.includes(id) &&
+      isIn(id, conversation) &&
       (action._tag === "MarkRead" ? action.read : leaves(id, action))
   ).length;
 
@@ -210,7 +229,12 @@ export const knownConversations = (
   })) {
     for (const { conversations } of pages?.pages ?? []) {
       for (const conversation of conversations) {
-        if (asked.has(conversation.id)) {
+        const isPlaced = inboxPlaceOf(conversation) !== "inbox";
+
+        if (
+          asked.has(conversation.id) &&
+          (isPlaced || !found.has(conversation.id))
+        ) {
           found.set(conversation.id, conversation);
         }
       }
@@ -285,13 +309,63 @@ export const showLabelChange = (
   account: string,
   change: LabelChange
 ) => {
-  const { queryKey } = foldersQuery(account);
-  const before = queryClient.getQueryData(queryKey);
-  const after = foldersAfter(before ?? [], change);
+  const lists = { queryKey: foldersKey(account) };
 
-  expectLabels(queryClient, account, { after, before: before ?? [] });
+  const [latest] = queryClient
+    .getQueryCache()
+    .findAll(lists)
+    .toSorted((one, other) => other.state.dataUpdatedAt - one.state.dataUpdatedAt);
 
-  if (before !== undefined) {
-    queryClient.setQueryData(queryKey, Arr.sort(after, folderOrder));
-  }
+  const before =
+    latest === undefined
+      ? []
+      : (queryClient.getQueryData<readonly Folder[]>(latest.queryKey) ?? []);
+
+  expectLabels(queryClient, account, {
+    after: foldersAfter(before, change),
+    before,
+  });
+
+  queryClient.setQueriesData<readonly Folder[]>(
+    lists,
+    (folders) =>
+      folders && Arr.sort(foldersAfter(folders, change), folderOrder)
+  );
+};
+
+/** Shows the group of a category as cleared, or as read, in the inbox on this device, before Gmail answers. */
+export const showGroup = (
+  queryClient: QueryClient,
+  account: string,
+  category: Category,
+  act: GroupAct
+) => {
+  queryClient.setQueriesData<Pages>(
+    { queryKey: conversationsKey(account, "inbox") },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((list) =>
+          list.groups === undefined
+            ? list
+            : ConversationList.make(
+                Struct.assign(list, {
+                  groups: list.groups.flatMap((group) => {
+                    if (group.category !== category) {
+                      return [group];
+                    }
+
+                    return act === "archive"
+                      ? []
+                      : [
+                          ConversationGroup.make(
+                            Struct.assign(group, { unread: 0 })
+                          ),
+                        ];
+                  }),
+                })
+              )
+        ),
+      }
+  );
 };

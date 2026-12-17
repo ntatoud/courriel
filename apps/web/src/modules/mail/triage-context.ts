@@ -1,9 +1,12 @@
 import { createContext, use } from "react";
 
-import type { Act, Target } from "#/modules/mail/mail-act.ts";
+import type { Category } from "@courriel/contracts/mail/category";
+
+import type { Act, GroupAct, Target } from "#/modules/mail/mail-act.ts";
 
 interface Triage {
   readonly act: (act: Act, targets: readonly Target[]) => Promise<void>;
+  readonly clearGroup: (category: Category, act: GroupAct) => Promise<void>;
   readonly folder: string;
   readonly isOffline: boolean;
   readonly query: string;

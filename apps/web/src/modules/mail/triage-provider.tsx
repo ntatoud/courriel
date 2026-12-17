@@ -17,6 +17,7 @@ import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
 import { knownConversations } from "#/modules/mail/mail-cache.ts";
 import { TriageContext } from "#/modules/mail/triage-context.ts";
+import { useClearGroup } from "#/modules/mail/use-clear-group.ts";
 import { useLeaveOpen } from "#/modules/mail/use-leave-open.ts";
 import { useSendChanges } from "#/modules/mail/use-send-changes.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
@@ -64,12 +65,10 @@ export const TriageProvider = ({
   };
 
   const announce = (
-    asked: Act,
+    said: string | null,
     undo: readonly Change[],
     known: readonly ConversationSummary[]
   ) => {
-    const said = saidOf(asked);
-
     if (said === null) {
       return;
     }
@@ -90,6 +89,17 @@ export const TriageProvider = ({
     lastUndo.current = takeBack;
   };
 
+  const {
+    asked: group,
+    clearGroup,
+    confirm: confirmArchive,
+  } = useClearGroup({
+    isOffline,
+    offerUndo: announce,
+    query,
+    send,
+  });
+
   const act = async (asked: Act, targets: readonly Target[]) => {
     if (isOffline || targets.length === 0) {
       return;
@@ -104,7 +114,7 @@ export const TriageProvider = ({
 
     setSelection({ ids: NOTHING, list });
     await leaveOpen(asked, change, targets);
-    announce(asked, undo, known);
+    announce(saidOf(asked), undo, known);
     await send([change], known);
   };
 
@@ -112,6 +122,7 @@ export const TriageProvider = ({
     <TriageContext
       value={{
         act,
+        clearGroup,
         folder,
         isOffline,
         query,
@@ -130,6 +141,13 @@ export const TriageProvider = ({
         confirm={confirmDelete}
         description={m.mail_delete_description()}
         title={m.mail_delete_title()}
+      />
+      <ConfirmDialog
+        action={m.mail_archive()}
+        confirm={confirmArchive}
+        description={m.mail_group_archive_description({ count: group.count })}
+        isDestructive={false}
+        title={m.mail_group_archive_title({ name: group.name })}
       />
     </TriageContext>
   );

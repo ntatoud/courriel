@@ -5,6 +5,7 @@ import { useAccount } from "#/modules/accounts/account-context.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
 import { leaves } from "#/modules/mail/mail-cache.ts";
 import { neighbourOf } from "#/modules/mail/neighbour.ts";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const WIDE = "(min-width: 48rem)";
 
@@ -17,16 +18,19 @@ const isUnreading = (act: Act) => act._tag === "MarkRead" && !act.read;
 export const useOpenNext = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const grouped = useGrouped();
 
   return async ({
     isClosed = false,
     ...left
-  }: Parameters<typeof neighbourOf>[1] & { readonly isClosed?: boolean }) => {
+  }: Omit<Parameters<typeof neighbourOf>[1], "grouped"> & {
+    readonly isClosed?: boolean;
+  }) => {
     const { account, folder } = left;
 
     const next =
       !isClosed && window.matchMedia(WIDE).matches
-        ? neighbourOf(queryClient, left)
+        ? neighbourOf(queryClient, { ...left, grouped })
         : null;
 
     await (next === null

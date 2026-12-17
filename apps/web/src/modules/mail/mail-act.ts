@@ -8,6 +8,8 @@ export type Change = typeof ConversationChange.Type;
 
 type Action = Change["action"];
 
+export type GroupAct = "archive" | "read";
+
 export type Target = Pick<ConversationSummary, "folders" | "id">;
 
 /** What the User asks for; how Gmail does it depends on the folder the conversations are in. */
