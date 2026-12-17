@@ -6,7 +6,7 @@ type Place = "all" | "spam" | "trash";
 /** A message as a test gives it: `labels` as Gmail names them (`\Inbox`, `Work`), `flags` as IMAP does (`\Seen`). */
 export interface Seed {
   /** What Gmail sorts it into (`promotions`), without one `primary`. */
-  readonly category?: string;
+  readonly category?: string | undefined;
   readonly date: string;
   readonly flags?: readonly string[];
   readonly labels?: readonly string[];
@@ -86,39 +86,36 @@ const FIRST_THREAD = 10_000;
 
 const UIDS_PER_MAILBOX = 1000;
 
+const headerHolds =
+  (name: string) =>
+  ({ entity }: Stored, value: string) =>
+    (entity.headers.get(name) ?? "").toLowerCase().includes(value);
+
+const OPERATORS = new Map<string, (message: Stored, value: string) => boolean>([
+  ["category", ({ category }, value) => category === value],
+  ["from", headerHolds("from")],
+  ["has", ({ source }) => source.includes("filename=")],
+  [
+    "is",
+    ({ flags }, value) =>
+      value === "unread" ? !flags.has(String.raw`\Seen`) : flags.has(FLAGGED),
+  ],
+  ["subject", headerHolds("subject")],
+  ["to", headerHolds("to")],
+]);
+
 const matches = (message: Stored, term: string): boolean => {
   if (term.startsWith("-")) {
     return !matches(message, term.slice(1));
   }
 
-  const [name = "", value = ""] = term.toLowerCase().split(":");
-  const { headers } = message.entity;
+  const wanted = term.toLowerCase();
+  const [name = "", value] = wanted.split(":");
+  const operator = value === undefined ? undefined : OPERATORS.get(name);
 
-  switch (term.includes(":") ? name : "") {
-    case "is": {
-      return value === "unread"
-        ? !message.flags.has(String.raw`\Seen`)
-        : message.flags.has(FLAGGED);
-    }
-
-    case "category": {
-      return message.category === value;
-    }
-
-    case "has": {
-      return message.source.includes("filename=");
-    }
-
-    case "from":
-    case "subject":
-    case "to": {
-      return (headers.get(name) ?? "").toLowerCase().includes(value);
-    }
-
-    default: {
-      return message.source.toLowerCase().includes(term.toLowerCase());
-    }
-  }
+  return operator === undefined
+    ? message.source.toLowerCase().includes(wanted)
+    : operator(message, value ?? "");
 };
 
 /**

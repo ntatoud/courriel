@@ -278,7 +278,7 @@ const seedsOf = (letters: readonly Letter[], now: Date) =>
       const date = new Date(now.getTime() - letter.hoursAgo * HOUR_MS);
 
       return {
-        category: letter.category ?? "primary",
+        category: letter.category,
         date: date.toISOString(),
         flags: letter.flags ?? [],
         labels: letter.labels ?? [],
