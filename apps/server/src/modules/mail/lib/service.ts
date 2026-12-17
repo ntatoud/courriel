@@ -100,9 +100,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
         credentials: MailCredentials,
         wanted: Parameters<typeof listConversationIds>[1]
       ) =>
-        browse(credentials, (browsing) =>
-          listConversationIds(browsing, wanted)
-        ),
+        write(credentials, (writing) => listConversationIds(writing, wanted)),
       conversations: (
         credentials: MailCredentials,
         {

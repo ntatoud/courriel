@@ -157,7 +157,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder and the unread ones: what to change to clear it.",
+          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder, and the unread ones wherever they are: what to change to clear it.",
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {

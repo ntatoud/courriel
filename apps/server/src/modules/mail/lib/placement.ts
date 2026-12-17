@@ -40,12 +40,7 @@ export const placedHere = async (client: ImapFlow, surveyed: Survey) => {
     return [];
   }
 
-  const [messages, unread] = await Promise.all([
-    threadsOf(client, "1:*"),
-    unseen(client),
-  ]);
-
-  const isUnread = new Set(unread);
+  const messages = await threadsOf(client, "1:*");
   const conversations = Arr.groupBy(messages, ({ threadId = "" }) => threadId);
 
   return [...placesOf(surveyed, messages)].flatMap(([id, place]) => {
@@ -56,9 +51,6 @@ export const placedHere = async (client: ImapFlow, surveyed: Survey) => {
           {
             id,
             messages: each.flatMap(({ emailId = [] }) => emailId),
-            unread: each.flatMap(({ emailId = [], seq }) =>
-              isUnread.has(seq) ? emailId : []
-            ),
           },
         ]
       : [];

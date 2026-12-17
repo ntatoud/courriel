@@ -785,16 +785,18 @@ describe("/api/mail/conversations, with categories grouped", () => {
     {
       back: { _tag: "MarkRead", read: false },
       go: { _tag: "MarkRead", read: true },
+      left: [{ id: "club", unread: false }],
       named: "unread",
     },
     {
       back: { _tag: "File", add: ["inbox"], remove: [] },
       go: { _tag: "File", add: [], remove: ["inbox"] },
+      left: [],
       named: "messages",
     },
   ] as const)(
-    "takes back $go._tag in a group to the message, the User's reply left out",
-    async ({ back, go, named }) => {
+    "does $go._tag to the whole of a group, and takes it back to the message",
+    async ({ back, go, left, named }) => {
       const { change, get, list } = await connected({
         mails: inboxOf([
           ["club", "promotions"],
@@ -804,8 +806,9 @@ describe("/api/mail/conversations, with categories grouped", () => {
           ["club", "primary"],
         ]).map((each, index) => ({
           ...each,
-          flags: index === 0 || index === 4 ? [SEEN] : [],
-          labels: index === 4 ? [String.raw`\Sent`] : [INBOX],
+          flags: index === 4 ? [SEEN] : [],
+          labels:
+            [[], [INBOX], [INBOX], [INBOX], [String.raw`\Sent`]][index] ?? [],
         })),
       });
 
@@ -822,9 +825,9 @@ describe("/api/mail/conversations, with categories grouped", () => {
 
       await change({ ...on, action: go });
 
-      await expect(list(`folder=inbox&${GROUPED}`)).resolves.not.toStrictEqual(
-        before
-      );
+      await expect(list(`folder=${folder}&${GROUPED}`)).resolves.toMatchObject({
+        conversations: left,
+      });
 
       await change({ ...on, action: back });
 
