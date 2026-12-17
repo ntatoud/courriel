@@ -7,10 +7,16 @@ import { Preferences, usePreference } from "@courriel/ui/preferences";
 import { createColorSchemePreference } from "#/modules/preferences/color-scheme-preference.ts";
 import { createLanguagePreference } from "#/modules/preferences/language-preference.ts";
 import { createShortcutsPreference } from "#/modules/preferences/shortcuts-preference.ts";
+import {
+  createNotificationsPreference,
+  createRemoteImagesPreference,
+} from "#/modules/preferences/switch-preferences.ts";
 
 const createAppPreferences = (cookie: string | null) => ({
   colorScheme: createColorSchemePreference(cookie),
   language: createLanguagePreference(getLocale()),
+  notifications: createNotificationsPreference(cookie),
+  remoteImages: createRemoteImagesPreference(cookie),
   shortcuts: createShortcutsPreference(cookie),
 });
 

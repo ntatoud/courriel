@@ -40,6 +40,8 @@ const serve = serveApp({
   storeCookies: cookies.store,
 });
 
+const PAGE_MAY = new Set(["clipboard-sanitized-write", "notifications"]);
+
 const start = async () => {
   if (devServerUrl === undefined) {
     protocol.handle("https", async (request) =>
@@ -51,7 +53,7 @@ const start = async () => {
 
   session.defaultSession.setPermissionRequestHandler(
     (_contents, permission, answer) => {
-      answer(permission === "clipboard-sanitized-write");
+      answer(PAGE_MAY.has(permission));
     }
   );
 

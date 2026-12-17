@@ -16,6 +16,7 @@ import { Toaster, toast } from "@courriel/ui/toast";
 
 import { worker } from "#/lib/test-worker.ts";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
+import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 
 /**
  * What the API answers: a status, and a JSON body unless there is none; or
@@ -118,9 +119,11 @@ export const stubApi = (
 const TOAST_EXIT_WAIT_MS = 5000;
 
 const Root = () => (
-  <ComposeProvider>
-    <Outlet />
-  </ComposeProvider>
+  <PreferencesProvider>
+    <ComposeProvider>
+      <Outlet />
+    </ComposeProvider>
+  </PreferencesProvider>
 );
 
 /**
@@ -168,6 +171,13 @@ export const renderRoutes = async (
     await client.cancelQueries();
     client.clear();
     localStorage.clear();
+
+    const cookies = await cookieStore.getAll();
+    await Promise.all(
+      cookies.map(async ({ name = "" }) => {
+        await cookieStore.delete(name);
+      })
+    );
   });
 
   await render(

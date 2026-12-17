@@ -96,3 +96,22 @@ worker.addEventListener("fetch", (event) => {
     event.respondWith(answer());
   }
 });
+
+worker.addEventListener("notificationclick", (event) => {
+  const { notification } = event;
+  const path = notification.tag;
+  notification.close();
+
+  event.waitUntil(
+    (async () => {
+      const [page] = await worker.clients.matchAll({ type: "window" });
+
+      if (page === undefined) {
+        await worker.clients.openWindow(path);
+      } else {
+        await page.focus();
+        page.postMessage({ path, type: "open-notice" }, { transfer: [] });
+      }
+    })()
+  );
+});

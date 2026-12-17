@@ -16,6 +16,7 @@ import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 import { ShortcutsDialog } from "#/modules/mail/shortcuts-dialog.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
+import { MailWatch } from "#/modules/notifications/mail-watch.tsx";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
 /**
@@ -65,6 +66,7 @@ export const MailShell = ({
           </SheetContent>
         </Sheet>
         <ShortcutsDialog isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
+        <MailWatch email={email} />
         <RestoreDraft email={email} />
         <TriageProvider
           folder={folder}

@@ -173,6 +173,8 @@
   "mail_label_refused": "Gmail refuse ce nom. Il est peut-être déjà pris.",
   "mail_label_failed": "Impossible de modifier vos libellés. Réessayez.",
   "mail_label_offline": "Connectez-vous à internet pour modifier vos libellés.",
+  "mail_images_hidden": "Les images sont masquées.",
+  "mail_images_show": "Afficher les images",
   "settings_title": "Réglages",
   "settings_account": "Compte Gmail",
   "settings_no_account": "Aucun compte connecté",
@@ -255,5 +257,14 @@
   "compose_resume": "Reprendre",
   "compose_reply": "Répondre",
   "compose_reply_all": "Répondre à tous",
-  "compose_forward": "Transférer"
+  "compose_forward": "Transférer",
+  "notifications_label": "Notifications de nouveaux messages",
+  "notifications_description": "Affiche les nouveaux messages de votre boîte de réception quand vous êtes ailleurs, tant que Courriel reste ouvert.",
+  "notifications_blocked": "Votre navigateur bloque les notifications de Courriel. Autorisez-les dans les réglages de ce site, puis rechargez la page.",
+  "notifications_unsupported": "Ce navigateur n'affiche pas de notifications. Sur iPhone, ajoutez d'abord Courriel à l'écran d'accueil.",
+  "images_label": "Images dans les messages",
+  "images_description": "Charge les images du web dès que vous ouvrez un message. L'expéditeur peut alors savoir que vous l'avez lu.",
+  "signature_label": "Signature",
+  "signature_placeholder": "Ada Lovelace\nMachines analytiques",
+  "signature_description": "Ajoutée à chaque message que vous écrivez, réponses comprises. Conservée sur cet appareil."
 }

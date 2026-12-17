@@ -5,7 +5,8 @@ import { Correspondent } from "@courriel/contracts/mail/correspondent";
 import { formatDateTime } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
 
-import { quoteOf, splitQuote, textOf } from "#/modules/compose/message-html.ts";
+import { quoteOf, splitQuote } from "#/modules/compose/message-html.ts";
+import { isUnwritten } from "#/modules/compose/signature.ts";
 
 const People = Schema.Array(Correspondent);
 
@@ -186,6 +187,7 @@ export const reopenedDraft = (message: ConversationMessage, folder: string) => {
 
 /** Nothing the User would miss: no words, no recipient, no file. */
 export const isBlank = (draft: Draft) =>
+  isUnwritten(draft.html) &&
   [
     draft.to,
     draft.cc,
@@ -193,5 +195,4 @@ export const isBlank = (draft: Draft) =>
     draft.files,
     draft.forwarded,
     draft.subject.trim(),
-    textOf(draft.html),
   ].every(({ length }) => length === 0);

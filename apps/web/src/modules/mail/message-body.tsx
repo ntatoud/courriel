@@ -1,8 +1,13 @@
+import { useState } from "react";
+
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { m } from "@courriel/i18n/messages";
+import { Button } from "@courriel/ui/button";
+import { usePreference } from "@courriel/ui/preferences";
 
-import { documentOf } from "#/modules/mail/message-document.ts";
+import { documentOf, loadsRemote } from "#/modules/mail/message-document.ts";
 import { PlainText } from "#/modules/mail/plain-text.tsx";
+import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 
 const fitHeight = (frame: HTMLIFrameElement) => {
   const observer = new ResizeObserver(([entry]) => {
@@ -37,16 +42,37 @@ export const MessageBody = ({
   html,
   text,
 }: Pick<ConversationMessage, "html" | "text">) => {
+  const { value } = usePreference(usePreferences().remoteImages);
+  const [isAsked, setIsAsked] = useState(false);
+  const isRemote = isAsked || value === "on";
+
   if (html !== null) {
     return (
-      <iframe
-        className="h-24 w-full rounded-md bg-white"
-        ref={fitHeight}
-        referrerPolicy="no-referrer"
-        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        srcDoc={documentOf(html, m.mail_quote())}
-        title={m.mail_message_body()}
-      />
+      <>
+        {isRemote || !loadsRemote(html) ? null : (
+          <p className="text-muted-foreground flex items-center gap-3 text-sm">
+            {m.mail_images_hidden()}
+            <Button
+              onClick={() => {
+                setIsAsked(true);
+              }}
+              size="xs"
+              variant="secondary"
+            >
+              {m.mail_images_show()}
+            </Button>
+          </p>
+        )}
+        <iframe
+          className="h-24 w-full rounded-md bg-white"
+          key={String(isRemote)}
+          ref={fitHeight}
+          referrerPolicy="no-referrer"
+          sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          srcDoc={documentOf(html, m.mail_quote(), isRemote)}
+          title={m.mail_message_body()}
+        />
+      </>
     );
   }
 
