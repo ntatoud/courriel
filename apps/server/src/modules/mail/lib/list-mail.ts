@@ -45,12 +45,21 @@ const knownOf = (connection: Connection) => {
   return known;
 };
 
+const LIST_START = /^.{0,300}/su;
+
+const UNREADABLE = /[\p{DI}\uFFF9-\uFFFB]/gu;
+
+const SPACES = /[\p{Cc}\s]+/gu;
+
 const listIn = (message: FetchMessageObject) => {
   const header = headerOf(message, LIST_ID);
   const id = /<(?<id>[^<>]+)>/u.exec(header)?.groups?.id ?? header;
-  const list = id.trim().toLowerCase();
 
-  return list === "" ? null : list;
+  // WARNING: an agent copies this key to name the subscription: one it cannot copy as it is, invisible or endless, names none.
+  const list = id.replaceAll(UNREADABLE, "").replaceAll(SPACES, " ").trim();
+  const key = (LIST_START.exec(list.toLowerCase())?.[0] ?? "").trim();
+
+  return key === "" ? null : key;
 };
 
 const readMessage = (message: FetchMessageObject) => {

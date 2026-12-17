@@ -41,9 +41,11 @@ const moveFocusOffRow = (key: string) => {
   );
 
   if (row?.contains(document.activeElement) === true) {
-    (row.nextElementSibling ?? row.previousElementSibling)
-      ?.querySelector("button")
-      ?.focus();
+    const beside = row.nextElementSibling ?? row.previousElementSibling;
+
+    (
+      beside?.querySelector("button") ?? row.closest<HTMLElement>("section")
+    )?.focus();
   }
 };
 

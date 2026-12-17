@@ -27,6 +27,7 @@ const tagged = Schema.decodeUnknownOption(
 );
 
 const NOTHING_DONE: ReadonlySet<string> = new Set([
+  "FolderNotFound",
   "MailCredentialsRefused",
   "MailNotConnected",
   "MailUnreachable",
@@ -50,10 +51,6 @@ export const failureWords = (name: string, failed: FailedEnd) => {
 
   if (isOnlyMailLeft(failed)) {
     return m.subscriptions_not_moved({ name });
-  }
-
-  if (tag === "UnsubscribeNeedsUser") {
-    return m.subscriptions_needs_page({ name });
   }
 
   return NOTHING_DONE.has(tag)

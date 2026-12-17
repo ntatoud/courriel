@@ -130,7 +130,9 @@ export const endSubscription = Effect.fn("endSubscription")(
     }: typeof SubscriptionEnd.Type & Parameters<typeof leave>[2]
   ) {
     const path = yield* wholePathOf(connection, "all");
-    const trash = yield* pathOf(connection, "trash");
+
+    const trash =
+      action === "Unsubscribe" ? null : yield* pathOf(connection, "trash");
 
     const mail = yield* mailOf(connection, path, { address, list }).pipe(
       Effect.timeoutOrElse({
@@ -148,7 +150,7 @@ export const endSubscription = Effect.fn("endSubscription")(
       );
     }
 
-    if (action === "Unsubscribe") {
+    if (trash === null) {
       return { moved: 0 };
     }
 

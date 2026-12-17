@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { formatMoment } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
@@ -35,18 +37,16 @@ const FailedNotice = ({
   <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
     <p className="text-destructive text-sm">{failureWords(name, failed)}</p>
     <div className="flex flex-wrap gap-2">
-      {failed.tag === "UnsubscribeNeedsUser" ? null : (
-        <Button
-          disabled={isDisabled}
-          onClick={() => {
-            onRetry(isUnsubscribed ? "Trash" : failed.action);
-          }}
-          size="sm"
-          variant="outline"
-        >
-          {m.common_try_again()}
-        </Button>
-      )}
+      <Button
+        disabled={isDisabled}
+        onClick={() => {
+          onRetry(isUnsubscribed ? "Trash" : failed.action);
+        }}
+        size="sm"
+        variant="outline"
+      >
+        {m.common_try_again()}
+      </Button>
       {isUnsubscribed || failed.action === "Trash" ? null : (
         <Button
           disabled={isDisabled}
@@ -77,6 +77,12 @@ export const SubscriptionRow = ({
   const isDisabled = useOffline() || isBusy;
   const { address, date, way } = subscription;
   const isTrashOnly = isUnsubscribed || way === null;
+  const mainButton = useRef<HTMLButtonElement>(null);
+
+  // WARNING: the notice goes with the failure it tells: a button pressed in it would take the focus away with it.
+  const keepFocus = () => {
+    mainButton.current?.focus();
+  };
 
   return (
     <li
@@ -112,6 +118,7 @@ export const SubscriptionRow = ({
         }
         disabled={isDisabled}
         focusableWhenDisabled
+        ref={mainButton}
         onClick={() => {
           onAsk(isTrashOnly);
         }}
@@ -126,8 +133,14 @@ export const SubscriptionRow = ({
           isDisabled={isDisabled}
           isUnsubscribed={isUnsubscribed}
           name={calledBy}
-          onAsk={onAsk}
-          onRetry={onRetry}
+          onAsk={(isOnlyTrash) => {
+            keepFocus();
+            onAsk(isOnlyTrash);
+          }}
+          onRetry={(action) => {
+            keepFocus();
+            onRetry(action);
+          }}
         />
       )}
     </li>

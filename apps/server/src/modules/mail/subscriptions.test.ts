@@ -76,10 +76,15 @@ const mail = [
   letter("Daily, in the trash", [...ONE_CLICK, DAILY], { place: "trash" }),
 ];
 
-const open = async (messages: readonly Seed[], quirks: Quirks = {}) => {
+const open = async (
+  messages: readonly Seed[],
+  quirks: Quirks = {},
+  hidden: readonly string[] = []
+) => {
   const gmail = await fakeGmail(
     [ADA, WORK].map((email) => ({
       email,
+      hidden,
       labels: ["Reading"],
       messages,
       password: PASSWORD,
@@ -117,8 +122,12 @@ const open = async (messages: readonly Seed[], quirks: Quirks = {}) => {
   internet.posted();
 
   return {
-    end: async (action: (typeof SubscriptionEnd.Type)["action"], key = daily) =>
-      await ask(`subscriptions/end?account=${ADA}`, { ...key, action }),
+    end: async (
+      action: (typeof SubscriptionEnd.Type)["action"],
+      key:
+        | typeof daily
+        | (Omit<typeof daily, "list"> & { readonly list: null }) = daily
+    ) => await ask(`subscriptions/end?account=${ADA}`, { ...key, action }),
     list: async (account = ADA, sender = "") => {
       const response = await ask(
         `subscriptions?account=${account}${sender === "" ? "" : `&sender=${sender}`}`
@@ -291,6 +300,45 @@ describe("/api/mail/subscriptions/end", () => {
     ]);
     await expect(subjectsIn("all")).resolves.toHaveLength(KEPT.length);
   });
+
+  it("still unsubscribes when Gmail hides the trash, and sends nothing when the mail is to go there", async () => {
+    internet.pages.set("news.example/leave", () => new Response("Bye"));
+    const { end } = await open(mail, {}, ["[Gmail]/Corbeille"]);
+
+    const both = await end("UnsubscribeAndTrash");
+
+    await expect(both.json()).resolves.toStrictEqual({
+      _tag: "FolderNotFound",
+    });
+    expect(internet.posted()).toStrictEqual([]);
+
+    const alone = await end("Unsubscribe");
+
+    await expect(alone.json()).resolves.toStrictEqual({ moved: 0 });
+    expect(internet.posted()).toHaveLength(1);
+  });
+
+  it.each([
+    ["spaces in a row", "<weekly  \tnews>", "weekly news"],
+    ["characters no reader sees", "<week\u{200B}ly\u{2060}>", "weekly"],
+    ["no end", `<${"\u{1F4F0}".repeat(400)}>`, "\u{1F4F0}".repeat(300)],
+    ["nothing to see", "<\u{200B}>", null],
+  ])(
+    "gives a list whose name has %s a name that can be copied, and ends it by that name",
+    async (_what, written, list) => {
+      const { end, list: read } = await open([
+        letter("News", [...ONE_CLICK, `List-Id: ${written}`]),
+      ]);
+
+      await expect(read()).resolves.toMatchObject({
+        subscriptions: [{ list }],
+      });
+
+      const response = await end("Trash", { ...daily, list });
+
+      await expect(response.json()).resolves.toStrictEqual({ moved: 1 });
+    }
+  );
 
   it("says when the mail did not move after the unsubscribing, and moves it without a second one", async () => {
     internet.pages.set("news.example/leave", () => new Response("Bye"));

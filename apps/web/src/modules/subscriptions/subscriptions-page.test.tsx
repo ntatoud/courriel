@@ -6,6 +6,7 @@ import { AGENT_CHANGE_EVENT } from "@courriel/contracts/agents";
 
 import { answers, MAILBOX, me, renderMail } from "#/lib/test-mail.tsx";
 import { stubApi } from "#/lib/test-utils.tsx";
+import { failureWords } from "#/modules/subscriptions/subscription-ends.ts";
 import { SubscriptionsPage } from "#/modules/subscriptions/subscriptions-page.tsx";
 
 const WIDTH = 1280;
@@ -162,6 +163,59 @@ describe(SubscriptionsPage, () => {
     await userEvent.keyboard("{Enter}");
 
     await expect.element(unsubscribeFrom("Harbour Books")).toHaveFocus();
+  });
+
+  it("keeps the keyboard in the row through a retry, then in the list once it is empty", async () => {
+    await stubSubscriptions({
+      outcomes: [
+        failed("UnsubscribeFailed"),
+        failed("UnsubscribeFailed"),
+        failed("MailUnreachable"),
+        moved(612),
+      ],
+      rows: [brief],
+    });
+    await open();
+
+    await userEvent.click(unsubscribeFrom("Morning Brief"));
+    await userEvent.click(confirm);
+    await expect.element(tryAgain).toBeEnabled();
+
+    tryAgain.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(unsubscribeFrom("Morning Brief")).toHaveFocus();
+
+    const onlyTrash = page.getByRole("button", {
+      name: "Only move to the trash",
+    });
+
+    await expect.element(onlyTrash).toBeEnabled();
+    onlyTrash.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Move to the trash" })
+    );
+    await expect.element(onlyTrash).not.toBeInTheDocument();
+    await expect.element(unsubscribeFrom("Morning Brief")).toHaveFocus();
+
+    await expect.element(tryAgain).toBeEnabled();
+    tryAgain.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(page.getByRole("region", { name: "Subscriptions" }))
+      .toHaveFocus();
+  });
+
+  it.each([
+    "FolderNotFound",
+    "MailCredentialsRefused",
+    "MailNotConnected",
+    "MailUnreachable",
+    "UnsubscribeFailed",
+  ])("says that nothing was done when the server answers %s", (tag) => {
+    expect(
+      failureWords("Morning Brief", { action: "UnsubscribeAndTrash", tag })
+    ).toBe("Could not unsubscribe you from Morning Brief. Nothing was moved.");
   });
 
   it("only unsubscribes when the box is unchecked, and checks it again for the next", async () => {

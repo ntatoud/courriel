@@ -498,7 +498,6 @@
   "subscriptions_ended": "Request to unsubscribe sent to {name}. Messages moved to the trash: {count}",
   "subscriptions_end_failed": "Could not unsubscribe you from {name}. Nothing was moved.",
   "subscriptions_end_unknown": "The connection was lost before an answer about {name}. Refresh the list before you try again.",
-  "subscriptions_needs_page": "{name} only lets you leave from its own page. Nothing was moved.",
   "subscriptions_not_moved": "The request to unsubscribe was sent to {name}, but some of its messages did not move to the trash.",
   "subscriptions_trash_failed": "Could not move all the messages of {name} to the trash.",
   "subscriptions_gone": "No message of {name} is left here.",

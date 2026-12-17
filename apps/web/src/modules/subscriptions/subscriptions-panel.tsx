@@ -69,7 +69,8 @@ export const SubscriptionsPanel = () => {
       </header>
       <section
         aria-label={m.subscriptions_title()}
-        className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain *:[p]:p-4"
+        tabIndex={-1}
+        className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none *:[p]:p-4"
       >
         <div className="flex justify-center pt-4 empty:hidden">
           <OfflineBanner />

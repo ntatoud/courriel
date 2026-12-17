@@ -90,10 +90,10 @@ export const describeSubscription = ({
   name,
   way,
 }: Subscription) => ({
-  address: line(address),
+  address,
   count,
   date,
-  list: list === null ? null : line(list),
+  list,
   name: line(name),
   onlyOnWebPage: way?._tag === "Page",
 });

@@ -498,7 +498,6 @@
   "subscriptions_ended": "Demande de désabonnement envoyée à {name}. Messages mis à la corbeille : {count}",
   "subscriptions_end_failed": "Impossible de vous désabonner de {name}. Rien n'a été déplacé.",
   "subscriptions_end_unknown": "La connexion a été perdue avant une réponse pour {name}. Actualisez la liste avant de réessayer.",
-  "subscriptions_needs_page": "{name} ne permet de se désabonner que sur sa propre page. Rien n'a été déplacé.",
   "subscriptions_not_moved": "La demande de désabonnement a été envoyée à {name}, mais certains de ses messages n'ont pas été mis à la corbeille.",
   "subscriptions_trash_failed": "Impossible de mettre tous les messages de {name} à la corbeille.",
   "subscriptions_gone": "Il ne reste aucun message de {name} ici.",

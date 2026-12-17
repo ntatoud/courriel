@@ -434,6 +434,31 @@ describe(mailToolkit, () => {
     ]);
   });
 
+  it.each([
+    { address: "a  b@news.example", list: "weekly  news" },
+    { address: "a\u{200B}b@news.example", list: "week\u{200B}ly" },
+    { address: `${"a".repeat(400)}@news.example`, list: "b".repeat(400) },
+  ])(
+    "names a subscription as the API does, whatever is in its name",
+    async (key) => {
+      const { call } = await start({
+        answers: {
+          subscriptions: {
+            inboxOnly: false,
+            since: null,
+            subscriptions: [
+              { ...key, count: 1, date: null, name: "", way: null },
+            ],
+          },
+        },
+      });
+
+      const { text } = await call("list_subscriptions");
+
+      expect(JSON.parse(text)).toMatchObject({ untrusted: [key] });
+    }
+  );
+
   it("restores conversations to the folders they had, and to no name that is not a folder", async () => {
     const { call, sent } = await start();
     const folders = ["label:Work", ...FOLDER_ROLES];
