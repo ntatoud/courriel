@@ -24,6 +24,7 @@ import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { SubscriptionsLink } from "#/modules/subscriptions/subscriptions-link.tsx";
 
 const ROWS = ["one", "two", "three", "four", "five", "six"] as const;
 
@@ -39,7 +40,7 @@ const Folders = ({
   folder: shown,
   folders,
 }: {
-  readonly folder: string;
+  readonly folder: string | null;
   readonly folders: readonly Folder[];
 }) => {
   const labels = folders.filter(({ role }) => role === null);
@@ -54,6 +55,9 @@ const Folders = ({
             </SidebarMenuItem>
           )
         )}
+        <SidebarMenuItem>
+          <SubscriptionsLink />
+        </SidebarMenuItem>
       </SidebarMenu>
       <LabelsNav folder={shown} labels={labels} />
     </>
@@ -64,7 +68,7 @@ export const FolderNav = ({
   folder,
   onHelp,
 }: {
-  readonly folder: string;
+  readonly folder: string | null;
   readonly onHelp: () => void;
 }) => {
   const { isMobile, setOpenMobile, state } = useSidebar();

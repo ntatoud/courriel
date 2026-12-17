@@ -10,7 +10,7 @@ export const MailSidebar = ({
   folder,
   onHelp,
 }: {
-  readonly folder: string;
+  readonly folder: string | null;
   readonly onHelp: () => void;
 }) => {
   const { toggleSidebar } = useSidebar();

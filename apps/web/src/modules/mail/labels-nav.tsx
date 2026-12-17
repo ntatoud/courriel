@@ -68,7 +68,7 @@ export const LabelsNav = ({
   folder,
   labels,
 }: {
-  readonly folder: string;
+  readonly folder: string | null;
   readonly labels: readonly Folder[];
 }) => {
   const [naming, setNaming] = useState<Naming>({ isOpen: false, label: null });
@@ -85,9 +85,9 @@ export const LabelsNav = ({
   };
 
   const follow = async (label: Parameters<typeof folderAfter>[1]) => {
-    const next = folderAfter(folder, label);
+    const next = folder === null ? null : folderAfter(folder, label);
 
-    if (next !== folder) {
+    if (next !== null && next !== folder) {
       await navigate({
         params: { account, folder: next },
         to: "/mail/u/$account/$folder",

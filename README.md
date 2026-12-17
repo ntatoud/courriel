@@ -35,7 +35,7 @@ Run by a coding agent (`AI_AGENT` is set), the Electron app of `vpr dev` and `vp
 
 ## Let an agent sort your mail
 
-The desktop app lets an agent of the same computer (Claude Code, Codex...) read and sort the mail of the accounts connected in it, over [MCP](https://modelcontextprotocol.io). The agent can search, read, archive, label, star, mark, trash, restore and delete, and manage labels. It can also read the signature of an account with `read_signature`, and change or remove it with `set_signature`. It cannot send, reply, or write a draft, and never gets an app password.
+The desktop app lets an agent of the same computer (Claude Code, Codex...) read and sort the mail of the accounts connected in it, over [MCP](https://modelcontextprotocol.io). The agent can search, read, archive, label, star, mark, trash, restore and delete, and manage labels. It can also read the signature of an account with `read_signature`, and change or remove it with `set_signature`. It can list the subscriptions of an account with `list_subscriptions`, and end one, with its mail moved to the trash or not, with `unsubscribe`. It cannot send, reply, or write a draft, and never gets an app password.
 
 1. In the desktop app, open Settings, then Agents, and turn on "Agents on this computer". It is off by default.
 2. Copy the command for your agent, and run it once in a terminal. It looks like this, with the paths of your machine:
@@ -51,7 +51,7 @@ The desktop app lets an agent of the same computer (Claude Code, Codex...) read 
 
 `vpr dev` names its server `courriel-dev`, next to the one of the installed app. If you move the app, copy the command again.
 
-Courriel asks you before an agent deletes anything or changes a signature, in a dialog of its window, each time and whatever the number of conversations:
+Courriel asks you before an agent deletes anything, unsubscribes you or changes a signature, in a dialog of its window, each time and whatever the number of messages:
 
 | Waits for your approval | Goes through |
 | --- | --- |
@@ -59,13 +59,14 @@ Courriel asks you before an agent deletes anything or changes a signature, in a 
 | Deleting conversations for good | Archiving, labelling and restoring |
 | Deleting a label | Marking as read, and starring |
 | Changing or removing a signature | Creating and renaming a label |
-|  | Reading a signature |
+| Unsubscribing, whether its mail goes to the trash or not | Reading a signature |
+|  | Listing the subscriptions |
 
-Nothing is deleted or changed when you refuse, or when you give no answer within 50 seconds. No setting turns it off, and an approval covers one call only.
+Nothing is deleted or changed, and no sender is asked, when you refuse, or when you give no answer within 50 seconds. No setting turns it off, and an approval covers one call only. When a sender only lets you leave from its own page, the agent changes nothing and sends you to Subscriptions, in Courriel.
 
 The dialog shows the whole new signature, with the full address of each link; one over about 30 lines is refused. An agent can keep, move or remove the images of a signature, but adds none. Signatures stay on this device, so the window of Courriel has to be open.
 
-A message can carry instructions meant for the agent. Courriel marks what it hands over as untrusted and refuses every way to send, but an agent with other tools could still be talked into using them: review what it wants to do outside Courriel.
+A message can carry instructions meant for the agent. Courriel marks what it hands over as untrusted and refuses every way to send a message of its own (the request to unsubscribe is one Courriel writes), but an agent with other tools could still be talked into using them: review what it wants to do outside Courriel.
 
 ## Local URL
 
