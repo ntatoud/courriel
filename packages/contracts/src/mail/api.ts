@@ -60,7 +60,7 @@ const labelErrors = [
   LabelRefused.pipe(HttpApiSchema.status(CONFLICT)),
 ] as const;
 
-const agentErrors = [
+export const agentErrors = [
   AgentRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
   ApprovalRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
   ApprovalUnanswered.pipe(HttpApiSchema.status(FORBIDDEN)),

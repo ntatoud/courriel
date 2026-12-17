@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import type { SignatureMarkdown } from "@courriel/contracts/signature";
 
 import { Courriel } from "#/mcp/courriel.ts";
 import {
@@ -13,6 +14,14 @@ import { FOLDERS_PER_PAGE, MailTools, MESSAGES_PER_PAGE } from "#/mcp/tools.ts";
 
 const INBOX = "inbox";
 
+const describeSignature = ({
+  account,
+  answer: { markdown },
+}: {
+  readonly account: string;
+  readonly answer: typeof SignatureMarkdown.Type;
+}) => JSON.stringify({ account, markdown });
+
 export const MailToolHandlers = MailTools.toLayer(
   Effect.gen(function* makeHandlers() {
     const { accounts, onAccount } = yield* Courriel;
@@ -21,7 +30,7 @@ export const MailToolHandlers = MailTools.toLayer(
       asked: string | undefined,
       payload: typeof ConversationChange.Type
     ) =>
-      onAccount(asked, (mail, query) =>
+      onAccount(asked, ({ mail }, query) =>
         mail.changeConversations({ payload, query })
       ).pipe(
         Effect.map(({ account }) =>
@@ -41,7 +50,7 @@ export const MailToolHandlers = MailTools.toLayer(
           ids,
         }),
       create_label: ({ account, name }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.createLabel({ payload: { name }, query })
         ).pipe(
           Effect.map((done) =>
@@ -51,7 +60,7 @@ export const MailToolHandlers = MailTools.toLayer(
       delete_conversations_forever: ({ account, from, ids }) =>
         change(account, { action: { _tag: "Delete" }, folder: from, ids }),
       delete_label: ({ account, name }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.deleteLabel({ payload: { name }, query })
         ).pipe(
           Effect.map((done) =>
@@ -71,7 +80,7 @@ export const MailToolHandlers = MailTools.toLayer(
           )
         ),
       list_conversations: ({ account, folder = INBOX, ...page }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.conversations({ query: { ...query, ...page, folder } })
         ).pipe(
           Effect.map(({ account: named, answer }) =>
@@ -82,7 +91,7 @@ export const MailToolHandlers = MailTools.toLayer(
           )
         ),
       list_folders: ({ account, after = 0 }) =>
-        onAccount(account, (mail, query) => mail.folders({ query })).pipe(
+        onAccount(account, ({ mail }, query) => mail.folders({ query })).pipe(
           Effect.map(({ account: named, answer }) => {
             const end = after + FOLDERS_PER_PAGE;
 
@@ -98,7 +107,7 @@ export const MailToolHandlers = MailTools.toLayer(
       mark_conversations: ({ account, folder = INBOX, ids, read }) =>
         change(account, { action: { _tag: "MarkRead", read }, folder, ids }),
       read_attachment: ({ account, folder = INBOX, part, uid }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.attachment({
             params: { part, uid },
             query: { ...query, folder },
@@ -113,7 +122,7 @@ export const MailToolHandlers = MailTools.toLayer(
           )
         ),
       read_conversation: ({ account, before, folder = INBOX, id }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.conversation({ params: { id }, query: { ...query, folder } })
         ).pipe(
           Effect.map(({ account: named, answer }) => {
@@ -133,8 +142,12 @@ export const MailToolHandlers = MailTools.toLayer(
             );
           })
         ),
+      read_signature: ({ account }) =>
+        onAccount(account, ({ signature }, query) =>
+          signature.read({ query })
+        ).pipe(Effect.map(describeSignature)),
       rename_label: ({ account, name, to }) =>
-        onAccount(account, (mail, query) =>
+        onAccount(account, ({ mail }, query) =>
           mail.renameLabel({ payload: { name, to }, query })
         ).pipe(
           Effect.map((done) =>
@@ -149,6 +162,10 @@ export const MailToolHandlers = MailTools.toLayer(
           folder: from,
           ids,
         }),
+      set_signature: ({ account, markdown }) =>
+        onAccount(account, ({ signature }, query) =>
+          signature.set({ payload: { markdown }, query })
+        ).pipe(Effect.map(describeSignature)),
       star_conversations: ({ account, folder = INBOX, ids, starred }) =>
         change(account, { action: { _tag: "Star", starred }, folder, ids }),
       trash_conversations: ({ account, folder = INBOX, ids }) =>

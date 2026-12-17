@@ -18,7 +18,7 @@ import {
   stubAccounts,
   stubMail,
 } from "#/lib/test-mail.tsx";
-import { heldBack } from "#/lib/test-utils.tsx";
+import { fillStorage, heldBack } from "#/lib/test-utils.tsx";
 import { worker } from "#/lib/test-worker.ts";
 import { keptSignature } from "#/modules/compose/signature.ts";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
@@ -479,14 +479,6 @@ describe(AccountSetting, () => {
       .toBe(`/mail/u/${engines}/inbox`);
   });
 });
-
-const STORAGE_CHARS = 5 * 1024 * 1024;
-
-const fillStorage = () => {
-  const used = Object.entries(localStorage).join("").length;
-
-  localStorage.setItem("filler", "x".repeat(STORAGE_CHARS - used - 10));
-};
 
 const PHONE = [390, 844] as const;
 

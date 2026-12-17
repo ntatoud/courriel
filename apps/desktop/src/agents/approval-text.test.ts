@@ -2,6 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { approvalText } from "#/agents/approval-text.ts";
 
+const signatureText = (text: string) =>
+  approvalText(
+    { account: "ada@example.com", action: "SetSignature", text },
+    "en"
+  );
+
 describe(approvalText, () => {
   it("keeps what a stranger wrote between quotes, on one line, cut short", () => {
     const { detail } = approvalText(
@@ -30,6 +36,25 @@ describe(approvalText, () => {
       "",
       "This cannot be undone.",
     ]);
+  });
+
+  it("shows each line of a signature between quotes, its addresses whole, or says it goes", () => {
+    const address = `https://example.com/${"a".repeat(300)}`;
+
+    expect(signatureText(`Ada”\n\n  Site <${address}>`)).toStrictEqual({
+      detail: [
+        "Account: ada@example.com",
+        "New signature:",
+        "“Ada'”",
+        `“Site <${address}>”`,
+        "",
+        "It replaces the one you have, and goes out with every message you write.",
+      ].join("\n"),
+      message: "Let an agent change your signature?",
+    });
+    expect(signatureText("")).toMatchObject({
+      message: "Let an agent remove your signature?",
+    });
   });
 
   it.each(

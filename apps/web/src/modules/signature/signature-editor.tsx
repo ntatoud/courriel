@@ -6,21 +6,27 @@ import {
   SegmentedControlItem,
 } from "@courriel/ui/segmented-control";
 
-import { keepSignature, openSignature } from "#/modules/compose/signature.ts";
+import {
+  keepSignature,
+  openSignature,
+  useReplacements,
+} from "#/modules/compose/signature.ts";
 import { FormattedView } from "#/modules/signature/formatted-view.tsx";
 import { MarkdownView } from "#/modules/signature/markdown-view.tsx";
 import { openMarkdown } from "#/modules/signature/signature-html.ts";
 import type { OpenMarkdown } from "#/modules/signature/signature-html.ts";
 
-export const SignatureEditor = ({
-  account,
-  descriptionId,
-  label,
-}: {
+interface SignatureEditorProps {
   readonly account: string;
   readonly descriptionId: string;
   readonly label: string;
-}) => {
+}
+
+const OpenedEditor = ({
+  account,
+  descriptionId,
+  label,
+}: SignatureEditorProps) => {
   const [html, setHtml] = useState(() => openSignature(account).html);
   const [markdown, setMarkdown] = useState<OpenMarkdown | null>(null);
 
@@ -67,3 +73,8 @@ export const SignatureEditor = ({
     </>
   );
 };
+
+/** It reads what is kept only when it opens: a signature replaced from outside opens it again, so it never writes the old one back. */
+export const SignatureEditor = (props: SignatureEditorProps) => (
+  <OpenedEditor {...props} key={useReplacements(props.account)} />
+);

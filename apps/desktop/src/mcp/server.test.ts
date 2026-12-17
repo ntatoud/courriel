@@ -13,6 +13,7 @@ import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
 
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
+import type { AskPage } from "#/agents/signature-gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 import { mailToolkit } from "#/mcp/server.ts";
 
@@ -84,6 +85,7 @@ const start = async ({
   accounts = [ADA],
   answers = {},
   ask = async () => await Promise.resolve("approved"),
+  askPage = async () => await Promise.resolve(null),
   isOn = true,
 }: {
   readonly accounts?: readonly string[];
@@ -91,6 +93,7 @@ const start = async ({
     Record<string, Response | ReturnType<typeof conversation>>
   >;
   readonly ask?: AskUser;
+  readonly askPage?: AskPage;
   readonly isOn?: boolean;
 } = {}) => {
   const directory = await mkdtemp(path.join(tmpdir(), "courriel-"));
@@ -122,6 +125,7 @@ const start = async ({
         return new Response(null, { status: 204 });
       },
       ask,
+      askPage,
       onChange: () => {},
       origin: "https://courriel.localhost",
     })
@@ -202,6 +206,22 @@ describe(mailToolkit, () => {
     expect(isError).toBeTruthy();
     expect(text).toContain(told);
     expect(sent).toStrictEqual([]);
+  });
+
+  it.each([
+    [{ _tag: "SignatureRefused", reason: "ImageNew" }, "adds no image"],
+    [{ _tag: "SignatureRefused", reason: "ImageUnknown" }, "has this name"],
+    [{ _tag: "SignatureRefused", reason: "TooLarge" }, "500 KB"],
+    [null, "Ask the User to open it"],
+  ] as const)("says why a signature is not set: %o", async (answer, told) => {
+    const { call } = await start({
+      askPage: async () => await Promise.resolve(answer),
+    });
+
+    const { isError, text } = await call("set_signature", { markdown: "Ada" });
+
+    expect(isError).toBeTruthy();
+    expect(text).toContain(told);
   });
 
   it("says that a label of Gmail is what it refuses", async () => {

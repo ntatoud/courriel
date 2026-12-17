@@ -18,10 +18,13 @@ import {
   renderMail,
   stubMail,
 } from "#/lib/test-mail.tsx";
-import { pngFile } from "#/lib/test-utils.tsx";
+import { fillStorage, pngFile } from "#/lib/test-utils.tsx";
 import { blankDraft } from "#/modules/compose/draft.ts";
 import { keepDraft, keptDraft } from "#/modules/compose/kept-draft.ts";
-import { keepSignature } from "#/modules/compose/signature.ts";
+import {
+  keepSignature,
+  replaceSignature,
+} from "#/modules/compose/signature.ts";
 
 const button = (name: string) =>
   page.getByRole("button", { exact: true, name });
@@ -363,21 +366,22 @@ describe("a signature with an image", () => {
     const image = `${LOGO}${"A".repeat(400_000)}`;
     const signature = `<p>Ada <img alt="Logo" src="${image}"></p>`;
     keepSignature(me.address, signature);
-    const room = "A".repeat(100_000);
-
-    for (let at = 0; at < 100; at += 1) {
-      try {
-        localStorage.setItem(`filler:${at}`, room);
-      } catch {
-        break;
-      }
-    }
+    fillStorage(10_000);
 
     const html = `<p>Hello</p>${signature}`;
     const isKept = keepDraft({ ...blankDraft(me.address), html });
 
     expect(isKept).toBeTruthy();
     expect(keptDraft(me.address)?.html).toBe(html);
+
+    replaceSignature(
+      me.address,
+      `<p><img alt="Other" src="${LOGO}"><img alt="Logo" src="${image}"></p>`
+    );
+    expect(keptDraft(me.address)?.html).toBe(html);
+
+    replaceSignature(me.address, `<p><img alt="Other" src="${LOGO}"></p>`);
+    expect(keptDraft(me.address)?.html).toBe("<p>Hello</p><p>Ada Logo</p>");
   });
 });
 

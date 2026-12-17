@@ -6,12 +6,10 @@ import { ConversationChange } from "@courriel/contracts/mail/conversation-change
 import { EmailAddress } from "@courriel/contracts/mail/email-address";
 import { labelOf } from "@courriel/contracts/mail/folder";
 
-import { askInTime, inTurn, isUnsafe } from "#/agents/approval.ts";
-import type { AskUser, Deletion } from "#/agents/approval.ts";
+import { isUnsafe, refusedWith } from "#/agents/approval.ts";
+import type { Act, approvals } from "#/agents/approval.ts";
 
 const { endpoints } = Api.groups.mail;
-
-const HTTP_FORBIDDEN = 403;
 
 const MAX_SUBJECTS = 5;
 
@@ -37,11 +35,8 @@ const takesLabelOfGmail = ({ action }: typeof ConversationChange.Type) =>
   (action._tag === "File" && action.add.some(isOfGmail)) ||
   (action._tag === "Restore" && action.folders.some(isOfGmail));
 
-const refused = (tag: string) =>
-  Response.json({ _tag: tag }, { status: HTTP_FORBIDDEN });
-
 /** Refuses what no agent may do, whatever the User says. */
-export const refuseAgent = () => refused("AgentRefused");
+export const refuseAgent = () => refusedWith({ _tag: "AgentRefused" });
 
 interface Write {
   readonly body: string;
@@ -56,13 +51,11 @@ const pass = async (write: Write) => await Promise.resolve(write);
  */
 export const agentGuard = ({
   answer,
-  ask,
+  inApproval,
 }: {
   readonly answer: (request: Request) => Promise<Response>;
-  readonly ask: AskUser;
+  readonly inApproval: ReturnType<typeof approvals>;
 }) => {
-  const oneByOne = inTurn();
-
   const readSubject = async (url: URL, folder: string, id: string) => {
     const conversation = new URL(
       endpoints.conversation.path.replace(":id", () => encodeURIComponent(id)),
@@ -85,7 +78,7 @@ export const agentGuard = ({
   const approve = async (
     write: Write,
     signal: AbortSignal,
-    about: (account: string, url: URL) => Promise<Deletion | Response>
+    about: (account: string, url: URL) => Promise<Act | Response>
   ) => {
     const account = decodeAccount(write.url.searchParams.get("account"));
 
@@ -96,22 +89,12 @@ export const agentGuard = ({
     const url = new URL(write.url);
     url.search = new URLSearchParams({ account: account.value }).toString();
 
-    return await oneByOne(signal, async () => {
-      const deletion = await about(account.value, url);
+    return await inApproval(signal, async (ask) => {
+      const act = await about(account.value, url);
 
-      if (deletion instanceof Response) {
-        return deletion;
-      }
-
-      const said = await askInTime(ask, deletion, signal);
-
-      if (said === "approved") {
-        return { ...write, url };
-      }
-
-      return refused(
-        said === "refused" ? "ApprovalRefused" : "ApprovalUnanswered"
-      );
+      return act instanceof Response
+        ? act
+        : ((await ask(act)) ?? { ...write, url });
     });
   };
 

@@ -27,10 +27,10 @@ export const MessageRefused = Schema.TaggedStruct("MessageRefused", {});
 /** The desktop app lets no agent do this, whatever the User says. Only an agent is ever told so. */
 export const AgentRefused = Schema.TaggedStruct("AgentRefused", {});
 
-/** The User refused, in the desktop app, what an agent asked to delete. Only an agent is ever told so. */
+/** The User refused, in the desktop app, what an agent asked to delete or to sign with. Only an agent is ever told so. */
 export const ApprovalRefused = Schema.TaggedStruct("ApprovalRefused", {});
 
-/** Nobody answered the desktop app, which asked whether an agent may delete. Only an agent is ever told so. */
+/** Nobody answered the desktop app, which asked whether an agent may do it. Only an agent is ever told so. */
 export const ApprovalUnanswered = Schema.TaggedStruct("ApprovalUnanswered", {});
 
 /** The sender did not take the request to unsubscribe, or its message offers no way to send one. */

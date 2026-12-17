@@ -73,6 +73,15 @@ export const pngFile = async (name: string, width: number, height: number) => {
   return new File([await canvas.convertToBlob()], name, { type: "image/png" });
 };
 
+const STORAGE_CHARS = 5_242_880;
+
+/** Fills `localStorage`, but for `room` characters. */
+export const fillStorage = (room = 10) => {
+  const used = Object.entries(localStorage).join("").length;
+
+  localStorage.setItem("filler", "x".repeat(STORAGE_CHARS - used - room));
+};
+
 const respond = (answer: Answer) => {
   if ("unreachable" in answer) {
     return Response.error();

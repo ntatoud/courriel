@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect";
+import { Hash, Option, Schema } from "effect";
 
 import { DraftWords } from "#/modules/compose/draft.ts";
 import type { Draft } from "#/modules/compose/draft.ts";
@@ -24,17 +24,18 @@ const SIGNED = "signature-image:";
 
 const isInside = (src: string) => src.startsWith("data:");
 
+// WARNING: named by its place, an image would become another once the signature changes.
+const nameOf = (src: string) => `${SIGNED}${src.length}-${Hash.string(src)}`;
+
 const withoutCopies = (draft: Draft) => {
   const signed = imagesOf(keptSignature(draft.account));
 
   const html = withImages(draft.html, (src) => {
-    const at = signed.indexOf(src);
-
-    if (at !== -1) {
-      return `${SIGNED}${at}`;
+    if (!isInside(src)) {
+      return src;
     }
 
-    return isInside(src) ? null : src;
+    return signed.includes(src) ? nameOf(src) : null;
   });
 
   return { ...draft, html };
@@ -45,12 +46,12 @@ const withCopies = (html: string, account: string) => {
     return html;
   }
 
-  const signed = imagesOf(keptSignature(account));
+  const signed = new Map(
+    imagesOf(keptSignature(account)).map((src) => [nameOf(src), src])
+  );
 
   return withImages(html, (src) =>
-    src.startsWith(SIGNED)
-      ? (signed[Number(src.slice(SIGNED.length))] ?? null)
-      : src
+    src.startsWith(SIGNED) ? (signed.get(src) ?? null) : src
   );
 };
 

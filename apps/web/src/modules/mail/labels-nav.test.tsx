@@ -8,7 +8,12 @@ import { Folder, labelFolder } from "@courriel/contracts/mail/folder";
 import { SidebarProvider } from "@courriel/ui/sidebar";
 
 import { bills, MAILBOX, me, stubMail } from "#/lib/test-mail.tsx";
-import { renderRoutes, stubApi, unreachable } from "#/lib/test-utils.tsx";
+import {
+  fillStorage,
+  renderRoutes,
+  stubApi,
+  unreachable,
+} from "#/lib/test-utils.tsx";
 import { AccountContext } from "#/modules/accounts/account-context.ts";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
@@ -163,14 +168,6 @@ describe("labels", () => {
     ]);
   });
 });
-
-const STORAGE_QUOTA = 5 * 1024 * 1024;
-
-const fillStorage = () => {
-  localStorage.setItem("full", "");
-  const used = Object.entries(localStorage).join("").length;
-  localStorage.setItem("full", "x".repeat(STORAGE_QUOTA - used));
-};
 
 describe("label colors", () => {
   it("takes one with no server to reach, keeps it over a reload, and gives it back", async () => {

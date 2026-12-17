@@ -2,6 +2,10 @@ import { once } from "node:events";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 
+import { inTime } from "#/agents/in-time.ts";
+
+const HTTP_FORBIDDEN = 403;
+
 const PATIENCE_MS = 50_000;
 
 const SAFE_WITHOUT_ASKING = ["File", "MarkRead", "Restore", "Star"] as const;
@@ -15,8 +19,8 @@ type UnsafeAction = Exclude<Action, SafeAction>;
 export const isUnsafe = (action: Action): action is UnsafeAction =>
   !SAFE_WITHOUT_ASKING.some((safe) => safe === action);
 
-/** What an agent wants to delete, as the User is asked about it. Its subjects and its label are not to be trusted. */
-export type Deletion =
+/** What an agent wants to do, as the User is asked about it. Its subjects, label and text are not to be trusted. */
+export type Act =
   | {
       readonly account: string;
       readonly action: "DeleteLabel";
@@ -27,48 +31,19 @@ export type Deletion =
       readonly action: UnsafeAction;
       readonly count: number;
       readonly subjects: readonly string[];
+    }
+  | {
+      readonly account: string;
+      readonly action: "SetSignature";
+      readonly text: string;
     };
 
 type Answer = "approved" | "refused" | "unanswered";
 
-/** Asks the User, and stops asking once `signal` aborts. */
-export type AskUser = (
-  deletion: Deletion,
-  signal: AbortSignal
-) => Promise<Answer>;
+/** Asks the User, and stops asking once `signal` aborts: an answer that comes after is none. */
+export type AskUser = (act: Act, signal: AbortSignal) => Promise<Answer>;
 
-/** Asks with `ask` for as long as an agent waits, which `signal` tells. An answer that comes too late is none. */
-export const askInTime = async (
-  ask: AskUser,
-  deletion: Deletion,
-  signal: AbortSignal
-) => {
-  signal.throwIfAborted();
-
-  const patience = new AbortController();
-  const closing = AbortSignal.any([signal, patience.signal]);
-
-  const timer = setTimeout(() => {
-    patience.abort();
-  }, PATIENCE_MS);
-
-  const none = async () => {
-    await once(closing, "abort");
-
-    return "unanswered" as const;
-  };
-
-  try {
-    const answer = await Promise.race([ask(deletion, closing), none()]);
-
-    return closing.aborted ? "unanswered" : answer;
-  } finally {
-    clearTimeout(timer);
-  }
-};
-
-/** Runs one task after the other. One whose `signal` aborts is dropped, or leaves its turn to the next. */
-export const inTurn = () => {
+const inTurn = () => {
   let last: Promise<unknown> = Promise.resolve();
 
   return async <Result>(signal: AbortSignal, run: () => Promise<Result>) => {
@@ -91,4 +66,40 @@ export const inTurn = () => {
 
     return await turn;
   };
+};
+
+export const refusedWith = (failure: {
+  readonly _tag: string;
+  readonly reason?: string;
+}) => Response.json(failure, { status: HTTP_FORBIDDEN });
+
+/**
+ * Does one work of an agent after the other, so that one dialog shows at a time. The work gets `approve`, which asks
+ * the User with `ask`: it gives `null` for a yes, else the answer that refuses.
+ */
+export const approvals = (ask: AskUser) => {
+  const oneByOne = inTurn();
+
+  return async <Result>(
+    signal: AbortSignal,
+    work: (approve: (act: Act) => Promise<Response | null>) => Promise<Result>
+  ) =>
+    await oneByOne(
+      signal,
+      async () =>
+        await work(async (act) => {
+          const said = await inTime(
+            PATIENCE_MS,
+            signal,
+            async (closing) => await ask(act, closing)
+          );
+
+          return said === "approved"
+            ? null
+            : refusedWith({
+                _tag:
+                  said === "refused" ? "ApprovalRefused" : "ApprovalUnanswered",
+              });
+        })
+    );
 };

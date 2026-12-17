@@ -6,6 +6,13 @@ const MAX_BYTES = 500_000;
 
 const bytesOf = (html: string) => new Blob([html]).size;
 
+/** Whether `html` may take the place of `before`: within the limit, or at least lighter. */
+export const hasRoomFor = (html: string, before: string) => {
+  const bytes = bytesOf(html);
+
+  return bytes <= MAX_BYTES || bytes < bytesOf(before);
+};
+
 export const signatureLimit = (
   htmlOf: (document: Node) => string,
   onRefuse: () => void
@@ -19,8 +26,7 @@ export const signatureLimit = (
               return true;
             }
 
-            const bytes = bytesOf(htmlOf(transaction.doc));
-            const hasRoom = bytes <= MAX_BYTES || bytes < bytesOf(htmlOf(doc));
+            const hasRoom = hasRoomFor(htmlOf(transaction.doc), htmlOf(doc));
 
             if (!hasRoom) {
               onRefuse();

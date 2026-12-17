@@ -1,13 +1,16 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { Option, Schema } from "effect";
 import { app, BrowserWindow, session } from "electron";
 
 import {
   AGENT_CHANGE_EVENT,
+  AGENT_QUESTION_EVENT,
   AGENT_SERVER_COOKIE,
+  AgentAnswer,
 } from "@courriel/contracts/agents";
-import type { AgentChange } from "@courriel/contracts/agents";
+import type { AgentChange, AgentQuestion } from "@courriel/contracts/agents";
 
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
@@ -24,6 +27,28 @@ const tellPage = (change: typeof AgentChange.Type) => {
       `dispatchEvent(new CustomEvent("${AGENT_CHANGE_EVENT}", { detail: ${detail} })); null`
     );
   }
+};
+
+const decodeAnswer = Schema.decodeUnknownOption(AgentAnswer);
+
+// WARNING: only the app's own page may answer for the signatures, whatever else a window shows.
+const pageOf = (origin: string) =>
+  BrowserWindow.getAllWindows()
+    .map(({ webContents }) => webContents)
+    .find((page) => URL.parse(page.getURL())?.origin === origin);
+
+const askPage = async (origin: string, question: typeof AgentQuestion.Type) => {
+  const answer: unknown = await pageOf(origin)?.executeJavaScript(
+    `new Promise((reply) => {
+      const asked = new CustomEvent("${AGENT_QUESTION_EVENT}", {
+        cancelable: true,
+        detail: { question: ${JSON.stringify(question)}, reply },
+      });
+      if (dispatchEvent(asked)) reply(null);
+    })`
+  );
+
+  return Option.getOrNull(decodeAnswer(answer));
 };
 
 // WARNING: an AppImage is mounted elsewhere at each start: only a copy of the script keeps a path an agent can hold.
@@ -72,7 +97,13 @@ export const agentsDoor = ({
 
   return agentSocket(
     directory,
-    agentGate({ answer, ask, onChange: tellPage, origin }),
+    agentGate({
+      answer,
+      ask,
+      askPage: async (question) => await askPage(origin, question),
+      onChange: tellPage,
+      origin,
+    }),
     giveCommand
   );
 };
