@@ -18,11 +18,18 @@ const listen = async (
   gate: ReturnType<typeof agentGate>
 ) => {
   const server = createServer((incoming, outgoing) => {
+    const gone = new AbortController();
+
+    outgoing.once("close", () => {
+      gone.abort();
+    });
+
     const reply = async () => {
       const response = await gate({
         body: await text(incoming),
         method: incoming.method ?? "",
         path: incoming.url ?? "",
+        signal: gone.signal,
       });
 
       const content = Buffer.from(await response.arrayBuffer());

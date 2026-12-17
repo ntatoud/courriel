@@ -17,6 +17,14 @@ const FAILED = "Courriel could not do it. Try again later.";
 
 const REASONS: ReadonlyMap<string, string> = new Map([
   [
+    "ApprovalRefused",
+    "The User refused it in Courriel, and nothing changed. Do not try again unless the User asks for it.",
+  ],
+  [
+    "ApprovalUnanswered",
+    "Courriel asked the User to approve it, and got no answer: nothing changed. Ask the User to be at Courriel before you try again.",
+  ],
+  [
     "AttachmentNotFound",
     "This file does not exist. Read the conversation again for the files of its messages.",
   ],

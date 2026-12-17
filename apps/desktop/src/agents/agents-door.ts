@@ -9,6 +9,7 @@ import {
 } from "@courriel/contracts/agents";
 import type { AgentChange } from "@courriel/contracts/agents";
 
+import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
 import { serverCommand } from "#/agents/server-command.ts";
 import { agentSocket } from "#/agents/socket.ts";
@@ -46,9 +47,11 @@ const launchFrom = async (directory: string) => {
  */
 export const agentsDoor = ({
   answer,
+  ask,
   origin,
 }: {
   readonly answer: (request: Request) => Promise<Response>;
+  readonly ask: AskUser;
   readonly origin: string;
 }) => {
   const directory = path.join(app.getPath("userData"), "agent");
@@ -69,7 +72,7 @@ export const agentsDoor = ({
 
   return agentSocket(
     directory,
-    agentGate({ answer, onChange: tellPage, origin }),
+    agentGate({ answer, ask, onChange: tellPage, origin }),
     giveCommand
   );
 };

@@ -11,6 +11,7 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
 
+import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 import { mailToolkit } from "#/mcp/server.ts";
@@ -81,12 +82,14 @@ const decodeAnswer = Schema.decodeUnknownSync(
 const start = async ({
   accounts = [ADA],
   answers = {},
+  ask = async () => await Promise.resolve("approved"),
   isOn = true,
 }: {
   readonly accounts?: readonly string[];
   readonly answers?: Readonly<
     Record<string, Response | ReturnType<typeof conversation>>
   >;
+  readonly ask?: AskUser;
   readonly isOn?: boolean;
 } = {}) => {
   const directory = await mkdtemp(path.join(tmpdir(), "courriel-"));
@@ -104,7 +107,7 @@ const start = async ({
         }
 
         if (request.method === "GET") {
-          const answer = answers[at];
+          const answer = answers[at] ?? conversation();
 
           return answer instanceof Response ? answer : Response.json(answer);
         }
@@ -117,6 +120,7 @@ const start = async ({
 
         return new Response(null, { status: 204 });
       },
+      ask,
       onChange: () => {},
       origin: "https://courriel.localhost",
     })
@@ -180,6 +184,23 @@ describe(mailToolkit, () => {
         body: { action: { _tag: "Trash" }, folder: "inbox", ids: ["900"] },
       },
     ]);
+  });
+
+  it.each([
+    ["refused", "Do not try again unless the User asks"],
+    ["unanswered", "Ask the User to be at Courriel"],
+  ] as const)("says when the User %s", async (answer, told) => {
+    const { call, sent } = await start({
+      ask: async () => await Promise.resolve(answer),
+    });
+
+    const { isError, text } = await call("trash_conversations", {
+      ids: ["900"],
+    });
+
+    expect(isError).toBeTruthy();
+    expect(text).toContain(told);
+    expect(sent).toStrictEqual([]);
   });
 
   it("says what to do when the app is closed or lets no agent in", async () => {

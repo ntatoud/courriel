@@ -5,6 +5,7 @@ import { app, net, protocol, session } from "electron";
 import type { Locale } from "@courriel/i18n/runtime";
 
 import { agentsDoor } from "#/agents/agents-door.ts";
+import { askUser } from "#/agents/ask-user.ts";
 import { keepAgentsOut } from "#/agents/keep-agents-out.ts";
 import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
@@ -71,6 +72,7 @@ const start = async () => {
 
   const agents = agentsDoor({
     answer: devServerUrl === undefined ? serve : askDevServer,
+    ask: askUser(origin, options),
     origin,
   });
 
@@ -87,7 +89,7 @@ const start = async () => {
       setMenu(locale);
     },
   });
-  await openWindow(origin, options);
+  openWindow(origin, options);
 };
 
 if (devServerUrl !== undefined) {

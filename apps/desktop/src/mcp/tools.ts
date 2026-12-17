@@ -66,6 +66,9 @@ const apart = Schema.Literals(["spam", "trash"]).annotate({
   description: "Where the conversations are.",
 });
 
+const APPROVAL =
+  "Courriel asks the User to approve each call, and waits for their answer.";
+
 const common = { failure: ToolRefused, success: Schema.String };
 
 const Positive = Schema.Int.check(Schema.isGreaterThan(0));
@@ -170,17 +173,15 @@ const StarConversations = Tool.make("star_conversations", {
 
 const SpamConversations = Tool.make("report_spam", {
   ...common,
-  description:
-    "Moves conversations to spam, where Gmail deletes them after 30 days. They lose their labels: to undo it, give restore_conversations the `folders` they had.",
+  description: `Moves conversations to spam, where Gmail deletes them after 30 days. They lose their labels: to undo it, give restore_conversations the \`folders\` they had. ${APPROVAL}`,
   parameters: Schema.Struct({ account, folder, ids }),
-}).annotate(Tool.Destructive, false);
+}).annotate(Tool.Destructive, true);
 
 const TrashConversations = Tool.make("trash_conversations", {
   ...common,
-  description:
-    "Moves conversations to the trash, where Gmail deletes them after 30 days. They lose their labels: to undo it, give restore_conversations the `folders` they had.",
+  description: `Moves conversations to the trash, where Gmail deletes them after 30 days. They lose their labels: to undo it, give restore_conversations the \`folders\` they had. ${APPROVAL}`,
   parameters: Schema.Struct({ account, folder, ids }),
-}).annotate(Tool.Destructive, false);
+}).annotate(Tool.Destructive, true);
 
 const RestoreConversations = Tool.make("restore_conversations", {
   ...common,
@@ -196,8 +197,7 @@ const RestoreConversations = Tool.make("restore_conversations", {
 
 const DeleteConversations = Tool.make("delete_conversations_forever", {
   ...common,
-  description:
-    "Deletes conversations of spam or trash for good. Nothing brings them back: ask the User first.",
+  description: `Deletes conversations of spam or trash for good. Nothing brings them back. ${APPROVAL}`,
   parameters: Schema.Struct({ account, from: apart, ids }),
 }).annotate(Tool.Destructive, true);
 
@@ -215,8 +215,7 @@ const RenameLabel = Tool.make("rename_label", {
 
 const DeleteLabel = Tool.make("delete_label", {
   ...common,
-  description:
-    "Deletes a label. Its conversations stay in the account, but nothing says any more which had it: ask the User first.",
+  description: `Deletes a label. Its conversations stay in the account, but nothing says any more which had it. ${APPROVAL}`,
   parameters: Schema.Struct({ account, name: label }),
 }).annotate(Tool.Destructive, true);
 
