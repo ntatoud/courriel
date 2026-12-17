@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { AGENT_CHANGE_EVENT, AgentChange } from "@courriel/contracts/agents";
 
 import { api } from "#/lib/api.ts";
+import { useAgentQuestions } from "#/modules/desktop/use-agent-questions.ts";
 import {
   renameLabelColors,
   setLabelColor,
@@ -36,10 +37,12 @@ const followLabel = (
   }
 };
 
-/** Shows what an agent did through the desktop app: reads its mail again, once for the changes that come in a row. */
+/** Answers the desktop app for an agent, and shows what one did through it: reads its mail again, once for the changes that come in a row. */
 export const AgentWatch = () => {
   const queryClient = useQueryClient();
   const router = useRouter();
+
+  useAgentQuestions();
 
   useEffect(() => {
     const timers = new Map<string, number>();

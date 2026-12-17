@@ -417,12 +417,30 @@ const withBreaks = (node: JSONContent): JSONContent[] => {
   return [{ ...node, content: isEmpty ? [] : content.flatMap(withBreaks) }];
 };
 
+const imageNamed = (src: string, images: readonly string[]) =>
+  src.startsWith(NAME) ? images[Number(src.slice(NAME.length)) - 1] : undefined;
+
+/** The images some Markdown writes: each itself when `images` has its name, else the address or the name written. */
+export const imagesWritten = (source: string, images: readonly string[]) => {
+  const found: string[] = [];
+
+  for (const node of read(source)) {
+    mapImages(node, (image) => {
+      const src = String(image.attrs?.src);
+      found.push(imageNamed(src, images) ?? src);
+
+      return image;
+    });
+  }
+
+  return found;
+};
+
 /** The signature some Markdown writes. An image neither at an `https:` address nor among `images` stays the text it is. */
 export const fromMarkdown = (source: string, images: readonly string[]) => {
   const resolved = (image: JSONContent) => {
     const src = String(image.attrs?.src);
-    const number = src.startsWith(NAME) ? Number(src.slice(NAME.length)) : 0;
-    const kept = images[number - 1];
+    const kept = imageNamed(src, images);
 
     if (kept !== undefined) {
       return { ...image, attrs: { ...image.attrs, src: kept } };

@@ -21,7 +21,10 @@ import {
 import { pngFile } from "#/lib/test-utils.tsx";
 import { blankDraft } from "#/modules/compose/draft.ts";
 import { keepDraft, keptDraft } from "#/modules/compose/kept-draft.ts";
-import { keepSignature } from "#/modules/compose/signature.ts";
+import {
+  keepSignature,
+  replaceSignature,
+} from "#/modules/compose/signature.ts";
 
 const button = (name: string) =>
   page.getByRole("button", { exact: true, name });
@@ -378,6 +381,15 @@ describe("a signature with an image", () => {
 
     expect(isKept).toBeTruthy();
     expect(keptDraft(me.address)?.html).toBe(html);
+
+    replaceSignature(
+      me.address,
+      `<p><img alt="Other" src="${LOGO}"><img alt="Logo" src="${image}"></p>`
+    );
+    expect(keptDraft(me.address)?.html).toBe(html);
+
+    replaceSignature(me.address, `<p><img alt="Other" src="${LOGO}"></p>`);
+    expect(keptDraft(me.address)?.html).toBe("<p>Hello</p><p>Ada Logo</p>");
   });
 });
 

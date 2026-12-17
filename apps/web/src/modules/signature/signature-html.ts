@@ -3,6 +3,7 @@ import { generateHTML, generateJSON } from "@tiptap/react";
 import { signatureExtensions } from "#/modules/compose/editor-extensions.ts";
 import {
   fromMarkdown,
+  imagesWritten,
   nameImage,
   toMarkdown,
 } from "#/modules/signature/signature-markdown.ts";
@@ -17,6 +18,7 @@ export const openMarkdown = (html: string) => {
   );
 
   return {
+    imagesIn: (written: string) => imagesWritten(written, images),
     nameOf: (src: string) => nameImage(images, src),
     source,
     toHtml: (written: string) =>

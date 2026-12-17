@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from "react";
+
+import { keptChanges } from "#/lib/kept-changes.ts";
 import { imagesOf, textOf } from "#/modules/compose/message-html.ts";
 
 const PLAIN_KEY = "signature";
@@ -57,8 +60,7 @@ const gistOf = (html: string) => [textOf(html), ...imagesOf(html)].join("\n");
 const isNothing = (html: string) =>
   textOf(html) === "" && imagesOf(html).length === 0;
 
-/** Keeps the signature of an account, and tells whether there was room for it: without, the one it has stays. */
-export const keepSignature = (account: string, html: string) => {
+const store = (account: string, html: string) => {
   if (isNothing(html)) {
     forgetSignature(account);
 
@@ -68,8 +70,6 @@ export const keepSignature = (account: string, html: string) => {
   try {
     localStorage.setItem(keyOf(account), html);
   } catch {
-    unkept.set(account, html);
-
     return false;
   }
 
@@ -79,6 +79,43 @@ export const keepSignature = (account: string, html: string) => {
   return true;
 };
 
+/** Keeps the signature of an account, and tells whether there was room for it: without, the one it has stays. */
+export const keepSignature = (account: string, html: string) => {
+  const isKept = store(account, html);
+
+  if (!isKept) {
+    unkept.set(account, html);
+  }
+
+  return isKept;
+};
+
+const changes = keptChanges("signaturechange");
+
+const replaced = new Map<string, readonly string[]>();
+
+const replacedIn = (account: string) => replaced.get(account) ?? [];
+
+/** Keeps a signature that comes from outside its editor, which opens again on it: without room, nothing remembers it. */
+export const replaceSignature = (account: string, html: string) => {
+  const former = keptSignature(account);
+  const isKept = store(account, html);
+
+  if (isKept) {
+    replaced.set(account, [...replacedIn(account), former]);
+    changes.announce();
+  }
+
+  return isKept;
+};
+
+export const useReplacements = (account: string) =>
+  useSyncExternalStore(
+    changes.subscribe,
+    () => replacedIn(account).length,
+    () => 0
+  );
+
 /** The words a new message starts with: the signature, under two empty lines to write on. */
 export const signedHtml = (account: string) => {
   const signature = keptSignature(account);
@@ -87,4 +124,7 @@ export const signedHtml = (account: string) => {
 };
 
 export const isUnwritten = (html: string, account: string) =>
-  isNothing(html) || gistOf(html) === gistOf(keptSignature(account));
+  isNothing(html) ||
+  [keptSignature(account), ...replacedIn(account)].some(
+    (signature) => gistOf(html) === gistOf(signature)
+  );
