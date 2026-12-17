@@ -14,26 +14,54 @@ import {
   renderMail,
   summary,
 } from "#/lib/test-mail.tsx";
-import { stubApi, unreachable } from "#/lib/test-utils.tsx";
+import { pngFile, stubApi, unreachable } from "#/lib/test-utils.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 
 const PHONE = [390, 844] as const;
 
-const stubConversation = (messages: () => readonly object[]) => {
-  stubApi(({ path }) => ({
-    body:
-      path === `${CONVERSATIONS}/900`
-        ? {
-            folders: ["inbox"],
-            id: "900",
-            messages: messages(),
-            subject: "Invoice",
-          }
-        : answers.get(path),
-    status: 200,
-  }));
+const stubConversation = (
+  messages: () => readonly object[],
+  fileOf: (
+    part: string
+  ) => { readonly file: Blob } | { readonly status: number } = () => ({
+    status: 404,
+  })
+) => {
+  stubApi(({ path }) => {
+    const [, part] = path.split("/attachments/");
+
+    if (part !== undefined) {
+      return fileOf(part);
+    }
+
+    return {
+      body:
+        path === `${CONVERSATIONS}/900`
+          ? {
+              folders: ["inbox"],
+              id: "900",
+              messages: messages(),
+              subject: "Invoice",
+            }
+          : answers.get(path),
+      status: 200,
+    };
+  });
 };
+
+const image = (name: string, part: string, size: number) => ({
+  name,
+  part,
+  size,
+  type: "image/png",
+});
+
+const view = (name: string) =>
+  page.getByRole("button", { name: `View ${name}` });
+
+const drawn = (name: string) =>
+  view(name).element().querySelector("img")?.naturalWidth;
 
 const openMessage = async (parts: {
   readonly from?: typeof me;
@@ -267,6 +295,50 @@ describe(ConversationPage, () => {
         "href",
         "/api/mail/messages/900/attachments/2?account=ada%40example.com&folder=inbox"
       );
+  });
+
+  it("shows the images attached, a very large one once opened, and the icon of a broken one", async () => {
+    const read = new Set<string>();
+    const photo = await pngFile("photo.png", 30, 20);
+
+    stubConversation(
+      () => [
+        {
+          ...message,
+          attachments: [
+            image("photo.png", "2", 1000),
+            image("broken.png", "3", 1000),
+            image("scan.png", "4", 9_000_000),
+            { ...image("logo.svg", "5", 10), type: "image/svg+xml" },
+          ],
+        },
+      ],
+      (part) => {
+        read.add(part);
+
+        return part === "3" ? { status: 502 } : { file: photo };
+      }
+    );
+    await renderMail(`${MAILBOX}/inbox/900`);
+
+    await expect.poll(() => drawn("photo.png")).toBe(30);
+    await expect.poll(() => drawn("broken.png")).toBeUndefined();
+    await expect.element(view("logo.svg")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("link", { name: "Download photo.png" }))
+      .toBeVisible();
+    expect(read).toStrictEqual(new Set(["2", "3"]));
+
+    await userEvent.click(view("scan.png"));
+
+    await expect
+      .element(page.getByRole("dialog").getByRole("img", { name: "scan.png" }))
+      .toHaveProperty("naturalWidth", 30);
+
+    await userEvent.keyboard("e{Escape}");
+
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(view("scan.png")).toHaveFocus();
   });
 
   it("shows the sender's address only while the message is open", async () => {

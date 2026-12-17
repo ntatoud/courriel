@@ -23,14 +23,15 @@ import { PreferencesProvider } from "#/modules/preferences/preferences-provider.
 import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
 
 /**
- * What the API answers: a status, and a JSON body unless there is none; or
- * nothing at all, `unreachable`, as with no network.
+ * What the API answers: a status, and a JSON body unless there is none; a
+ * `file`; or nothing at all, `unreachable`, as with no network.
  */
 type Answer = {
   /** Held back until it settles, for a request still pending. */
   readonly after?: Promise<void>;
 } & (
   | { readonly body?: unknown; readonly status: number }
+  | { readonly file: Blob }
   | { readonly unreachable: true }
 );
 
@@ -62,9 +63,20 @@ export const heldBack = () => {
   };
 };
 
+export const pngFile = async (name: string, width: number, height: number) => {
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d")?.fillRect(0, 0, width, height);
+
+  return new File([await canvas.convertToBlob()], name, { type: "image/png" });
+};
+
 const respond = (answer: Answer) => {
   if ("unreachable" in answer) {
     return Response.error();
+  }
+
+  if ("file" in answer) {
+    return new Response(answer.file);
   }
 
   return answer.body === undefined

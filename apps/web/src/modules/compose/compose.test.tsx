@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
@@ -11,6 +18,7 @@ import {
   renderMail,
   stubMail,
 } from "#/lib/test-mail.tsx";
+import { pngFile } from "#/lib/test-utils.tsx";
 import { keptDraft } from "#/modules/compose/kept-draft.ts";
 
 const button = (name: string) =>
@@ -191,6 +199,70 @@ describe("writing a message", () => {
   });
 });
 
+const shownWidths = () =>
+  [...document.querySelectorAll<HTMLImageElement>("li button img")].map(
+    ({ naturalWidth }) => naturalWidth
+  );
+
+const attachTwo = async () => {
+  await userEvent.upload(
+    document.querySelector("input[type=file]") ?? document.body,
+    [await pngFile("image.png", 30, 20), await pngFile("image.png", 60, 20)]
+  );
+  await expect.poll(shownWidths).toStrictEqual([30, 60]);
+};
+
+describe("the images of a message being written", () => {
+  const thumbnails = page.getByRole("button", { name: "View image.png" });
+  const large = page.getByRole("dialog", { name: "image.png" });
+
+  beforeEach(async () => {
+    await stubMail();
+    await renderMail();
+    await write();
+  });
+
+  it("show at once, and large until Escape, which leaves the message open", async () => {
+    await attachTwo();
+
+    thumbnails.nth(1).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(large.getByRole("img", { name: "image.png" }))
+      .toHaveProperty("naturalWidth", 60);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect
+      .element(large.getByRole("img", { name: "image.png" }))
+      .toHaveProperty("naturalWidth", 30);
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(large).not.toBeInTheDocument();
+    await expect.element(thumbnails.nth(1)).toHaveFocus();
+    await expect.element(to).toBeVisible();
+  });
+
+  it("go when removed, and free their memory", async () => {
+    const made = vi.spyOn(URL, "createObjectURL");
+    const freed = vi.spyOn(URL, "revokeObjectURL");
+
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+
+    await attachTwo();
+    await userEvent.click(button("Remove image.png").first());
+
+    await expect.poll(shownWidths).toStrictEqual([60]);
+    expect(freed).toHaveBeenCalledWith(made.mock.results[0]?.value);
+
+    await userEvent.click(button("Remove image.png"));
+
+    await expect.element(thumbnails).not.toBeInTheDocument();
+    expect(freed).toHaveBeenCalledTimes(made.mock.calls.length);
+  });
+});
+
 describe("a message left", () => {
   let sent: Awaited<ReturnType<typeof stubMail>> = [];
 
@@ -225,6 +297,31 @@ describe("a message left", () => {
     await renderMail();
 
     await expect.element(body).toHaveTextContent("Not yet");
+  });
+
+  it("is open again when it was kept before its files had a type", async () => {
+    localStorage.setItem(
+      `compose-draft:${me.address}`,
+      JSON.stringify({
+        bcc: [],
+        cc: [],
+        forwarded: [
+          { folder: "inbox", name: "photo.png", part: "2", size: 10, uid: 9 },
+        ],
+        html: "<p>Not yet</p>",
+        id: "kept",
+        inReplyTo: null,
+        quote: "",
+        references: [],
+        replaces: null,
+        subject: "",
+        to: [],
+      })
+    );
+    await renderMail();
+
+    await expect.element(body).toHaveTextContent("Not yet");
+    await expect.element(composer.getByText("photo.png")).toBeVisible();
   });
 });
 

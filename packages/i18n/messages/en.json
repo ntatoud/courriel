@@ -378,5 +378,10 @@
   "agents_copy": "Copy",
   "agents_copy_of": "Copy the command for {agent}",
   "agents_copied": "Command copied",
-  "agents_copy_failed": "Could not copy the command. Select it instead."
+  "agents_copy_failed": "Could not copy the command. Select it instead.",
+  "attachments_view": "View {name}",
+  "attachments_unshown": "This image can't be shown.",
+  "attachments_position": "{index} of {total}",
+  "attachments_previous": "Previous image",
+  "attachments_next": "Next image"
 }
