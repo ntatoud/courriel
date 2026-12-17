@@ -37,7 +37,7 @@ const AccountWatch = ({
   const { buildLocation, history } = useRouter();
   const { value } = usePreference(usePreferences().notifications);
   const grouped = useGrouped();
-  const { data: folders } = useQuery(foldersQuery(account, grouped));
+  const { data: folders } = useQuery(foldersQuery(account));
   const since = useRef<Date | null>(null);
 
   const open = (path: string) => {

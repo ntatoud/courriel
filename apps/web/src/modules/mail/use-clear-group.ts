@@ -13,7 +13,11 @@ import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import type { Change, GroupAct } from "#/modules/mail/mail-act.ts";
-import { knownConversations, showGroup } from "#/modules/mail/mail-cache.ts";
+import {
+  countedAfter,
+  knownConversations,
+  showGroup,
+} from "#/modules/mail/mail-cache.ts";
 import { conversationsKey, listingOf } from "#/modules/mail/mail-queries.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
@@ -127,7 +131,7 @@ export const useClearGroup = ({
         ? m.mail_group_archived({ count, name })
         : m.mail_group_marked_read({ count, name }),
       changesOf(ACTIONS[act].back),
-      known
+      countedAfter(known, { action: ACTIONS[act].go, folder })
     );
     await send(changesOf(ACTIONS[act].go), known);
   };

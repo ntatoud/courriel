@@ -24,7 +24,7 @@ import {
 } from "#/modules/mail/hidden-drafts.ts";
 import type { Pages } from "#/modules/mail/hidden-drafts.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
-import { lastSentOf } from "#/modules/mail/last-sent.ts";
+import { lastReceivedOf, lastSentOf } from "#/modules/mail/last-sent.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Change, GroupAct } from "#/modules/mail/mail-act.ts";
 import { conversationsKey, foldersKey } from "#/modules/mail/mail-queries.ts";
@@ -68,10 +68,6 @@ const enters = (
   reaches(mailboxOf(folder), action) &&
   (mailboxOf(folder) !== "inbox" || inboxPlaceOf(conversation) === folder);
 
-const isIn = (folder: string, conversation: ConversationSummary) =>
-  conversation.folders.includes(folder) &&
-  (folder !== "inbox" || inboxPlaceOf(conversation) === folder);
-
 const refiled = (folders: readonly string[], action: Action) =>
   Match.valueTags(action, {
     Delete: () => [],
@@ -91,13 +87,66 @@ const refiled = (folders: readonly string[], action: Action) =>
     Trash: () => [],
   });
 
-const changed = (conversation: ConversationSummary, action: Action) =>
-  ConversationSummary.make(
+const unreadInAfter = (
+  { folders, primary, unread, unreadIn }: ConversationSummary,
+  { action, folder }: Pick<Change, "action" | "folder">
+) => {
+  const counting = (ids: readonly string[]) =>
+    ids.filter((id) => id !== "inbox" || primary);
+
+  const ifUnread = (ids: readonly string[]) => (unread ? ids : []);
+
+  return Match.valueTags(action, {
+    Delete: () => [],
+    File: ({ add, remove }) => {
+      const left = new Set(remove);
+
+      return ifUnread(
+        [...new Set([...unreadIn, ...counting(add)])].filter(
+          (id) => !left.has(id)
+        )
+      );
+    },
+    MarkRead: ({ read }) =>
+      read
+        ? []
+        : [
+            ...new Set([
+              ...unreadIn,
+              ...(isApart(folder) ? [folder] : counting(folders)),
+            ]),
+          ],
+    Restore: ({ folders: home }) => ifUnread(counting(home)),
+    Spam: () => ifUnread(["spam"]),
+    Star: () => unreadIn,
+    Trash: () => ifUnread(["trash"]),
+  });
+};
+
+const changed = (conversation: ConversationSummary, change: Change) => {
+  const { action } = change;
+
+  return ConversationSummary.make(
     Struct.assign(conversation, {
       folders: refiled(conversation.folders, action),
       starred: action._tag === "Star" ? action.starred : conversation.starred,
       unread: action._tag === "MarkRead" ? !action.read : conversation.unread,
+      unreadIn: unreadInAfter(conversation, change),
     })
+  );
+};
+
+/** `known` with the counts that hold each now that `change` is made: what an undo starts from. */
+export const countedAfter = (
+  known: readonly ConversationSummary[],
+  change: Pick<Change, "action" | "folder">
+) =>
+  known.map((conversation) =>
+    ConversationSummary.make(
+      Struct.assign(conversation, {
+        unreadIn: unreadInAfter(conversation, change),
+      })
+    )
   );
 
 const timeOf = ({ date }: ConversationSummary) => date?.getTime() ?? 0;
@@ -124,10 +173,11 @@ const withArrivals = (
 const changePages = (
   pages: Pages,
   folder: string,
-  { action, ids }: Change,
+  change: Change,
   known: readonly ConversationSummary[]
 ) => {
-  const asked = new Set(ids);
+  const { action } = change;
+  const asked = new Set(change.ids);
 
   const here = new Set(
     pages.pages.flatMap(({ conversations }) =>
@@ -138,7 +188,7 @@ const changePages = (
   const arrivals = known.flatMap((conversation) =>
     here.has(conversation.id) || !enters(folder, action, conversation)
       ? []
-      : [changed(conversation, action)]
+      : [changed(conversation, change)]
   );
 
   return {
@@ -149,7 +199,7 @@ const changePages = (
           return [conversation];
         }
 
-        return leaves(folder, action) ? [] : [changed(conversation, action)];
+        return leaves(folder, action) ? [] : [changed(conversation, change)];
       });
 
       const next = ConversationList.make(
@@ -167,31 +217,27 @@ const changePages = (
 
 const unreadAfter = (
   { id, unread }: Folder,
-  action: Action,
+  change: Change,
   known: readonly ConversationSummary[]
 ) => {
-  const gained = known.filter((conversation) =>
-    action._tag === "MarkRead"
-      ? !action.read && !conversation.unread && isIn(id, conversation)
-      : conversation.unread && enters(id, action, conversation)
-  ).length;
+  const inIt = (ids: readonly string[]) => (ids.includes(id) ? 1 : 0);
+  let after = unread;
 
-  const lost = known.filter(
-    (conversation) =>
-      conversation.unread &&
-      isIn(id, conversation) &&
-      (action._tag === "MarkRead" ? action.read : leaves(id, action))
-  ).length;
+  for (const conversation of known) {
+    after +=
+      inIt(unreadInAfter(conversation, change)) - inIt(conversation.unreadIn);
+  }
 
-  return Math.max(0, unread + gained - lost);
+  return Math.max(0, after);
 };
 
 const markMessages = (
   conversation: Conversation,
   action: Action,
-  shown: Conversation
+  { account, shown }: { readonly account: string; readonly shown: Conversation }
 ) => {
   const newest = lastSentOf(shown) ?? shown.messages.at(-1);
+  const received = lastReceivedOf(shown, account) ?? newest;
 
   return Conversation.make(
     Struct.assign(conversation, {
@@ -200,7 +246,7 @@ const markMessages = (
         if (action._tag === "MarkRead") {
           return ConversationMessage.make(
             Struct.assign(message, {
-              unread: !action.read && message === newest,
+              unread: !action.read && message === received,
             })
           );
         }
@@ -250,7 +296,7 @@ export const knownConversations = (
 
 /**
  * Shows `change` as done in every list, count and conversation of `account` on this device, before Gmail answers. `known` are the
- * conversations as they were: one that comes back to a list is drawn from there.
+ * conversations as they were: one that comes back to a list is drawn from there. Only their `unreadIn` is of now.
  */
 export const showChange = (
   queryClient: QueryClient,
@@ -259,23 +305,23 @@ export const showChange = (
   known: readonly ConversationSummary[]
 ) => {
   const ids = new Set(change.ids);
+  const asked = known.filter(({ id }) => ids.has(id));
 
   redrawMail(queryClient, account, {
     conversation: (conversation) =>
       ids.has(conversation.id)
-        ? markMessages(
-            conversation,
-            change.action,
-            withoutHidden(queryClient, conversation)
-          )
+        ? markMessages(conversation, change.action, {
+            account,
+            shown: withoutHidden(queryClient, conversation),
+          })
         : conversation,
     folder: (folder) =>
       Folder.make(
         Struct.assign(folder, {
-          unread: unreadAfter(folder, change.action, known),
+          unread: unreadAfter(folder, change, asked),
         })
       ),
-    pages: (pages, folder) => changePages(pages, folder, change, known),
+    pages: (pages, folder) => changePages(pages, folder, change, asked),
   });
 };
 
