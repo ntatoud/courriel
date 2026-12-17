@@ -120,8 +120,8 @@
 [data-accent]:not([data-accent="neutral"]),
 [data-accent]:not([data-accent="neutral"]) [data-color-scheme] {
   --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
-  /* Every surface and line takes a tint too, or its gray would stand out: faint behind what is read, stronger on the
-     sidebar and on what is filled. `background-color.ts` copies the first. */
+  /* Every surface and line takes a tint too, or its gray would stand out: faint behind what is read and on the sidebar,
+     stronger on what is filled. `background-color.ts` copies the first. */
   --background: light-dark(
     oklch(from var(--primary) 0.975 0.014 h),
     oklch(from var(--primary) 0.16 0.018 h)
@@ -159,8 +159,8 @@
     oklch(from var(--primary) 0.85 0.08 h / 20%)
   );
   --sidebar: light-dark(
-    oklch(from var(--primary) 0.945 0.032 h),
-    oklch(from var(--primary) 0.205 0.034 h)
+    oklch(from var(--primary) 0.945 0.018 h),
+    oklch(from var(--primary) 0.205 0.018 h)
   );
   --sidebar-accent: light-dark(
     oklch(from var(--primary) 0.89 0.056 h),

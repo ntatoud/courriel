@@ -28,9 +28,9 @@ const WHITE =
 const SCHEME_QUERY = /\(\s*prefers-color-scheme\s*:\s*(?:dark|light)\s*\)/giu;
 
 const DARK = {
-  ground: "min(l, 0.81 - 0.62 * l)",
-  line: "max(0.35, min(l, 0.81 - 0.62 * l))",
-  text: "max(l, 0.97 - 0.386 * l)",
+  ground: "min(l, 0.81 - 0.62 * l) calc(c * min(1, 1.75 - 1.5 * l))",
+  line: "max(0.35, min(l, 0.81 - 0.62 * l)) calc(c * min(1, 1.75 - 1.5 * l))",
+  text: "max(l, 0.97 - 0.386 * l) c",
 } as const satisfies Record<Use, string>;
 
 const darkVariable = (name: string, use: Use) => `${name}--dark-${use}`;
@@ -47,7 +47,7 @@ const darkenPart = (part: string, use: Use, surface: string) => {
   const dark =
     use === "ground" && WHITE.test(part)
       ? surface
-      : `oklch(from ${part} ${DARK[use]} c h)`;
+      : `oklch(from ${part} ${DARK[use]} h)`;
 
   return `light-dark(${part}, ${dark})`;
 };
@@ -165,7 +165,7 @@ const answerScheme = (query: string, scheme: ColorSchemeValue) =>
 
 /**
  * Draws the colors of a message for the Color scheme: in the dark, what is light behind its text darkens and dark text
- * lightens, each keeping its hue. Answers the style sheet that goes before the message's own.
+ * lightens, each keeping its hue. A pale ground loses most of its tint, which would look strong once dark. Answers the style sheet that goes before the message's own.
  */
 export const adaptColors = (
   page: Document,
