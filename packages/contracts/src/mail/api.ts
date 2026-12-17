@@ -144,7 +144,7 @@ export class MailApi extends HttpApiGroup.make("mail")
           "Conversations of a folder, the newest first. `search` takes what Gmail's own search box takes (`from:ada is:unread`), `before` the `next` of the page before. In the `background`, it reads over one connection to Gmail, slower: an account has few. A conversation of the inbox whose newest message Gmail sorted in a `grouped` category is left out, and listed by the folder `category:<name>`.",
       })
     ),
-    HttpApiEndpoint.get("conversationIds", "/conversations/ids", {
+    HttpApiEndpoint.get("conversationIds", "/conversation-ids", {
       error: folderErrors,
       query: listing,
       success: Schema.Array(

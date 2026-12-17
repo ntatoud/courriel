@@ -19,7 +19,7 @@ import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 const DESKTOP = [1280, 800] as const;
 
 const CHANGES = `${CONVERSATIONS}/changes`;
-const IDS = `${CONVERSATIONS}/ids`;
+const IDS = "/api/mail/conversation-ids";
 
 const PROMOTIONS = "category:promotions";
 
