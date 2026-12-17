@@ -408,6 +408,7 @@ describe(ConversationPage, () => {
 
   it.each([
     ["a style", '<p style="border:1px solid #111">Merci</p>'],
+    ["a style without spaces", '<p style="border:1px solid#111">Merci</p>'],
     [
       "a variable",
       "<style>p{--i:#111;border:1px solid var(--i)}</style><p>Merci</p>",
@@ -419,8 +420,9 @@ describe(ConversationPage, () => {
   ])(
     "keeps a dark border apart from the card in the dark, set by %s",
     async (_by, html) => {
-      const { backgrounds, border } = await drawMessage("dark", html);
+      const { backgrounds, border, color } = await drawMessage("dark", html);
 
+      expect(border).not.toBe(color);
       expect(brightness([border])).toBeGreaterThan(
         brightness(backgrounds) + BORDER_LIFT
       );

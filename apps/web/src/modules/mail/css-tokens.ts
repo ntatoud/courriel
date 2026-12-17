@@ -1,6 +1,6 @@
 // WARNING: a message is hostile: each branch takes what it starts, or fails at its first characters, so no input backtracks.
 const TOKEN =
-  /"(?:[^"\\\n]|\\[^])*"?|'(?:[^'\\\n]|\\[^])*'?|\/\*[^]*?(?:\*\/|$)|url\(\s*(?:[^"'\s()\\]|\\[^])(?:[^)\\]|\\[^])*\)?|\s+|#?(?:[\w-]|\P{ASCII}|\\[^\n])+|[^]/giu;
+  /"(?:[^"\\\n]+|\\[^])*"?|'(?:[^'\\\n]+|\\[^])*'?|\/\*[^]*?(?:\*\/|$)|url\(\s*(?:[^"'\s()\\]|\\[^])(?:[^)\\]+|\\[^])*\)?|\s+|#?(?:[\w\-\u{80}-\u{10FFFF}]+|\\[^\n])+|[^]/giu;
 
 const CLOSERS = new Map([
   ["(", ")"],
@@ -22,13 +22,22 @@ const isBlank = (token: string) => /^(?:\s|\/\*)/u.test(token);
 
 const isEnd = (token: string | undefined) => token === ";" || token === "}";
 
+const tokensOf = (css: string) => {
+  try {
+    return css.match(TOKEN) ?? [];
+  } catch {
+    // WARNING: a token of millions of escapes overflows the regex's stack, which would take the whole page down.
+    return [css];
+  }
+};
+
 /** Cuts a style sheet or a `style` into its rules' preludes and its declarations, each with the `;`, `{` or `}` that ends it. */
 export const statementsOf = (css: string) => {
   const statements: string[][] = [];
   const open: string[] = [];
   let statement: string[] = [];
 
-  for (const token of css.match(TOKEN) ?? []) {
+  for (const token of tokensOf(css)) {
     statement.push(token);
 
     if (open.length === 0 && (isEnd(token) || token === "{")) {

@@ -35,6 +35,7 @@ const DARK = {
 
 const darkVariable = (name: string, use: Use) => `${name}--dark-${use}`;
 
+// WARNING: each color starts with a space: CSS lets `solid#ccc` touch, and `solidlight-dark(` would be another function.
 const darkenPart = (part: string, use: Use, surface: string) => {
   if (part.startsWith("--")) {
     return darkVariable(part, use);
@@ -49,7 +50,7 @@ const darkenPart = (part: string, use: Use, surface: string) => {
       ? surface
       : `oklch(from ${part} ${DARK[use]} h)`;
 
-  return `light-dark(${part}, ${dark})`;
+  return ` light-dark(${part}, ${dark})`;
 };
 
 const darken = (tokens: readonly string[], use: Use, surface: string) => {
