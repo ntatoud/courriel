@@ -140,7 +140,7 @@ describe("/api/mail/messages/:uid/unsubscribe", () => {
 
   it("sends the message a mailto: asks for from the account that got the mail, and to nobody else it names", async () => {
     const { sentBy, unsubscribe, way } = await open([
-      "List-Unsubscribe: <https://news.example/page>, <MAILTO:Leave+ada%2B1@news.example?Subject=leave+42%20now&cc=all@news.example&bcc=all@news.example&BODY=Please%0D%0Astop>",
+      "List-Unsubscribe: <https://news.example/page>, <MAILTO:Leave+ada%2B1@news.example?Subject=leave+42%20now?id=7&cc=all@news.example&bcc=all@news.example&BODY=Please%0D%0Astop>",
     ]);
 
     expect(way).toStrictEqual({ _tag: "Mail" });
@@ -156,7 +156,7 @@ describe("/api/mail/messages/:uid/unsubscribe", () => {
         cc: [],
         from: { address: WORK },
         html: null,
-        subject: "leave+42 now",
+        subject: "leave+42 now?id=7",
         text: "Please\nstop",
         to: [{ address: "Leave+ada+1@news.example" }],
       },

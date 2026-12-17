@@ -29,7 +29,8 @@ const letterOf = (way: string) => {
     return null;
   }
 
-  const [address = "", query = ""] = way.slice("mailto:".length).split("?");
+  const [address = "", ...rest] = way.slice("mailto:".length).split("?");
+  const query = rest.join("?");
   const fields = new Map<string, string>();
 
   for (const field of query.split("&")) {
@@ -111,12 +112,16 @@ const wayOf = Effect.fnUntraced(function* wayOf(
   const message = yield* withMailbox(
     client,
     yield* wholePathOf(connection, folder),
-    async () =>
-      await client.fetchOne(
+    async () => {
+      // WARNING: a mailbox selected before does not tell of the mail that came in since until it is asked.
+      await client.noop();
+
+      return await client.fetchOne(
         String(uid),
         { headers: UNSUBSCRIBE_HEADERS },
         { uid: true }
-      )
+      );
+    }
   );
 
   return message === false ? null : wayIn(message, folder);
