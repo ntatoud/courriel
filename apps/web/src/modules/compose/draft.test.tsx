@@ -101,7 +101,10 @@ describe("a reply", () => {
 
 describe("a forward", () => {
   it("carries the files and who wrote it", () => {
-    const draft = forwardDraft(message, "inbox");
+    const draft = forwardDraft(message, {
+      account: me.address,
+      folder: "inbox",
+    });
 
     expect(draft).toMatchObject({
       forwarded: [{ folder: "inbox", name: "plan.pdf", part: "2", uid: 7 }],
@@ -131,7 +134,7 @@ describe("a draft", () => {
         messageId: "<draft@example.com>",
         references: sent.references,
       }),
-      "drafts"
+      { account: me.address, folder: "drafts" }
     );
 
     expect(again).toMatchObject({

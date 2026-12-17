@@ -5,6 +5,7 @@ import { constVoid } from "effect/Function";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { RowActions } from "#/modules/mail/row-actions.tsx";
@@ -26,10 +27,18 @@ const sidesOf = (folder: string, folders: readonly string[]) => {
     : (["left"] as const);
 };
 
+const useReadAhead = (id: string, folder: string) => {
+  const account = useAccount();
+  const queryClient = useQueryClient();
+
+  return () => {
+    queryClient.query(conversationQuery(account, folder, id)).catch(constVoid);
+  };
+};
+
 /** Pointing at a conversation, or reaching it with the keyboard, already reads it: it opens at once. */
 export const ConversationRow = ({
   conversation,
-  email,
   folder,
   isSelected,
   isSelecting,
@@ -37,21 +46,17 @@ export const ConversationRow = ({
   onToggle,
 }: {
   readonly conversation: ConversationSummary;
-  readonly email: string;
   readonly folder: string;
   readonly isSelected: boolean;
   readonly isSelecting: boolean;
   readonly now: Date;
   readonly onToggle: (id: string, isRange: boolean) => void;
 }) => {
-  const queryClient = useQueryClient();
+  const account = useAccount();
+  const readAhead = useReadAhead(conversation.id, folder);
   const { act, isOffline } = useTriage();
 
   const { folders, id, unread } = conversation;
-
-  const readAhead = () => {
-    queryClient.query(conversationQuery(folder, id)).catch(constVoid);
-  };
 
   const sides = sidesOf(folder, folders);
 
@@ -80,9 +85,9 @@ export const ConversationRow = ({
         }}
         onFocus={readAhead}
         onPointerEnter={readAhead}
-        params={{ conversation: id, folder }}
+        params={{ account, conversation: id, folder }}
         search
-        to="/mail/$folder/$conversation"
+        to="/mail/u/$account/$folder/$conversation"
       >
         {unread ? (
           <span
@@ -91,12 +96,7 @@ export const ConversationRow = ({
             <span className="sr-only">{m.mail_unread()}</span>
           </span>
         ) : null}
-        <RowText
-          conversation={conversation}
-          email={email}
-          folder={folder}
-          now={now}
-        />
+        <RowText conversation={conversation} folder={folder} now={now} />
       </Link>
       <RowCheckbox
         isSelected={isSelected}

@@ -212,9 +212,8 @@ export const DEMO_LABELS = [
   "Work/Launch",
 ];
 
-/** The demo's mail, dated from `now` so that its days always read as recent. */
-export const demoMail = (now: Date) =>
-  [...RECENT, ...older]
+const seedsOf = (letters: readonly Letter[], now: Date) =>
+  letters
     .toSorted((one, other) => other.hoursAgo - one.hoursAgo)
     .map((letter: Letter) => {
       const date = new Date(now.getTime() - letter.hoursAgo * HOUR_MS);
@@ -228,3 +227,34 @@ export const demoMail = (now: Date) =>
         thread: String(letter.thread),
       } satisfies Seed;
     });
+
+/** The demo's mail, dated from `now` so that its days always read as recent. */
+export const demoMail = (now: Date) => seedsOf([...RECENT, ...older], now);
+
+export const DEMO_WORK_EMAIL = "ada@engines.example";
+
+export const DEMO_WORK_LABELS = ["Clients", "Payroll"];
+
+const WORK = [
+  {
+    from: "Charles Babbage <charles@engines.example>",
+    hoursAgo: 1,
+    labels: [INBOX, "Clients"],
+    subject: "The mill is ready for a first run",
+    text: "Ada,\n\nThe mill turns without a hitch. Will you bring the cards tomorrow?\n\nCharles",
+    thread: 501,
+    to: DEMO_WORK_EMAIL,
+  },
+  {
+    flags: SEEN,
+    from: "Mary Somerville <mary@engines.example>",
+    hoursAgo: 20,
+    labels: [INBOX],
+    subject: "Notes for the board",
+    text: "The notes are in the shared folder.",
+    thread: 502,
+    to: DEMO_WORK_EMAIL,
+  },
+] as const satisfies readonly Letter[];
+
+export const demoWorkMail = (now: Date) => seedsOf(WORK, now);

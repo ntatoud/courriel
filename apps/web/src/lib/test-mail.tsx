@@ -5,14 +5,20 @@ import { page } from "vite-plus/test/browser";
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 
 import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { ConnectPage } from "#/modules/accounts/connect-page.tsx";
+import { LastMailbox } from "#/modules/accounts/last-mailbox.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
+import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
 const MAIL = "/api/mail";
-export const ACCOUNT = `${MAIL}/account`;
+export const ACCOUNTS = `${MAIL}/accounts`;
 export const CONVERSATIONS = `${MAIL}/conversations`;
 
 export const me = { address: "ada@example.com", name: "Ada Lovelace" };
+
+export const MAILBOX = `/mail/u/${me.address}`;
+
 export const grace = { address: "grace@example.com", name: "Grace Hopper" };
 
 export const summary = (id: string, subject: string) => ({
@@ -74,7 +80,7 @@ export const bills = {
 };
 
 export const answers = new Map<string, unknown>([
-  [ACCOUNT, { email: me.address }],
+  [ACCOUNTS, [{ email: me.address }]],
   [CONVERSATIONS, { conversations: [summary("900", "Invoice")], next: null }],
   [
     `${CONVERSATIONS}/900`,
@@ -90,10 +96,11 @@ export const answers = new Map<string, unknown>([
 ]);
 
 const List = () => {
-  const { folder = "inbox" } = useParams({ strict: false });
+  const { account = "", folder = "inbox" } = useParams({ strict: false });
 
   return (
     <MailPage
+      account={account}
       folder={folder}
       openId={null}
       search={useSearch({ strict: false })}
@@ -104,10 +111,15 @@ const List = () => {
 };
 
 const Reading = () => {
-  const { conversation = "", folder = "inbox" } = useParams({ strict: false });
+  const {
+    account = "",
+    conversation = "",
+    folder = "inbox",
+  } = useParams({ strict: false });
 
   return (
     <MailPage
+      account={account}
       folder={folder}
       openId={conversation}
       search={useSearch({ strict: false })}
@@ -117,9 +129,23 @@ const Reading = () => {
   );
 };
 
-export const renderMail = async (at = "/mail/inbox") =>
+const Old = () => {
+  const { folder = "inbox" } = useParams({ strict: false });
+
+  return <LastMailbox folder={folder} search={useSearch({ strict: false })} />;
+};
+
+const Connect = () => <ConnectPage account={null} />;
+
+export const renderMail = async (at = `${MAILBOX}/inbox`) =>
   await renderRoutes(
-    { "/mail/$folder": List, "/mail/$folder/$conversation": Reading },
+    {
+      "/connect": Connect,
+      "/mail/$folder": Old,
+      "/mail/u/$account/$folder": List,
+      "/mail/u/$account/$folder/$conversation": Reading,
+      "/settings": SettingsPage,
+    },
     { at, toasts: true }
   );
 
@@ -128,6 +154,7 @@ const HEIGHT = 800;
 const CHANGES = `${CONVERSATIONS}/changes`;
 const DRAFTS = `${MAIL}/drafts`;
 const DONE = 204;
+const SAVED = { body: { messageId: "<draft@example.com>" }, status: 200 };
 
 const SUBJECTS = new Map([
   ["1", "Invoice"],
@@ -190,7 +217,7 @@ export const stubMail = async (
     }
 
     if (path === DRAFTS) {
-      return { body: { messageId: "<draft@example.com>" }, status: 200 };
+      return SAVED;
     }
 
     if (method !== "GET") {
@@ -216,5 +243,73 @@ export const stubMail = async (
         },
       status: 200,
     };
+  });
+};
+
+const REFUSED = { body: { _tag: "MailCredentialsRefused" }, status: 403 };
+
+export const engines = "ada@engines.example";
+
+/**
+ * Two accounts, `me` then `engines`, each with one unread conversation of its own. `held` keeps back the answers about
+ * an account; `refused` is one whose app password Google no longer takes.
+ */
+export const stubAccounts = async ({
+  held = new Map(),
+  refused = null,
+  send = () => ({ status: DONE }),
+}: {
+  readonly held?: ReadonlyMap<string, Promise<void>>;
+  readonly refused?: string | null;
+  readonly send?: () => { readonly status: number };
+} = {}) => {
+  await page.viewport(WIDTH, HEIGHT);
+
+  const connected = new Map([
+    [me.address, summary("1", "Invoice")],
+    [engines, summary("2", "Payroll")],
+  ]);
+
+  const readOf = (path: string, account: string) => {
+    const mail = connected.get(account);
+    const after = held.get(account);
+
+    if (mail === undefined || account === refused) {
+      return REFUSED;
+    }
+
+    const body =
+      path === CONVERSATIONS
+        ? { conversations: [mail], next: null }
+        : answers.get(path);
+
+    return after === undefined
+      ? { body, status: 200 }
+      : { after, body, status: 200 };
+  };
+
+  return stubApi(({ method, path, query }) => {
+    const account = query?.account ?? "";
+
+    if (method === "DELETE") {
+      connected.delete(account);
+
+      return { status: DONE };
+    }
+
+    if (path === DRAFTS) {
+      return SAVED;
+    }
+
+    if (method !== "GET") {
+      return send();
+    }
+
+    return path === ACCOUNTS
+      ? {
+          body: [...connected.keys()].map((email) => ({ email })),
+          status: 200,
+        }
+      : readOf(path, account);
   });
 };

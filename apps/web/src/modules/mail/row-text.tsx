@@ -6,6 +6,7 @@ import { formatMoment } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
 import { Badge } from "@courriel/ui/badge";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { namesOf } from "#/modules/mail/correspondents.ts";
 
 const Labels = ({
@@ -27,13 +28,13 @@ const Labels = ({
 
 const Who = ({
   conversation: { count, hasDraft, senders, to },
-  email,
   folder,
 }: {
   readonly conversation: ConversationSummary;
-  readonly email: string;
   readonly folder: string;
 }) => {
+  const email = useAccount();
+
   const isOutgoing =
     folder === "sent" || folder === "drafts" || senders.length === 0;
 
@@ -60,12 +61,10 @@ const Who = ({
 
 export const RowText = ({
   conversation,
-  email,
   folder,
   now,
 }: {
   readonly conversation: ConversationSummary;
-  readonly email: string;
   readonly folder: string;
   readonly now: Date;
 }) => {
@@ -75,7 +74,7 @@ export const RowText = ({
   return (
     <>
       <span className="flex items-baseline gap-3">
-        <Who conversation={conversation} email={email} folder={folder} />
+        <Who conversation={conversation} folder={folder} />
         {date === null ? null : (
           <time
             className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums"

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
-import { renderMail, stubMail } from "#/lib/test-mail.tsx";
+import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 import { ShortcutsList } from "#/modules/shortcuts/shortcuts-list.tsx";
@@ -39,7 +39,7 @@ describe(ShortcutsList, () => {
       .toHaveAccessibleDescription("H I");
     await cleanup();
 
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     const archive = page.getByRole("button", { name: "Archive" }).last();
     await userEvent.hover(archive);
     await expect

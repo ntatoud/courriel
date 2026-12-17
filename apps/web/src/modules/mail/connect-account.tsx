@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
 import { MailCredentials } from "@courriel/contracts/mail/credentials";
@@ -15,6 +16,7 @@ import { m } from "@courriel/i18n/messages";
 
 import { api } from "#/lib/api.ts";
 import { PageHeader } from "#/modules/app/page-header.tsx";
+import { restartMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const APP_PASSWORDS_URL = "https://myaccount.google.com/apppasswords";
@@ -36,16 +38,26 @@ const renderPassword = (field: FieldComponents) => (
   </field.Root>
 );
 
-export const ConnectAccount = () => {
+export const ConnectAccount = ({
+  account,
+}: {
+  readonly account: string | null;
+}) => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const connect = useMutation(api.mail.connect.mutationOptions());
   const offline = useOffline();
 
   const form = useAppForm({
-    ...schemaFormOptions(MailCredentials, { appPassword: "", email: "" }),
+    ...schemaFormOptions(MailCredentials, {
+      appPassword: "",
+      email: account ?? "",
+    }),
     onSubmit: async ({ value }) => {
+      const payload = decode(value);
+
       await Effect.runPromise(
-        connect.mutate({ payload: decode(value) }).pipe(
+        connect.mutate({ payload }).pipe(
           Effect.catchTags(
             {
               MailCredentialsRefused: (cause) =>
@@ -57,15 +69,31 @@ export const ConnectAccount = () => {
           )
         )
       );
-      await queryClient.resetQueries({ queryKey: api.mail.key() });
+      await queryClient.invalidateQueries({
+        queryKey: api.mail.accounts.key(),
+      });
+      await restartMail(queryClient, payload.email);
+      await navigate({
+        params: { account: payload.email, folder: "inbox" },
+        replace: true,
+        to: "/mail/u/$account/$folder",
+      });
     },
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <PageHeader
-        description={m.mail_connect_description()}
-        title={m.mail_connect_title()}
+        description={
+          account === null
+            ? m.mail_connect_description()
+            : m.accounts_refused_description({ email: account })
+        }
+        title={
+          account === null
+            ? m.mail_connect_title()
+            : m.accounts_reconnect_title()
+        }
       />
       <SubmitBlocked value={offline ? m.mail_connect_offline() : null}>
         <form.AppForm>

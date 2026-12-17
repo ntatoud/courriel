@@ -20,7 +20,9 @@ import {
 } from "@courriel/ui/responsive-dialog";
 
 import { api } from "#/lib/api.ts";
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
+import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const LabelForm = Schema.Struct({ name: LabelName });
@@ -42,6 +44,7 @@ const NameForm = ({
   readonly label: string | null;
   readonly onDone: (name: string) => Promise<void>;
 }) => {
+  const account = useAccount();
   const queryClient = useQueryClient();
   const create = useMutation(api.mail.createLabel.mutationOptions());
   const rename = useMutation(api.mail.renameLabel.mutationOptions());
@@ -55,8 +58,11 @@ const NameForm = ({
       if (name !== label) {
         await Effect.runPromise(
           (label === null
-            ? create.mutate({ payload: { name } })
-            : rename.mutate({ payload: { name: label, to: name } })
+            ? create.mutate({ payload: { name }, query: { account } })
+            : rename.mutate({
+                payload: { name: label, to: name },
+                query: { account },
+              })
           ).pipe(
             Effect.catchTags(
               {
@@ -72,9 +78,7 @@ const NameForm = ({
       }
 
       await onDone(name);
-      await queryClient.invalidateQueries({
-        queryKey: api.mail.key(),
-      });
+      await refreshMail(queryClient, account);
     },
   });
 

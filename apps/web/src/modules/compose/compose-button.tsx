@@ -4,6 +4,7 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { useCompose } from "#/modules/compose/compose-context.ts";
 import { blankDraft } from "#/modules/compose/draft.ts";
 
@@ -17,6 +18,7 @@ export const ComposeButton = ({
   readonly isCompact?: boolean;
   readonly onCompose?: (() => void) | undefined;
 }) => {
+  const account = useAccount();
   const { write } = useCompose();
 
   return (
@@ -27,7 +29,7 @@ export const ComposeButton = ({
             className={className}
             onClick={() => {
               onCompose?.();
-              write(blankDraft());
+              write(blankDraft(account));
             }}
           />
         }

@@ -9,16 +9,26 @@ import { RecipientsField } from "#/modules/compose/recipients-field.tsx";
 /** Who the message goes to and what it is about; the copies show once asked for, or filled. */
 export const ComposerFields = ({
   draft,
+  hasSender,
   onChange,
 }: {
   readonly draft: Draft;
+  readonly hasSender: boolean;
   readonly onChange: (changes: Partial<Draft>) => void;
 }) => {
-  const { bcc, cc, subject, to } = draft;
+  const { account, bcc, cc, subject, to } = draft;
   const [hasCopies, setHasCopies] = useState(cc.length + bcc.length > 0);
 
   return (
     <div className="shrink-0 px-4 text-sm">
+      {hasSender ? (
+        <p className="flex h-11 items-center gap-2 border-b">
+          <span className="text-muted-foreground w-10 shrink-0">
+            {m.compose_from()}
+          </span>
+          <span className="min-w-0 truncate">{account}</span>
+        </p>
+      ) : null}
       <RecipientsField
         aside={
           hasCopies ? null : (
@@ -34,6 +44,7 @@ export const ComposerFields = ({
           )
         }
         hasFocus={to.length === 0}
+        account={account}
         label={m.compose_to()}
         onChange={(people) => {
           onChange({ to: people });
@@ -43,6 +54,7 @@ export const ComposerFields = ({
       {hasCopies ? (
         <>
           <RecipientsField
+            account={account}
             label={m.compose_cc()}
             onChange={(people) => {
               onChange({ cc: people });
@@ -50,6 +62,7 @@ export const ComposerFields = ({
             people={cc}
           />
           <RecipientsField
+            account={account}
             label={m.compose_bcc()}
             onChange={(people) => {
               onChange({ bcc: people });

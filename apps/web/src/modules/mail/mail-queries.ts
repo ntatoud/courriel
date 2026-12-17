@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
-import type { InfiniteData } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 
 import type { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
@@ -9,16 +9,37 @@ import { retryRead } from "#/modules/mail/retry-read.ts";
 
 const NEW_MAIL_CHECK_MS = 60_000;
 
-export const foldersQuery = () =>
+const KEPT_MS = 86_400_000;
+
+const REFUSED = "MailCredentialsRefused";
+
+type Failure = { readonly _tag: string } | null;
+
+/** Whether Google no longer takes the app password of the account. */
+export const isRefused = (error: Failure) => error?._tag === REFUSED;
+
+// WARNING: each try with a refused password is a failed login, which Google may lock the account for.
+const reading = {
+  enabled: ({ state }: { readonly state: { readonly error: Failure } }) =>
+    !isRefused(state.error),
+  retry: retryRead,
+};
+
+export const foldersQuery = (account: string) =>
   api.mail.folders.queryOptions({
+    ...reading,
+    input: { query: { account } },
     refetchInterval: NEW_MAIL_CHECK_MS,
     refetchIntervalInBackground: true,
-    retry: retryRead,
   });
 
-export const conversationsKey = (folder: string, search = "") =>
+export const conversationsKey = (
+  account: string,
+  folder: string,
+  search = ""
+) =>
   api.mail.conversations.key({
-    input: { query: { folder, ...(search !== "" && { search }) } },
+    input: { query: { account, folder, ...(search !== "" && { search }) } },
     type: "query",
   });
 
@@ -41,8 +62,14 @@ const distinct = ({ pages }: InfiniteData<ConversationList, Page>) => {
 };
 
 /** The conversations of a folder, loaded a page at a time, each once: a page may repeat one of the page before. */
-export const conversationsQuery = (folder: string, search: string) =>
+export const conversationsQuery = (
+  account: string,
+  folder: string,
+  search: string
+) =>
   infiniteQueryOptions({
+    ...reading,
+    ...(search === "" && { gcTime: KEPT_MS }),
     getNextPageParam: ({ next }: ConversationList) => next,
     initialPageParam: FIRST_PAGE,
     placeholderData: keepPreviousData,
@@ -56,6 +83,7 @@ export const conversationsQuery = (folder: string, search: string) =>
       await api.mail.conversations.fetch(
         {
           query: {
+            account,
             folder,
             ...(pageParam !== null && { before: pageParam }),
             ...(search !== "" && { search }),
@@ -63,14 +91,60 @@ export const conversationsQuery = (folder: string, search: string) =>
         },
         { signal }
       ),
-    queryKey: conversationsKey(folder, search),
+    queryKey: conversationsKey(account, folder, search),
     refetchInterval: search === "" && NEW_MAIL_CHECK_MS,
-    retry: retryRead,
     select: distinct,
   });
 
-export const conversationQuery = (folder: string, id: string) =>
+export const conversationQuery = (
+  account: string,
+  folder: string,
+  id: string
+) =>
   api.mail.conversation.queryOptions({
-    input: { params: { id }, query: { folder } },
-    retry: retryRead,
+    ...reading,
+    input: { params: { id }, query: { account, folder } },
   });
+
+export const contactsQuery = (account: string) =>
+  api.mail.contacts.queryOptions({
+    ...reading,
+    input: { query: { account } },
+    staleTime: Infinity,
+  });
+
+const ofAccount = (account: string) =>
+  ({ input: { query: { account } }, type: "query" }) as const;
+
+const mailKeys = (account: string) => [
+  api.mail.folders.key(ofAccount(account)),
+  api.mail.conversations.key(ofAccount(account)),
+  api.mail.conversation.key(ofAccount(account)),
+];
+
+export const accountKeys = (account: string) => [
+  ...mailKeys(account),
+  api.mail.contacts.key(ofAccount(account)),
+];
+
+export const refreshMail = async (
+  queryClient: QueryClient,
+  account: string
+) => {
+  await Promise.all(
+    mailKeys(account).map(async (queryKey) => {
+      await queryClient.invalidateQueries({ queryKey });
+    })
+  );
+};
+
+export const restartMail = async (
+  queryClient: QueryClient,
+  account: string
+) => {
+  await Promise.all(
+    accountKeys(account).map(async (queryKey) => {
+      await queryClient.resetQueries({ queryKey });
+    })
+  );
+};

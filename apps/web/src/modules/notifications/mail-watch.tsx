@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 
+import { m } from "@courriel/i18n/messages";
 import { usePreference } from "@courriel/ui/preferences";
 
 import { api } from "#/lib/api.ts";
+import type { Account } from "#/modules/accounts/account.ts";
+import {
+  unreadIn,
+  useAccountStates,
+} from "#/modules/accounts/use-account-states.ts";
 import { namesOf } from "#/modules/mail/correspondents.ts";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
 import { badgeApp } from "#/modules/notifications/app-badge.ts";
@@ -18,15 +24,19 @@ const INBOX = "inbox";
 
 const MOST_AT_ONCE = 3;
 
-/** Says what waits in the inbox outside the page: in the tab, on the app's icon, and in a notification for new mail while the User looks elsewhere. */
-export const MailWatch = ({ email }: { readonly email: string }) => {
-  const { history } = useRouter();
+const AccountWatch = ({
+  account,
+  isAlone,
+  isShown,
+}: {
+  readonly account: string;
+  readonly isAlone: boolean;
+  readonly isShown: boolean;
+}) => {
+  const { buildLocation, history } = useRouter();
   const { value } = usePreference(usePreferences().notifications);
-  const { data: folders } = useQuery(foldersQuery());
+  const { data: folders } = useQuery(foldersQuery(account));
   const since = useRef<Date | null>(null);
-  const unread = folders?.find(({ id }) => id === INBOX)?.unread ?? 0;
-
-  useOpenedNotice();
 
   const open = (path: string) => {
     history.push(path);
@@ -37,23 +47,33 @@ export const MailWatch = ({ email }: { readonly email: string }) => {
     since.current = new Date();
 
     const isWanted = value === "on" && permissionNow() === "granted";
+    const isSeen = isShown && document.hasFocus();
 
-    if (current === null || document.hasFocus() || !isWanted) {
+    if (current === null || isSeen || !isWanted) {
       return;
     }
 
     try {
       const { conversations } = await api.mail.conversations.fetch({
-        query: { folder: INBOX },
+        query: { account, background: "true", folder: INBOX },
       });
 
       const told = newMailIn(conversations, current)
         .slice(0, MOST_AT_ONCE)
-        .map(({ id, senders, snippet, subject }) => ({
-          body: [subject, snippet].filter(Boolean).join("\n"),
-          path: `/mail/${INBOX}/${id}`,
-          title: namesOf(senders.slice(-1), email),
-        }));
+        .map(({ id, senders, snippet, subject }) => {
+          const sender = namesOf(senders.slice(-1), account);
+
+          return {
+            body: [subject, snippet].filter(Boolean).join("\n"),
+            path: buildLocation({
+              params: { account, conversation: id, folder: INBOX },
+              to: "/mail/u/$account/$folder/$conversation",
+            }).href,
+            title: isAlone
+              ? sender
+              : m.notifications_title({ account, name: sender }),
+          };
+        });
 
       await Promise.all(
         told.map(async (notice) => {
@@ -66,16 +86,38 @@ export const MailWatch = ({ email }: { readonly email: string }) => {
   });
 
   useEffect(() => {
-    void badgeApp(unread);
-
-    return markTitle(unread);
-  }, [unread]);
-
-  useEffect(() => {
     if (folders !== undefined) {
       void tell();
     }
   }, [folders]);
 
   return null;
+};
+
+/** Says what waits in every inbox outside the page: in the tab, on the app's icon, and in a notification for new mail the User does not have in sight. */
+export const MailWatch = ({
+  accounts,
+  shown,
+}: {
+  readonly accounts: readonly Account[];
+  readonly shown: string;
+}) => {
+  const unread = unreadIn(useAccountStates(accounts));
+
+  useOpenedNotice();
+
+  useEffect(() => {
+    void badgeApp(unread);
+
+    return markTitle(unread);
+  }, [unread]);
+
+  return accounts.map(({ email }) => (
+    <AccountWatch
+      account={email}
+      isAlone={accounts.length === 1}
+      isShown={email === shown}
+      key={email}
+    />
+  ));
 };

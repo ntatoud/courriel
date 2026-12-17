@@ -5,8 +5,9 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { Folder } from "@courriel/contracts/mail/folder";
 import { SidebarProvider } from "@courriel/ui/sidebar";
 
-import { bills, stubMail } from "#/lib/test-mail.tsx";
+import { bills, MAILBOX, me, stubMail } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
+import { AccountContext } from "#/modules/accounts/account-context.ts";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 
 const LABELS = [new Folder(bills)];
@@ -15,16 +16,18 @@ const Labels = () => {
   const { folder = "inbox" } = useParams({ strict: false });
 
   return (
-    <SidebarProvider onOpenChange={vi.fn<() => void>()} open>
-      <LabelsNav folder={folder} labels={LABELS} />
-    </SidebarProvider>
+    <AccountContext value={me.address}>
+      <SidebarProvider onOpenChange={vi.fn<() => void>()} open>
+        <LabelsNav folder={folder} labels={LABELS} />
+      </SidebarProvider>
+    </AccountContext>
   );
 };
 
 const renderLabels = async (folder = "inbox") =>
   await renderRoutes(
-    { "/mail/$folder": Labels },
-    { at: `/mail/${encodeURIComponent(folder)}`, toasts: true }
+    { "/mail/u/$account/$folder": Labels },
+    { at: `${MAILBOX}/${encodeURIComponent(folder)}`, toasts: true }
   );
 
 const name = page.getByRole("textbox", { name: "Name" });
@@ -92,7 +95,9 @@ describe("labels", () => {
       page.getByRole("button", { name: "Delete the label" })
     );
 
-    await expect.poll(() => router.state.location.pathname).toBe("/mail/inbox");
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${MAILBOX}/inbox`);
     expect(sent).toMatchObject([
       { body: { name: bills.name }, path: "/api/mail/labels/delete" },
     ]);

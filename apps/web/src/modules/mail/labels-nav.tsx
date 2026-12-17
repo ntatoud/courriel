@@ -21,10 +21,12 @@ import {
 import { toast } from "@courriel/ui/toast";
 
 import { api } from "#/lib/api.ts";
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
 import { LabelsMenu } from "#/modules/mail/labels-menu.tsx";
+import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const LabelMenu = ({
@@ -66,6 +68,7 @@ export const LabelsNav = ({
   readonly labels: readonly Folder[];
 }) => {
   const [naming, setNaming] = useState<Naming>({ isOpen: false, label: null });
+  const account = useAccount();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const confirmDelete = useConfirm<null>();
@@ -78,7 +81,10 @@ export const LabelsNav = ({
   };
 
   const goTo = async (next: string) => {
-    await navigate({ params: { folder: next }, to: "/mail/$folder" });
+    await navigate({
+      params: { account, folder: next },
+      to: "/mail/u/$account/$folder",
+    });
   };
 
   const remove = async (name: string) => {
@@ -87,7 +93,7 @@ export const LabelsNav = ({
     }
 
     const isDone = await Effect.runPromise(
-      mutate({ payload: { name } }).pipe(
+      mutate({ payload: { name }, query: { account } }).pipe(
         Effect.match({ onFailure: () => false, onSuccess: () => true })
       )
     );
@@ -102,9 +108,7 @@ export const LabelsNav = ({
       await goTo("inbox");
     }
 
-    await queryClient.invalidateQueries({
-      queryKey: api.mail.key(),
-    });
+    await refreshMail(queryClient, account);
   };
 
   return (

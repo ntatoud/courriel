@@ -5,6 +5,7 @@ import { formatDateTime } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
 import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { DraftBar } from "#/modules/compose/draft-bar.tsx";
 import { MessageMenu } from "#/modules/compose/message-menu.tsx";
 import { AttachmentList } from "#/modules/mail/attachment-list.tsx";
@@ -20,12 +21,12 @@ const previewOf = ({ html, text }: ConversationMessage) =>
   );
 
 const Recipients = ({
-  email,
   message: { bcc, cc, to },
 }: {
-  readonly email: string;
   readonly message: ConversationMessage;
 }) => {
+  const account = useAccount();
+
   const said = [
     { people: to, say: m.mail_to_details },
     { people: cc, say: m.mail_cc_details },
@@ -35,7 +36,7 @@ const Recipients = ({
       ? []
       : [
           say({
-            names: people.map((person) => fullName(person, email)).join(", "),
+            names: people.map((person) => fullName(person, account)).join(", "),
           }),
         ]
   );
@@ -48,19 +49,18 @@ const Recipients = ({
 };
 
 export const MessageCard = ({
-  email,
   folder,
   defaultOpen,
   message,
 }: {
-  readonly email: string;
   readonly folder: string;
   readonly defaultOpen: boolean;
   readonly message: ConversationMessage;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const account = useAccount();
   const { attachments, date, draft, from, html, text, unsubscribe } = message;
-  const name = fullName(from, email);
+  const name = fullName(from, account);
 
   return (
     <div className="bg-card overflow-hidden rounded-lg border">
@@ -102,19 +102,14 @@ export const MessageCard = ({
           </div>
           <div className="flex items-start gap-3">
             {isOpen ? (
-              <Recipients email={email} message={message} />
+              <Recipients message={message} />
             ) : (
               <p className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
                 {previewOf(message)}
               </p>
             )}
             {draft ? null : (
-              <MessageMenu
-                email={email}
-                folder={folder}
-                message={message}
-                name={name}
-              />
+              <MessageMenu folder={folder} message={message} name={name} />
             )}
           </div>
         </div>

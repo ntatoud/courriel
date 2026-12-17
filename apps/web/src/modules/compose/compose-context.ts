@@ -5,8 +5,8 @@ import type { Draft } from "#/modules/compose/draft.ts";
 interface Compose {
   /** Opens a message to write; the one open before it goes to Gmail's drafts. */
   readonly write: (draft: Draft) => void;
-  /** Opens again the message the app went away with, once. */
-  readonly restore: (email: string) => void;
+  /** Opens again the message the app went away with in an account, once; with another open, it goes to Gmail's drafts. */
+  readonly restore: (account: string) => void;
   readonly discard: (draft: Draft) => void;
 }
 

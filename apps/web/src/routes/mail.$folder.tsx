@@ -1,25 +1,14 @@
-import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Schema } from "effect";
 
+import { LastMailbox } from "#/modules/accounts/last-mailbox.tsx";
 import { pageTitle } from "#/modules/app/page-title.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
-import { MailPage } from "#/modules/mail/mail-page.tsx";
 import { MailSearch } from "#/modules/mail/mail-search.ts";
 
-const Page = () => {
-  const { folder } = Route.useParams();
-  const { conversation } = useParams({ strict: false });
-
-  return (
-    <MailPage
-      folder={folder}
-      openId={conversation ?? null}
-      search={Route.useSearch()}
-    >
-      <Outlet />
-    </MailPage>
-  );
-};
+const Page = () => (
+  <LastMailbox {...Route.useParams()} search={Route.useSearch()} />
+);
 
 const searchOptions = {
   validateSearch: Schema.toStandardSchemaV1(MailSearch),

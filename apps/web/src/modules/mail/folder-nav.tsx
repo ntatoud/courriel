@@ -1,10 +1,9 @@
-import { RiKeyboardLine, RiSettings3Line } from "@remixicon/react";
-import { Link } from "@tanstack/react-router";
+import { RiKeyboardLine } from "@remixicon/react";
 
 import { Logo } from "@courriel/brand/logo";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { m } from "@courriel/i18n/messages";
-import { Button, buttonVariants } from "@courriel/ui/button";
+import { Button } from "@courriel/ui/button";
 import {
   SidebarContent,
   SidebarFooter,
@@ -18,6 +17,8 @@ import {
 } from "@courriel/ui/sidebar";
 import { Skeleton } from "@courriel/ui/skeleton";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
+import { AccountMenu } from "#/modules/accounts/account-menu.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
@@ -60,11 +61,9 @@ const Folders = ({
 };
 
 export const FolderNav = ({
-  email,
   folder,
   onHelp,
 }: {
-  readonly email: string;
   readonly folder: string;
   readonly onHelp: () => void;
 }) => {
@@ -104,7 +103,7 @@ export const FolderNav = ({
               loadFailed: m.mail_folders_failed,
               loading: m.mail_folders_loading,
             }}
-            options={foldersQuery()}
+            options={foldersQuery(useAccount())}
             skeleton={<FoldersSkeleton />}
           >
             {(folders) => <Folders folder={folder} folders={folders} />}
@@ -112,16 +111,9 @@ export const FolderNav = ({
         </nav>
       </SidebarContent>
       <SidebarFooter
-        className={`pb-safe-2 items-center pt-2 ${isCollapsed ? "flex-col" : "gap-2 pr-2 pl-5"}`}
+        className={`pb-safe-2 items-center pt-2 ${isCollapsed ? "flex-col px-2" : "gap-1 px-2"}`}
       >
-        {isCollapsed ? null : (
-          <p
-            className="text-sidebar-foreground/70 min-w-0 flex-1 truncate text-xs"
-            title={email}
-          >
-            {email}
-          </p>
-        )}
+        <AccountMenu />
         <SidebarTooltip
           isIcon
           label={m.mail_shortcuts()}
@@ -135,18 +127,6 @@ export const FolderNav = ({
           }
         >
           <RiKeyboardLine aria-hidden />
-        </SidebarTooltip>
-        <SidebarTooltip
-          isIcon
-          label={m.settings_title()}
-          render={
-            <Link
-              className={buttonVariants({ size: "icon", variant: "ghost" })}
-              to="/settings"
-            />
-          }
-        >
-          <RiSettings3Line aria-hidden />
         </SidebarTooltip>
       </SidebarFooter>
       {isMobile ? null : <SidebarRail />}

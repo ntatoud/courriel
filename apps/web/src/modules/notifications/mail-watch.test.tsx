@@ -10,7 +10,7 @@ import { NotificationsSetting } from "#/modules/notifications/notifications-sett
 const Watched = () => (
   <>
     <title>Inbox</title>
-    <MailWatch email={me.address} />
+    <MailWatch accounts={[{ email: me.address }]} shown={me.address} />
   </>
 );
 

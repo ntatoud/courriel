@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { renderMail, stubMail } from "#/lib/test-mail.tsx";
+import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 
 const row = (name: RegExp) => page.getByRole("link", { name });
@@ -15,11 +15,11 @@ describe(MailShortcuts, () => {
     await userEvent.keyboard("jj");
     await expect
       .poll(() => router.state.location.pathname)
-      .toBe("/mail/inbox/2");
+      .toBe(`${MAILBOX}/inbox/2`);
 
     await userEvent.keyboard("#");
     await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/mail/inbox/3");
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox/3`);
 
     await userEvent.keyboard("z");
     await expect.element(row(/Lunch/u)).toBeVisible();
@@ -34,7 +34,7 @@ describe(MailShortcuts, () => {
 
   it("acts on the selection rather than on the open conversation", async () => {
     const sent = await stubMail();
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     await userEvent.hover(row(/Photos/u));
     await userEvent.click(
       page.getByRole("checkbox", { name: "Select the conversation" }).last()

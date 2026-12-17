@@ -10,17 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as MailFolderRouteImport } from './routes/mail.$folder'
-import { Route as MailFolderIndexRouteImport } from './routes/mail.$folder.index'
-import { Route as MailFolderConversationRouteImport } from './routes/mail.$folder.$conversation'
+import { Route as MailFolderConversationRouteImport } from './routes/mail.$folder_.$conversation'
+import { Route as MailUAccountFolderRouteImport } from './routes/mail.u.$account.$folder'
+import { Route as MailUAccountFolderIndexRouteImport } from './routes/mail.u.$account.$folder.index'
+import { Route as MailUAccountFolderConversationRouteImport } from './routes/mail.u.$account.$folder.$conversation'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
@@ -48,86 +56,118 @@ const MailFolderRoute = MailFolderRouteImport.update({
   path: '/mail/$folder',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MailFolderIndexRoute = MailFolderIndexRouteImport.update({
+const MailFolderConversationRoute = MailFolderConversationRouteImport.update({
+  id: '/mail/$folder_/$conversation',
+  path: '/mail/$folder/$conversation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MailUAccountFolderRoute = MailUAccountFolderRouteImport.update({
+  id: '/mail/u/$account/$folder',
+  path: '/mail/u/$account/$folder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MailUAccountFolderIndexRoute = MailUAccountFolderIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => MailFolderRoute,
+  getParentRoute: () => MailUAccountFolderRoute,
 } as any)
-const MailFolderConversationRoute = MailFolderConversationRouteImport.update({
-  id: '/$conversation',
-  path: '/$conversation',
-  getParentRoute: () => MailFolderRoute,
-} as any)
+const MailUAccountFolderConversationRoute =
+  MailUAccountFolderConversationRouteImport.update({
+    id: '/$conversation',
+    path: '/$conversation',
+    getParentRoute: () => MailUAccountFolderRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
-  '/mail/$folder': typeof MailFolderRouteWithChildren
+  '/mail/$folder': typeof MailFolderRoute
   '/mail/$folder/$conversation': typeof MailFolderConversationRoute
-  '/mail/$folder/': typeof MailFolderIndexRoute
+  '/mail/u/$account/$folder': typeof MailUAccountFolderRouteWithChildren
+  '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
+  '/mail/u/$account/$folder/': typeof MailUAccountFolderIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/mail/$folder': typeof MailFolderRoute
   '/mail/$folder/$conversation': typeof MailFolderConversationRoute
-  '/mail/$folder': typeof MailFolderIndexRoute
+  '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
+  '/mail/u/$account/$folder': typeof MailUAccountFolderIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/connect': typeof ConnectRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
-  '/mail/$folder': typeof MailFolderRouteWithChildren
-  '/mail/$folder/$conversation': typeof MailFolderConversationRoute
-  '/mail/$folder/': typeof MailFolderIndexRoute
+  '/mail/$folder': typeof MailFolderRoute
+  '/mail/$folder_/$conversation': typeof MailFolderConversationRoute
+  '/mail/u/$account/$folder': typeof MailUAccountFolderRouteWithChildren
+  '/mail/u/$account/$folder/$conversation': typeof MailUAccountFolderConversationRoute
+  '/mail/u/$account/$folder/': typeof MailUAccountFolderIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/connect'
     | '/manifest.webmanifest'
     | '/robots.txt'
     | '/settings'
     | '/api/$'
     | '/mail/$folder'
     | '/mail/$folder/$conversation'
-    | '/mail/$folder/'
+    | '/mail/u/$account/$folder'
+    | '/mail/u/$account/$folder/$conversation'
+    | '/mail/u/$account/$folder/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/connect'
     | '/manifest.webmanifest'
     | '/robots.txt'
     | '/settings'
     | '/api/$'
-    | '/mail/$folder/$conversation'
     | '/mail/$folder'
+    | '/mail/$folder/$conversation'
+    | '/mail/u/$account/$folder/$conversation'
+    | '/mail/u/$account/$folder'
   id:
     | '__root__'
     | '/'
+    | '/connect'
     | '/manifest.webmanifest'
     | '/robots.txt'
     | '/settings'
     | '/api/$'
     | '/mail/$folder'
-    | '/mail/$folder/$conversation'
-    | '/mail/$folder/'
+    | '/mail/$folder_/$conversation'
+    | '/mail/u/$account/$folder'
+    | '/mail/u/$account/$folder/$conversation'
+    | '/mail/u/$account/$folder/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConnectRoute: typeof ConnectRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SettingsRoute: typeof SettingsRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  MailFolderRoute: typeof MailFolderRouteWithChildren
+  MailFolderRoute: typeof MailFolderRoute
+  MailFolderConversationRoute: typeof MailFolderConversationRoute
+  MailUAccountFolderRoute: typeof MailUAccountFolderRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +177,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manifest.webmanifest': {
@@ -174,44 +221,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MailFolderRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mail/$folder/': {
-      id: '/mail/$folder/'
-      path: '/'
-      fullPath: '/mail/$folder/'
-      preLoaderRoute: typeof MailFolderIndexRouteImport
-      parentRoute: typeof MailFolderRoute
-    }
-    '/mail/$folder/$conversation': {
-      id: '/mail/$folder/$conversation'
-      path: '/$conversation'
+    '/mail/$folder_/$conversation': {
+      id: '/mail/$folder_/$conversation'
+      path: '/mail/$folder/$conversation'
       fullPath: '/mail/$folder/$conversation'
       preLoaderRoute: typeof MailFolderConversationRouteImport
-      parentRoute: typeof MailFolderRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/mail/u/$account/$folder': {
+      id: '/mail/u/$account/$folder'
+      path: '/mail/u/$account/$folder'
+      fullPath: '/mail/u/$account/$folder'
+      preLoaderRoute: typeof MailUAccountFolderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mail/u/$account/$folder/': {
+      id: '/mail/u/$account/$folder/'
+      path: '/'
+      fullPath: '/mail/u/$account/$folder/'
+      preLoaderRoute: typeof MailUAccountFolderIndexRouteImport
+      parentRoute: typeof MailUAccountFolderRoute
+    }
+    '/mail/u/$account/$folder/$conversation': {
+      id: '/mail/u/$account/$folder/$conversation'
+      path: '/$conversation'
+      fullPath: '/mail/u/$account/$folder/$conversation'
+      preLoaderRoute: typeof MailUAccountFolderConversationRouteImport
+      parentRoute: typeof MailUAccountFolderRoute
     }
   }
 }
 
-interface MailFolderRouteChildren {
-  MailFolderConversationRoute: typeof MailFolderConversationRoute
-  MailFolderIndexRoute: typeof MailFolderIndexRoute
+interface MailUAccountFolderRouteChildren {
+  MailUAccountFolderConversationRoute: typeof MailUAccountFolderConversationRoute
+  MailUAccountFolderIndexRoute: typeof MailUAccountFolderIndexRoute
 }
 
-const MailFolderRouteChildren: MailFolderRouteChildren = {
-  MailFolderConversationRoute: MailFolderConversationRoute,
-  MailFolderIndexRoute: MailFolderIndexRoute,
+const MailUAccountFolderRouteChildren: MailUAccountFolderRouteChildren = {
+  MailUAccountFolderConversationRoute: MailUAccountFolderConversationRoute,
+  MailUAccountFolderIndexRoute: MailUAccountFolderIndexRoute,
 }
 
-const MailFolderRouteWithChildren = MailFolderRoute._addFileChildren(
-  MailFolderRouteChildren,
-)
+const MailUAccountFolderRouteWithChildren =
+  MailUAccountFolderRoute._addFileChildren(MailUAccountFolderRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConnectRoute: ConnectRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SettingsRoute: SettingsRoute,
   ApiSplatRoute: ApiSplatRoute,
-  MailFolderRoute: MailFolderRouteWithChildren,
+  MailFolderRoute: MailFolderRoute,
+  MailFolderConversationRoute: MailFolderConversationRoute,
+  MailUAccountFolderRoute: MailUAccountFolderRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

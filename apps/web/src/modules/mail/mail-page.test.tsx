@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import {
-  ACCOUNT,
+  MAILBOX,
+  ACCOUNTS,
   answers,
   bills,
   CONVERSATIONS,
@@ -30,12 +31,15 @@ describe(MailPage, () => {
     let email: string | null = null;
 
     stubApi(({ body, method, path }) => {
-      if (path !== ACCOUNT) {
+      if (path !== ACCOUNTS) {
         return { body: answers.get(path), status: 200 };
       }
 
       if (method === "GET") {
-        return { body: { email }, status: 200 };
+        return {
+          body: email === null ? [] : [{ email }],
+          status: 200,
+        };
       }
 
       if (JSON.stringify(body).includes("abcdefghijklmnop")) {
@@ -47,7 +51,7 @@ describe(MailPage, () => {
       return { body: { _tag: "MailCredentialsRefused" }, status: 403 };
     });
 
-    await renderMail();
+    await renderMail("/mail/inbox");
     await submit("my usual password");
 
     await expect
@@ -79,7 +83,7 @@ describe(MailPage, () => {
     await renderMail();
 
     await expect
-      .element(page.getByText(/Could not load your messages/u))
+      .element(page.getByRole("link", { name: "Reconnect" }))
       .toBeVisible();
     expect(tries).toBe(1);
   });
@@ -155,7 +159,7 @@ describe(MailPage, () => {
 describe(ConversationPage, () => {
   it("shows the sender's HTML where its scripts cannot run, what it quotes folded", async () => {
     stubApi(({ path }) => ({ body: answers.get(path), status: 200 }));
-    await renderMail("/mail/inbox/900");
+    await renderMail(`${MAILBOX}/inbox/900`);
 
     const frame = page.getByTitle("Content of the message");
 
@@ -173,14 +177,14 @@ describe(ConversationPage, () => {
       .element(page.getByRole("link", { name: "Download invoice.pdf" }))
       .toHaveAttribute(
         "href",
-        "/api/mail/messages/900/attachments/2?folder=inbox"
+        "/api/mail/messages/900/attachments/2?account=ada%40example.com&folder=inbox"
       );
   });
 
   it("goes back to the list on a phone", async () => {
     await page.viewport(...PHONE);
     stubApi(({ path }) => ({ body: answers.get(path), status: 200 }));
-    await renderMail("/mail/inbox/900");
+    await renderMail(`${MAILBOX}/inbox/900`);
 
     await expect
       .element(page.getByRole("link", { name: /Grace Hopper.*Invoice/u }))

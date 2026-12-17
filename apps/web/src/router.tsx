@@ -36,6 +36,7 @@ export const getRouter = () => {
     defaultNotFoundComponent: NotFoundPage,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    pathParamsAllowedCharacters: ["@"],
     routeTree,
     scrollRestoration: true,
   });

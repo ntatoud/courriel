@@ -6,6 +6,7 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { SearchInput } from "@courriel/ui/search-input";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import { FILTERS } from "#/modules/mail/mail-search.ts";
@@ -46,6 +47,7 @@ export const SearchBar = ({
   readonly folder: string;
   readonly search: typeof MailSearch.Type;
 }) => {
+  const account = useAccount();
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const { from, only = [], search: text = "" } = search;
@@ -57,10 +59,10 @@ export const SearchBar = ({
 
   const go = (to: string, next: typeof MailSearch.Type) => {
     void navigate({
-      params: { folder: to },
+      params: { account, folder: to },
       replace: text !== "",
       search: next,
-      to: "/mail/$folder",
+      to: "/mail/u/$account/$folder",
     });
   };
 

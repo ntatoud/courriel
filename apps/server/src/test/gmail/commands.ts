@@ -2,7 +2,7 @@ import type { ImapResponse } from "imapflow/lib/handler/types";
 
 import { envelopeOf, partAt, structureOf } from "#/test/gmail/mime.ts";
 import type { Entity } from "#/test/gmail/mime.ts";
-import type { MailStore, Stored } from "#/test/gmail/store.ts";
+import type { LogIn, MailStore, Stored } from "#/test/gmail/store.ts";
 
 type Token = NonNullable<ImapResponse["attributes"]>[number];
 
@@ -14,6 +14,8 @@ interface Entry {
 export interface Session {
   readonly send: (line: string) => void;
   selected: string;
+  /** The mail of the account logged in, empty until then. */
+  store: MailStore;
 }
 
 interface Call {
@@ -205,45 +207,43 @@ const expunge = (
   }
 };
 
-export const imapCommands = (
-  store: MailStore,
-  { logIn }: { readonly logIn: (user: string, password: string) => boolean }
-) => {
-  const entries = ({ selected }: Session) => store.messagesIn(selected) ?? [];
+const entries = ({ selected, store }: Session) =>
+  store.messagesIn(selected) ?? [];
 
-  const chosen = ({ args: [range], byUid, session }: Call) =>
-    entries(session).flatMap((entry, index) =>
-      isIn(valueOf(range), byUid ? entry.uid : index + 1)
-        ? [{ ...entry, seq: index + 1 }]
-        : []
-    );
+const chosen = ({ args: [range], byUid, session }: Call) =>
+  entries(session).flatMap((entry, index) =>
+    isIn(valueOf(range), byUid ? entry.uid : index + 1)
+      ? [{ ...entry, seq: index + 1 }]
+      : []
+  );
 
-  const announce = (session: Session) => {
-    session.send(`* ${entries(session).length} EXISTS`);
-  };
+const announce = (session: Session) => {
+  session.send(`* ${entries(session).length} EXISTS`);
+};
 
-  const select = ({ args: [path], session }: Call) => {
-    if (store.messagesIn(valueOf(path)) === undefined) {
-      return "NO [NONEXISTENT] Unknown Mailbox";
-    }
+const select = ({ args: [path], session }: Call) => {
+  if (session.store.messagesIn(valueOf(path)) === undefined) {
+    return "NO [NONEXISTENT] Unknown Mailbox";
+  }
 
-    session.selected = valueOf(path);
-    announce(session);
-    session.send("* OK [UIDVALIDITY 1] UIDs valid");
-    session.send(
-      String.raw`* OK [PERMANENTFLAGS (\Answered \Flagged \Draft \Deleted \Seen \*)] Limited`
-    );
+  session.selected = valueOf(path);
+  announce(session);
+  session.send("* OK [UIDVALIDITY 1] UIDs valid");
+  session.send(
+    String.raw`* OK [PERMANENTFLAGS (\Answered \Flagged \Draft \Deleted \Seen \*)] Limited`
+  );
 
-    return "OK [READ-WRITE] done";
-  };
+  return "OK [READ-WRITE] done";
+};
 
-  return new Map<string, (call: Call) => string>([
+export const imapCommands = (logIn: LogIn) =>
+  new Map<string, (call: Call) => string>([
     [
       "APPEND",
-      ({ args }) => {
+      ({ args, session }) => {
         const [, flags] = args;
 
-        store.add({
+        session.store.add({
           date: new Date().toISOString(),
           flags: listOf(flags).map(valueOf),
           labels: [String.raw`\Draft`],
@@ -266,13 +266,17 @@ export const imapCommands = (
     ["CLOSE", () => DONE],
     [
       "CREATE",
-      ({ args: [path] }) =>
-        store.addLabel(valueOf(path)) ? DONE : "NO [ALREADYEXISTS] Duplicate",
+      ({ args: [path], session }) =>
+        session.store.addLabel(valueOf(path))
+          ? DONE
+          : "NO [ALREADYEXISTS] Duplicate",
     ],
     [
       "DELETE",
-      ({ args: [path] }) =>
-        store.removeLabel(valueOf(path)) ? DONE : "NO [CANNOT] Not a label",
+      ({ args: [path], session }) =>
+        session.store.removeLabel(valueOf(path))
+          ? DONE
+          : "NO [CANNOT] Not a label",
     ],
     ["EXAMINE", select],
     [
@@ -283,7 +287,7 @@ export const imapCommands = (
         );
 
         for (const { message } of gone) {
-          store.remove(message);
+          call.session.store.remove(message);
         }
 
         expunge(call.session, gone);
@@ -318,13 +322,13 @@ export const imapCommands = (
 
         session.send(String.raw`* LIST (\HasChildren \Noselect) "/" "[Gmail]"`);
 
-        for (const { path, role } of store.list()) {
+        for (const { path, role } of session.store.list()) {
           session.send(
             `* LIST (${["\\HasNoChildren", ...(role === null ? [] : [role])].join(" ")}) "/" ${JSON.stringify(path)}`
           );
 
           if (args.length > 2) {
-            const messages = store.messagesIn(path) ?? [];
+            const messages = session.store.messagesIn(path) ?? [];
 
             const unseen = messages.filter(
               ({ message }) => !message.flags.has(String.raw`\Seen`)
@@ -341,10 +345,21 @@ export const imapCommands = (
     ],
     [
       "LOGIN",
-      ({ args: [user, password] }) =>
-        logIn(valueOf(user), valueOf(password))
-          ? DONE
-          : "NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)",
+      ({ args: [user, password], session }) => {
+        const { refusal, store } = logIn(valueOf(user), valueOf(password));
+
+        if (refusal !== undefined) {
+          return refusal;
+        }
+
+        if (store === null) {
+          return "NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)";
+        }
+
+        session.store = store;
+
+        return DONE;
+      },
     ],
     ["LSUB", () => DONE],
     [
@@ -354,7 +369,7 @@ export const imapCommands = (
         const moved = chosen(call);
 
         for (const { message } of moved) {
-          store.move(message, valueOf(path));
+          call.session.store.move(message, valueOf(path));
         }
 
         expunge(call.session, moved);
@@ -373,7 +388,7 @@ export const imapCommands = (
     [
       "SEARCH",
       (call) => {
-        const matches = readSearch(store, call.args);
+        const matches = readSearch(call.session.store, call.args);
 
         const found = entries(call.session).flatMap((entry, index) =>
           matches(entry) ? [call.byUid ? entry.uid : index + 1] : []
@@ -386,8 +401,8 @@ export const imapCommands = (
     ],
     [
       "RENAME",
-      ({ args: [path, to] }) =>
-        store.renameLabel(valueOf(path), valueOf(to))
+      ({ args: [path, to], session }) =>
+        session.store.renameLabel(valueOf(path), valueOf(to))
           ? DONE
           : "NO [ALREADYEXISTS] Duplicate",
     ],
@@ -415,4 +430,3 @@ export const imapCommands = (
       },
     ],
   ]);
-};

@@ -10,7 +10,7 @@ const Page = () => {
   return <ConversationPage folder={folder} id={conversation} />;
 };
 
-export const Route = createFileRoute("/mail/$folder/$conversation")({
+export const Route = createFileRoute("/mail/u/$account/$folder/$conversation")({
   component: Page,
   head: ({ params }) => ({
     meta: [{ title: pageTitle(folderName(params.folder)) }],

@@ -29,11 +29,14 @@ export const ComposeProvider = ({
 }) => {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const hasRestored = useRef(false);
+  const restored = useRef(new Set<string>());
   const current = useRef<Draft | null>(null);
   const later = useLater(current);
 
-  const isIdle = () => current.current === null;
+  const isLastOf =
+    ({ account }: Draft) =>
+    () =>
+      current.current?.account !== account;
 
   const open = ({ draft, isKept }: Opened) => {
     leave();
@@ -59,9 +62,9 @@ export const ComposeProvider = ({
     const isKept = opened?.isKept === true && draft === opened.draft;
 
     if (isKept || isBlank(draft)) {
-      forgetKept();
+      forgetKept(draft.account);
     } else {
-      void outbox.save(draft, isIdle);
+      void outbox.save(draft, isLastOf(draft));
     }
   };
 
@@ -74,7 +77,7 @@ export const ComposeProvider = ({
   const discard = (draft: Draft) => {
     if (draft.id === current.current?.id) {
       close();
-      forgetKept();
+      forgetKept(draft.account);
     }
 
     if (isBlank(draft)) {
@@ -95,7 +98,7 @@ export const ComposeProvider = ({
     close();
     later(m.compose_sending(), {
       run: async () => {
-        await outbox.send(draft, isIdle);
+        await outbox.send(draft, isLastOf(draft));
       },
       undo: () => {
         giveBack(draft);
@@ -107,19 +110,30 @@ export const ComposeProvider = ({
     <ComposeContext
       value={{
         discard,
-        restore: (email) => {
-          const draft = hasRestored.current ? null : keptDraft(email);
-          hasRestored.current = true;
+        restore: (account) => {
+          const draft = restored.current.has(account)
+            ? null
+            : keptDraft(account);
 
-          if (draft !== null && isIdle()) {
+          restored.current.add(account);
+
+          if (draft === null) {
+            return;
+          }
+
+          if (current.current === null) {
             giveBack(draft);
+          } else {
+            void outbox.save(draft, isLastOf(draft));
           }
         },
         write: (draft) => {
           const isNew = draft.replaces === null && draft.html === "";
 
           open({
-            draft: isNew ? { ...draft, html: signedHtml() } : draft,
+            draft: isNew
+              ? { ...draft, html: signedHtml(draft.account) }
+              : draft,
             isKept: true,
           });
         },

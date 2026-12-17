@@ -18,13 +18,18 @@ import { discardReplaced } from "#/modules/mail/lib/draft.ts";
 const PERMANENT = 500;
 
 const refusalOf = (cause: unknown) => {
+  const isPermanent =
+    Predicate.hasProperty(cause, "responseCode") &&
+    Number(cause.responseCode) >= PERMANENT;
+
   if (Predicate.hasProperty(cause, "code") && cause.code === "EAUTH") {
-    return MailCredentialsRefused.make({});
+    return isPermanent
+      ? MailCredentialsRefused.make({})
+      : MailUnreachable.make({});
   }
 
   const isRefused =
-    (Predicate.hasProperty(cause, "responseCode") &&
-      Number(cause.responseCode) >= PERMANENT) ||
+    isPermanent ||
     (Predicate.hasProperty(cause, "code") && cause.code === "EENVELOPE");
 
   return isRefused ? MessageRefused.make({}) : MailUnreachable.make({});

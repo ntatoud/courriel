@@ -9,6 +9,7 @@ import { m } from "@courriel/i18n/messages";
 import { useConfirm } from "@courriel/ui/alert-dialog";
 import { toast } from "@courriel/ui/toast";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
@@ -44,11 +45,12 @@ export const TriageProvider = ({
   readonly openId: string | null;
   readonly query: string;
 }) => {
+  const account = useAccount();
   const queryClient = useQueryClient();
   const leaveOpen = useLeaveOpen(folder, query, openId);
   const isOffline = useOffline();
   const confirmDelete = useConfirm<null>();
-  const sendChanges = useSendChanges();
+  const sendChanges = useSendChanges(account);
   const list = `${folder} ${query}`;
   const [selection, setSelection] = useState({ ids: NOTHING, list });
   const selected = selection.list === list ? selection.ids : NOTHING;
@@ -97,7 +99,7 @@ export const TriageProvider = ({
     }
 
     const { change, undo } = changeFor(asked, folder, targets);
-    const known = knownConversations(queryClient, change.ids);
+    const known = knownConversations(queryClient, account, change.ids);
 
     setSelection({ ids: NOTHING, list });
     await leaveOpen(asked, change, targets);

@@ -4,6 +4,7 @@ import type { ConversationMessage } from "@courriel/contracts/mail/conversation-
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { useCompose } from "#/modules/compose/compose-context.ts";
 import { reopenedDraft } from "#/modules/compose/draft.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
@@ -15,6 +16,7 @@ export const DraftBar = ({
   readonly folder: string;
   readonly message: ConversationMessage;
 }) => {
+  const account = useAccount();
   const { discard, write } = useCompose();
   const isOffline = useOffline();
 
@@ -22,7 +24,7 @@ export const DraftBar = ({
     <div className="flex gap-2">
       <Button
         onClick={() => {
-          write(reopenedDraft(message, folder));
+          write(reopenedDraft(message, { account, folder }));
         }}
       >
         <RiEditLine aria-hidden />
@@ -33,7 +35,7 @@ export const DraftBar = ({
         disabled={isOffline}
         focusableWhenDisabled
         onClick={() => {
-          discard(reopenedDraft(message, folder));
+          discard(reopenedDraft(message, { account, folder }));
         }}
         size="icon"
         variant="ghost"

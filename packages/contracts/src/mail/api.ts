@@ -11,6 +11,7 @@ import { ConversationList } from "#/mail/conversation-list.ts";
 import { Conversation } from "#/mail/conversation.ts";
 import { Correspondent } from "#/mail/correspondent.ts";
 import { MailCredentials } from "#/mail/credentials.ts";
+import { EmailAddress } from "#/mail/email-address.ts";
 import {
   AttachmentNotFound,
   ConversationNotFound,
@@ -61,29 +62,34 @@ const PositiveFromString = Schema.FiniteFromString.check(
   Schema.isGreaterThan(0)
 );
 
+const ofAccount = { account: EmailAddress };
+
 export class MailApi extends HttpApiGroup.make("mail")
   .add(
-    HttpApiEndpoint.get("account", "/account", {
-      success: Schema.Struct({ email: Schema.NullOr(Schema.String) }),
+    HttpApiEndpoint.get("accounts", "/accounts", {
+      success: Schema.Array(Schema.Struct({ email: Schema.String })),
     }).annotateMerge(
       OpenApi.annotations({
-        description: "The connected Gmail address, `null` without one.",
+        description: "The connected Gmail accounts, the first connected first.",
       })
     ),
-    HttpApiEndpoint.post("connect", "/account", {
+    HttpApiEndpoint.post("connect", "/accounts", {
       error: [refused, unreachable],
       payload: MailCredentials,
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Checks the credentials with Gmail, then keeps them in an HttpOnly cookie: the server stores nothing.",
+          "Checks the credentials with Gmail, then keeps them in an HttpOnly cookie of the account, in place of those it had: the server stores nothing.",
       })
     ),
-    HttpApiEndpoint.delete("disconnect", "/account").annotateMerge(
-      OpenApi.annotations({ description: "Forgets the connected account." })
+    HttpApiEndpoint.delete("disconnect", "/accounts", {
+      query: ofAccount,
+    }).annotateMerge(
+      OpenApi.annotations({ description: "Forgets an account." })
     ),
     HttpApiEndpoint.get("folders", "/folders", {
       error: readErrors,
+      query: ofAccount,
       success: Schema.Array(Folder),
     }).annotateMerge(
       OpenApi.annotations({
@@ -94,10 +100,12 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.post("createLabel", "/labels", {
       error: labelErrors,
       payload: Schema.Struct({ name: LabelName }),
+      query: ofAccount,
     }).annotateMerge(OpenApi.annotations({ description: "Adds a label." })),
     HttpApiEndpoint.post("renameLabel", "/labels/rename", {
       error: labelErrors,
       payload: Schema.Struct({ name: Schema.String, to: LabelName }),
+      query: ofAccount,
     }).annotateMerge(
       OpenApi.annotations({
         description: "Renames a label, and those under it with it.",
@@ -106,6 +114,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.post("deleteLabel", "/labels/delete", {
       error: labelErrors,
       payload: Schema.Struct({ name: Schema.String }),
+      query: ofAccount,
     }).annotateMerge(
       OpenApi.annotations({
         description: "Removes a label; its messages stay in the account.",
@@ -114,6 +123,8 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.get("conversations", "/conversations", {
       error: folderErrors,
       query: {
+        ...ofAccount,
+        background: Schema.optionalKey(Schema.Literal("true")),
         before: Schema.optionalKey(PositiveFromString),
         folder: Schema.String,
         search: Schema.optionalKey(Schema.String),
@@ -122,7 +133,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Conversations of a folder, the newest first. `search` takes what Gmail's own search box takes (`from:ada is:unread`), `before` the `next` of the page before.",
+          "Conversations of a folder, the newest first. `search` takes what Gmail's own search box takes (`from:ada is:unread`), `before` the `next` of the page before. In the `background`, it reads over one connection to Gmail, slower: an account has few.",
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {
@@ -131,7 +142,7 @@ export class MailApi extends HttpApiGroup.make("mail")
         ConversationNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
       ],
       params: { id: Schema.String },
-      query: { folder: Schema.String },
+      query: { ...ofAccount, folder: Schema.String },
       success: Conversation,
     }).annotateMerge(
       OpenApi.annotations({
@@ -142,6 +153,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.post("changeConversations", "/conversations/changes", {
       error: folderErrors,
       payload: ConversationChange,
+      query: ofAccount,
     }).annotateMerge(
       OpenApi.annotations({
         description:
@@ -154,7 +166,7 @@ export class MailApi extends HttpApiGroup.make("mail")
         AttachmentNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
       ],
       params: { part: Schema.String, uid: PositiveFromString },
-      query: { folder: Schema.String },
+      query: { ...ofAccount, folder: Schema.String },
       success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
     }).annotateMerge(
       OpenApi.annotations({
@@ -163,6 +175,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.get("contacts", "/contacts", {
       error: readErrors,
+      query: ofAccount,
       success: Schema.Array(Correspondent),
     }).annotateMerge(
       OpenApi.annotations({
@@ -176,6 +189,7 @@ export class MailApi extends HttpApiGroup.make("mail")
         MessageRefused.pipe(HttpApiSchema.status(UNPROCESSABLE)),
       ],
       payload: OutgoingMessage,
+      query: ofAccount,
     }).annotateMerge(
       OpenApi.annotations({
         description: "Sends a message; Gmail keeps it among the sent ones.",
@@ -184,6 +198,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.post("saveDraft", "/drafts", {
       error: writeErrors,
       payload: OutgoingMessage,
+      query: ofAccount,
       success: Schema.Struct({ messageId: Schema.String }),
     }).annotateMerge(
       OpenApi.annotations({
@@ -194,6 +209,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.post("discardDraft", "/drafts/discard", {
       error: readErrors,
       payload: Schema.Struct({ messageId: Schema.String }),
+      query: ofAccount,
     }).annotateMerge(
       OpenApi.annotations({
         description: "Deletes a draft for good, as Gmail's own button does.",
