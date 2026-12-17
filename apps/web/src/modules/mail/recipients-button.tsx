@@ -41,7 +41,7 @@ export const RecipientsButton = ({
     <div className="flex min-w-0 flex-1">
       <Button
         aria-expanded={isOpen}
-        className="-ml-2.5 min-w-0 shrink"
+        className="-ml-2.5 min-w-0 shrink after:top-0"
         onClick={onToggle}
         size="xs"
         variant="ghost"
