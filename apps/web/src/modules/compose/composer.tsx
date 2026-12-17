@@ -52,9 +52,8 @@ export const Composer = ({
   const change = (changes: Partial<Draft>) => {
     const next = { ...draft, ...changes };
     setDraft(next);
-    setRefusal(null);
     onChange(next);
-    keepDraft(next);
+    setRefusal(keepDraft(next) ? null : m.compose_not_kept());
   };
 
   const attach = (added: readonly File[]) => {

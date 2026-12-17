@@ -44,10 +44,8 @@ const composer = page.getByRole("dialog");
 
 const sign = async () => {
   await renderRoutes({ "/": SettingsPage });
-  await userEvent.fill(
-    page.getByRole("textbox", { name: "Signature" }),
-    "Ada\nAnalytical Engines"
-  );
+  await userEvent.click(page.getByRole("textbox", { name: "Signature" }));
+  await userEvent.keyboard("Ada{Enter}Analytical Engines");
   await cleanup();
 };
 
@@ -443,14 +441,14 @@ describe(AccountSetting, () => {
     await refused.getByRole("button", { name: "Cancel" }).click();
     await expect.element(refused).not.toBeInTheDocument();
     expect(sent).toStrictEqual([]);
-    expect(keptSignature(me.address)).toBe("Ada");
+    expect(keptSignature(me.address)).toBe("<p>Ada</p>");
 
     const confirmed = await askToDisconnect();
     await confirmed.getByRole("button", { name: "Disconnect" }).click();
 
     await expect
       .element(page.getByRole("textbox", { exact: true, name: "Signature" }))
-      .toHaveValue("Engines");
+      .toHaveTextContent("Engines");
     expect(sent).toMatchObject([
       { path: ACCOUNTS, query: { account: me.address } },
     ]);

@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, useId } from "react";
 
 import { m } from "@courriel/i18n/messages";
-import { Textarea } from "@courriel/ui/textarea";
+import { Skeleton } from "@courriel/ui/skeleton";
 
 import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
-import { keepSignature, keptSignature } from "#/modules/compose/signature.ts";
 import { AccountsLoading } from "#/modules/settings/accounts-loading.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
+import { LazySignatureEditor } from "#/modules/signature/lazy-signature-editor.ts";
 
 const AccountSignature = ({
   account,
@@ -16,18 +16,26 @@ const AccountSignature = ({
   readonly account: string;
   readonly label: string;
 }) => {
-  const [text, setText] = useState(() => keptSignature(account));
+  const descriptionId = useId();
 
   return (
-    <SettingsRow description={m.signature_description()} label={label}>
-      <Textarea
-        onChange={({ target }) => {
-          setText(target.value);
-          keepSignature(account, target.value);
-        }}
-        placeholder={m.signature_placeholder()}
-        value={text}
-      />
+    <SettingsRow
+      description={m.signature_description()}
+      descriptionId={descriptionId}
+      isWide
+      label={label}
+    >
+      <Suspense
+        fallback={
+          <Skeleton aria-label={m.signature_loading()} className="h-48" />
+        }
+      >
+        <LazySignatureEditor
+          account={account}
+          descriptionId={descriptionId}
+          label={label}
+        />
+      </Suspense>
     </SettingsRow>
   );
 };

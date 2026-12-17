@@ -147,4 +147,31 @@ describe("a draft", () => {
       "<p>Hello</p><p></p><p>Ada</p>"
     );
   });
+
+  it("is sent with its formats and images as mail clients show them, and reads well without", async () => {
+    const image =
+      '<img alt="Logo <1>" src="data:image/png;base64,AAEC" width="120">';
+
+    const { html, text } = await outgoingOf({
+      ...replyDraft(message, me.address, { isToAll: false }),
+      html: `<h2>Ada</h2><p><a href="https://example.com">Engines</a></p><ul><li><p>London</p></li></ul><hr><p>${image}</p>`,
+      quote: "",
+    });
+
+    const sent = new DOMParser().parseFromString(html, "text/html");
+
+    const styleOf = (name: string) =>
+      sent.querySelector<HTMLElement>(name)?.style;
+
+    expect(styleOf("h2")).toMatchObject({ fontSize: "1.25em", margin: "0px" });
+    expect(styleOf("img")).toMatchObject({ maxWidth: "100%", width: "120px" });
+    expect(html).toContain('<img src="data:image/png;base64,AAEC"');
+    expect(sent.querySelector("img")).toMatchObject({
+      alt: "Logo <1>",
+      width: 120,
+    });
+    expect(text).toBe(
+      "Ada\nEngines <https://example.com>\n- London\n---\nLogo <1>"
+    );
+  });
 });

@@ -1,10 +1,36 @@
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { StarterKit } from "@tiptap/starter-kit";
 
 import { m } from "@courriel/i18n/messages";
 
+import { messageExtensions } from "#/modules/compose/editor-extensions.ts";
 import { FormatBar } from "#/modules/compose/format-bar.tsx";
+import { MESSAGE_FORMATS } from "#/modules/compose/formats.ts";
+
+const TYPED_FORMATS = [
+  "blockquote",
+  "bold",
+  "bulletList",
+  "code",
+  "italic",
+  "orderedList",
+  "strike",
+];
+
+const withoutImages = (html: string) => {
+  // WARNING: cut from the editor itself, the image of a signature has to come back.
+  if (html.includes("data-pm-slice")) {
+    return html;
+  }
+
+  const page = new DOMParser().parseFromString(html, "text/html");
+
+  for (const image of page.querySelectorAll("img")) {
+    image.remove();
+  }
+
+  return page.documentElement.outerHTML;
+};
 
 /** The words of the message. An image pasted alone is attached; pasted with text, as from a sheet, the text wins. */
 export const MessageEditor = ({
@@ -30,7 +56,8 @@ export const MessageEditor = ({
         class: "message-editor min-h-32 outline-none",
         role: "textbox",
       },
-      handleDrop: (_view, event) => (event.dataTransfer?.files.length ?? 0) > 0,
+      handleDrop: (_view, event, _slice, isMoved) =>
+        !isMoved && (event.dataTransfer?.files.length ?? 0) > 0,
       // WARNING: the editor keeps Escape to itself, so the dialog around it would never close.
       handleKeyDown: (_view, { key }) => {
         if (key === "Escape") {
@@ -51,14 +78,11 @@ export const MessageEditor = ({
 
         return isFiles;
       },
+      transformPastedHTML: withoutImages,
     },
+    enableInputRules: TYPED_FORMATS,
     extensions: [
-      StarterKit.configure({
-        codeBlock: false,
-        heading: false,
-        horizontalRule: false,
-        link: { openOnClick: false },
-      }),
+      ...messageExtensions,
       Placeholder.configure({ placeholder: m.compose_body_placeholder() }),
     ],
     onUpdate: ({ editor: updated }) => {
@@ -68,7 +92,11 @@ export const MessageEditor = ({
 
   return (
     <>
-      <FormatBar editor={editor} />
+      <FormatBar
+        className="bg-popover sticky -top-3 z-10 -mx-2 -mt-3 flex pt-2"
+        editor={editor}
+        formats={MESSAGE_FORMATS}
+      />
       <EditorContent className="flex-1 text-base md:text-sm" editor={editor} />
     </>
   );
