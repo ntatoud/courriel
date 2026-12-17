@@ -21,6 +21,7 @@ const grace = { address: "grace@example.com", name: "Grace Hopper" };
 
 const message = {
   attachments: [],
+  authenticated: true,
   bcc: [],
   cc: [],
   date: "2026-11-30T15:04:00.000Z",
