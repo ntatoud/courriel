@@ -15,6 +15,9 @@ import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
+const WIDTH = 1440;
+const TALL = 900;
+
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
 const composer = page.getByRole("dialog");
 
@@ -121,25 +124,46 @@ describe(AccountSetting, () => {
   });
 });
 
+const groups = page.getByRole("navigation", { name: "Groups of settings" });
+
+const markedGroup = () =>
+  groups.element().querySelector("[aria-current=true]")?.textContent;
+
+const follow = async (name: string) => {
+  groups.getByRole("link", { name }).element().focus();
+  await userEvent.keyboard("{Enter}");
+};
+
 describe(SettingsNav, () => {
-  it("marks the group its link leads to, then the one scrolled to", async () => {
-    onTestFinished(() => {
-      history.replaceState(history.state, "", location.pathname);
-    });
-    await stubMail();
-    await renderRoutes({ "/": SettingsPage });
-    const groups = page.getByRole("navigation", { name: "Groups of settings" });
-    const link = groups.getByRole("link", { name: "Notifications" });
+  it.each([
+    "Account",
+    "Appearance",
+    "Reading",
+    "Writing",
+    "Notifications",
+    "Shortcuts",
+  ])(
+    "marks %s once its link is followed, until the page scrolls away",
+    async (name) => {
+      onTestFinished(() => {
+        history.replaceState(history.state, "", location.pathname);
+      });
+      await stubMail();
+      await page.viewport(WIDTH, TALL);
+      await renderRoutes({ "/": SettingsPage });
 
-    link.element().focus();
-    await userEvent.keyboard("{Enter}");
+      await follow(name);
+      await expect.poll(markedGroup).toBe(name);
 
-    await expect.element(link).toHaveAttribute("aria-current", "true");
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      window.scrollTo(0, 0);
+      await expect.poll(markedGroup).toBe("Account");
 
-    window.scrollTo(0, 0);
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await expect.poll(markedGroup).toBe("Shortcuts");
 
-    await expect
-      .element(groups.getByRole("link", { name: "Account" }))
-      .toHaveAttribute("aria-current", "true");
-  });
+      await follow(name);
+      await expect.poll(markedGroup).toBe(name);
+    }
+  );
 });
