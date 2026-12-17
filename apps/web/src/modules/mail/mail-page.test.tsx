@@ -20,28 +20,29 @@ import { MailPage } from "#/modules/mail/mail-page.tsx";
 
 const PHONE = [390, 844] as const;
 
-const openMessage = async (parts: {
-  readonly from?: typeof me;
-  readonly replyTo?: readonly (typeof me)[];
-  readonly to?: readonly (typeof me)[];
-}) => {
+const stubConversation = (messages: () => readonly object[]) => {
   stubApi(({ path }) => ({
     body:
       path === `${CONVERSATIONS}/900`
         ? {
             folders: ["inbox"],
             id: "900",
-            messages: [{ ...message, ...parts }],
+            messages: messages(),
             subject: "Invoice",
           }
         : answers.get(path),
     status: 200,
   }));
-  await renderMail(`${MAILBOX}/inbox/900`);
 };
 
-const SHORT = 200;
-const TALL = 600;
+const openMessage = async (parts: {
+  readonly from?: typeof me;
+  readonly replyTo?: readonly (typeof me)[];
+  readonly to?: readonly (typeof me)[];
+}) => {
+  stubConversation(() => [{ ...message, ...parts }]);
+  await renderMail(`${MAILBOX}/inbox/900`);
+};
 
 const DESKTOP = [1280, 800] as const;
 
@@ -83,13 +84,7 @@ const openConversation = async (
   const oldest = sized(linus, 100, { uid: 900 });
   let messages = [oldest, ...before];
 
-  stubApi(({ path }) => ({
-    body:
-      path === `${CONVERSATIONS}/900`
-        ? { folders: ["inbox"], id: "900", messages, subject: "Invoice" }
-        : answers.get(path),
-    status: 200,
-  }));
+  stubConversation(() => messages);
 
   return {
     deliver: (after: typeof before) => {
@@ -460,7 +455,7 @@ describe(ConversationPage, () => {
       .not.toBeInTheDocument();
 
     deliver([read, sized(linus, 600, { uid: 902 })]);
-    await userEvent.click(page.getByRole("link", { name: /Invoice/u }));
+    await router.navigate({ to: `${MAILBOX}/inbox/900` });
 
     await expect.poll(fittedHeights).toStrictEqual([600, 600]);
     expect(document.querySelector("[data-slot=conversation]")?.scrollTop).toBe(
