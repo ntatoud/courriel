@@ -14,8 +14,8 @@ import { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 import type { SubscriptionList } from "@courriel/contracts/mail/subscription-list";
 
 import type { AskUser } from "#/agents/approval.ts";
+import type { AskPage } from "#/agents/ask-page.ts";
 import { agentGate } from "#/agents/gate.ts";
-import type { AskPage } from "#/agents/signature-gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 import { mailToolkit } from "#/mcp/server.ts";
 
@@ -253,6 +253,67 @@ describe(mailToolkit, () => {
 
     expect(both.isError).toBeTruthy();
     expect(both.text).toContain("not both");
+  });
+
+  it("adds a filter of the words it is given, and lists it with its id", async () => {
+    const filter = {
+      from: "@shop.example",
+      keepsInbox: false,
+      label: "Shop",
+      subject: null,
+      to: null,
+    };
+
+    const asked: unknown[] = [];
+
+    const { call } = await start({
+      answers: {
+        folders: Response.json([
+          { id: "label:Shop", name: "Shop", role: null, total: 0, unread: 0 },
+        ]),
+      },
+      askPage: async ({ ask }) => {
+        asked.push(ask);
+
+        return await Promise.resolve({
+          _tag: "Filters",
+          filters: [{ filter, id: "1" }],
+        });
+      },
+    });
+
+    await expect(
+      call("create_filter", { from: " @shop.example ", label: "Shop" })
+    ).resolves.toStrictEqual({
+      isError: false,
+      text: JSON.stringify({ account: ADA, filters: [{ id: "1", ...filter }] }),
+    });
+    expect(asked).toStrictEqual([
+      { _tag: "ReadFilters" },
+      { _tag: "AddFilter", filter },
+    ]);
+
+    const anyMail = await call("create_filter", { label: "Shop" });
+
+    expect(anyMail.isError).toBeTruthy();
+    expect(anyMail.text).toContain("at least one of");
+    expect(asked).toHaveLength(2);
+  });
+
+  it("says that Gmail is out of reach when it cannot look for the label of a filter", async () => {
+    const { call } = await start({
+      answers: {
+        folders: Response.json({ _tag: "MailUnreachable" }, { status: 502 }),
+      },
+    });
+
+    const { isError, text } = await call("create_filter", {
+      from: "ada",
+      label: "Shop",
+    });
+
+    expect(isError).toBeTruthy();
+    expect(text).toContain("cannot reach Gmail");
   });
 
   it("says that a label of Gmail is what it refuses", async () => {

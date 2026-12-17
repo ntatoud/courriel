@@ -22,6 +22,7 @@ import { toast } from "@courriel/ui/toast";
 import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
+import { refileFilters } from "#/modules/filters/kept-filters.ts";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelColorItems } from "#/modules/mail/label-color-items.tsx";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
@@ -113,6 +114,7 @@ export const LabelsNav = ({
     }
 
     setLabelColor(account, name, null);
+    refileFilters(account, { from: name, to: null });
     showLabelChange(queryClient, account, { from: name, to: null });
 
     await follow({ from: name, to: null });

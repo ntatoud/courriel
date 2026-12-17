@@ -1,12 +1,11 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { AlertDialog, AlertDialogContent } from "@courriel/ui/alert-dialog";
 import type { Confirm } from "@courriel/ui/alert-dialog";
-import { Checkbox } from "@courriel/ui/checkbox";
-import { Label } from "@courriel/ui/label";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
+import { CheckChoice } from "#/modules/app/check-choice.tsx";
 import { Question } from "#/modules/app/confirm-dialog.tsx";
 import type { NamedSubscription } from "#/modules/subscriptions/named-subscription.ts";
 import type { EndAction } from "#/modules/subscriptions/subscription-ends.ts";
@@ -64,8 +63,6 @@ const UnsubscribeQuestion = ({
   readonly way: Way;
 }) => {
   const email = useAccount();
-  const boxId = useId();
-  const helpId = useId();
 
   const { calledBy: name, count, subscription } = named;
   const { address } = subscription;
@@ -95,24 +92,12 @@ const UnsubscribeQuestion = ({
       onConfirm={confirm}
       title={m.mail_unsubscribe_title({ name })}
     >
-      <div className="flex items-start gap-3">
-        <Checkbox
-          aria-describedby={helpId}
-          checked={isTrashing}
-          id={boxId}
-          onCheckedChange={(checked) => {
-            onTrashingChange(checked === true);
-          }}
-        />
-        <div className="flex flex-col gap-1.5">
-          <Label className="leading-snug" htmlFor={boxId}>
-            {m.subscriptions_also_trash({ count })}
-          </Label>
-          <p className="text-muted-foreground text-sm" id={helpId}>
-            {m.subscriptions_also_trash_help()}
-          </p>
-        </div>
-      </div>
+      <CheckChoice
+        help={m.subscriptions_also_trash_help()}
+        isChecked={isTrashing}
+        label={m.subscriptions_also_trash({ count })}
+        onChange={onTrashingChange}
+      />
     </Question>
   );
 };

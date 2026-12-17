@@ -5,9 +5,10 @@ import { Api } from "@courriel/contracts/api";
 
 import { approvals } from "#/agents/approval.ts";
 import type { AskUser } from "#/agents/approval.ts";
+import type { AskPage } from "#/agents/ask-page.ts";
+import { FILTERS_PATH, filtersGate } from "#/agents/filters-gate.ts";
 import { agentGuard, refuseAgent } from "#/agents/guard.ts";
 import { SIGNATURE_PATH, signatureGate } from "#/agents/signature-gate.ts";
-import type { AskPage } from "#/agents/signature-gate.ts";
 
 const { endpoints } = Api.groups.mail;
 
@@ -95,7 +96,7 @@ const withoutHeaders = (response: Response) => {
 
 /**
  * Passes an agent's request on to the API, `answer`, when it asks for an endpoint an agent may use, and refuses any
- * other. A signature is the page's to answer, which `askPage` asks. What deletes, unsubscribes or signs waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
+ * other. A signature and the filters are the page's to answer, which `askPage` asks. What deletes, unsubscribes, signs or filters waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
  * request's headers goes through, and nothing of the answer's but its type: no cookie, either way.
  */
 export const agentGate = ({
@@ -114,6 +115,7 @@ export const agentGate = ({
   const inApproval = approvals(ask);
   const guard = agentGuard({ answer, inApproval });
   const signature = signatureGate({ askPage, inApproval });
+  const filters = filtersGate({ answer, askPage, inApproval });
 
   const write = async (
     name: (typeof WRITES)[number],
@@ -157,6 +159,10 @@ export const agentGate = ({
 
     if (url.pathname === SIGNATURE_PATH) {
       return await signature({ body, method, url }, signal);
+    }
+
+    if (url.pathname === FILTERS_PATH) {
+      return withoutHeaders(await filters({ body, method, url }, signal));
     }
 
     if (endpointOf(READS, method, url.pathname) !== undefined) {

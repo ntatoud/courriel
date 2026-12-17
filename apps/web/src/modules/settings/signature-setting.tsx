@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
 import { m } from "@courriel/i18n/messages";
 
-import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
-import { AccountsLoading } from "#/modules/settings/accounts-loading.tsx";
+import { EachAccount } from "#/modules/settings/each-account.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 import { SignatureEditorPart } from "#/modules/signature/signature-editor-part.ts";
 
@@ -33,36 +31,12 @@ const AccountSignature = ({
   );
 };
 
-export const SignatureSetting = () => {
-  const { data: accounts } = useQuery(accountsQuery());
-
-  if (accounts === undefined) {
-    return <AccountsLoading label={m.signature_label()} />;
-  }
-
-  if (accounts.length === 0) {
-    return (
-      <SettingsRow
-        description={m.signature_description()}
-        descriptionId="signature"
-        label={m.signature_label()}
-      >
-        <p className="text-muted-foreground text-sm">
-          {m.settings_no_account()}
-        </p>
-      </SettingsRow>
-    );
-  }
-
-  return accounts.map(({ email }) => (
-    <AccountSignature
-      account={email}
-      key={email}
-      label={
-        accounts.length === 1
-          ? m.signature_label()
-          : m.signature_label_of({ email })
-      }
-    />
-  ));
-};
+export const SignatureSetting = () => (
+  <EachAccount
+    description={m.signature_description()}
+    label={m.signature_label()}
+    labelOf={(email) => m.signature_label_of({ email })}
+  >
+    {(account, label) => <AccountSignature account={account} label={label} />}
+  </EachAccount>
+);

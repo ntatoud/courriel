@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { AgentApi } from "@courriel/contracts/signature";
+import { AgentApi } from "@courriel/contracts/agent-api";
 
 import { refuse } from "#/mcp/refused.ts";
 import { socketFetch } from "#/mcp/socket-fetch.ts";
@@ -45,6 +45,14 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "This folder does not exist. Call list_folders for the ids of the folders. If you called unsubscribe, Gmail hides the trash from Courriel, and nothing changed: the action `Unsubscribe` still works, and leaves the mail where it is.",
   ],
   [
+    "FilterChanged",
+    "Nothing changed: the filter became another while the User was asked. Call list_filters, then try again.",
+  ],
+  [
+    "FilterUnknown",
+    "Nothing changed: no filter of this account has this id. Call list_filters for those it has.",
+  ],
+  [
     "ImageNew",
     "Nothing changed: an agent adds no image to a signature, neither a file nor an address. Use only the images read_signature gives, and ask the User to add others in Settings.",
   ],
@@ -55,6 +63,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   [
     "LabelRefused",
     "Gmail refused this label: the name is taken or kept by Gmail, or no label of the User has it.",
+  ],
+  [
+    "LabelUnknown",
+    "Nothing changed: the account has no label of this name. Call list_folders for those it has, or create_label first.",
   ],
   [
     "MailCredentialsRefused",
@@ -68,11 +80,11 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ["MailUnreachable", "Courriel cannot reach Gmail. Try again in a moment."],
   [
     "NoRoom",
-    "Nothing changed: this device has no room left to keep the signature. Tell the User.",
+    "Nothing changed: this device has no room left to keep it. Tell the User.",
   ],
   [
     "PageNotReady",
-    "The window of Courriel is closed or still loading, and did not answer. Ask the User to open it, then call read_signature before you try again.",
+    "The window of Courriel is closed or still loading, and did not answer. Ask the User to open it, then read again what you want to change before you try again.",
   ],
   [
     "SignatureChanged",

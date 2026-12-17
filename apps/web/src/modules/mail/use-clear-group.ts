@@ -58,7 +58,7 @@ export const useClearGroup = ({
   readonly query: string;
   readonly send: (
     changes: readonly Change[],
-    known: readonly ConversationSummary[]
+    knownNow: () => readonly ConversationSummary[]
   ) => Promise<void>;
 }) => {
   const account = useAccount();
@@ -133,7 +133,7 @@ export const useClearGroup = ({
       changesOf(ACTIONS[act].back),
       countedAfter(known, { action: ACTIONS[act].go, folder })
     );
-    await send(changesOf(ACTIONS[act].go), known);
+    await send(changesOf(ACTIONS[act].go), () => known);
   };
 
   return { clearGroup, confirm };

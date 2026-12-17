@@ -151,7 +151,10 @@ const Connect = () => <ConnectPage account={null} />;
 
 export const renderMail = async (
   at = `${MAILBOX}/inbox`,
-  options: { readonly client?: QueryClient } = {}
+  options: {
+    readonly client?: QueryClient;
+    readonly isStrict?: boolean;
+  } = {}
 ) =>
   await renderRoutes(
     {

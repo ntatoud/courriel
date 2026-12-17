@@ -1,6 +1,7 @@
 import { once } from "node:events";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import type { MailFilter } from "@courriel/contracts/mail/mail-filter";
 import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 
 import { inTime } from "#/agents/in-time.ts";
@@ -20,7 +21,7 @@ type UnsafeAction = Exclude<Action, SafeAction>;
 export const isUnsafe = (action: Action): action is UnsafeAction =>
   !SAFE_WITHOUT_ASKING.some((safe) => safe === action);
 
-/** What an agent wants to do, as the User is asked about it. Its subjects, sender, list, label and text are not to be trusted. */
+/** What an agent wants to do, as the User is asked about it. Its subjects, sender, list, label, filters and text are not to be trusted. */
 export type Act =
   | {
       readonly account: string;
@@ -28,6 +29,17 @@ export type Act =
       readonly count: number;
       readonly list: string | null;
       readonly sender: string;
+    }
+  | {
+      readonly account: string;
+      readonly action: "CreateFilter" | "DeleteFilter";
+      readonly filter: typeof MailFilter.Type;
+    }
+  | {
+      readonly account: string;
+      readonly action: "UpdateFilter";
+      readonly before: typeof MailFilter.Type;
+      readonly filter: typeof MailFilter.Type;
     }
   | {
       readonly account: string;

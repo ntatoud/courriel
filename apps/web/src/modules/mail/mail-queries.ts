@@ -12,6 +12,7 @@ import type { ConversationList } from "@courriel/contracts/mail/conversation-lis
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 
 import { api } from "#/lib/api.ts";
+import { runFilters } from "#/modules/filters/run-filters.ts";
 import { withExpectedLabels } from "#/modules/mail/expected-labels.ts";
 import {
   foldersWithoutHidden,
@@ -56,6 +57,32 @@ export const isReadDue = (query: Query) =>
   isLoaded(query) &&
   (query.state.isInvalidated || query.state.fetchStatus !== "idle");
 
+const isOfInbox = (folder: string) =>
+  folder === "inbox" || categoryOf(folder) !== null;
+
+const refreshFiled = (queryClient: QueryClient, account: string) => {
+  const cache = queryClient.getQueryCache();
+
+  const waiting = new Set(
+    [foldersKey(account), conversationsKey(account, "inbox")].flatMap(
+      (queryKey) => cache.findAll({ fetchStatus: "fetching", queryKey })
+    )
+  );
+
+  for (const queryKey of mailKeys(account)) {
+    void queryClient.invalidateQueries({
+      predicate: (query) => !waiting.has(query),
+      queryKey,
+    });
+  }
+};
+
+const fileNewMail = async (queryClient: QueryClient, account: string) => {
+  await runFilters(queryClient, account, () => {
+    refreshFiled(queryClient, account);
+  });
+};
+
 export const foldersQuery = (account: string) => {
   const input = { query: { account } };
 
@@ -68,15 +95,18 @@ export const foldersQuery = (account: string) => {
 
   return queryOptions({
     ...options,
-    queryFn: async ({ client, signal }) =>
-      foldersWithoutHidden(
+    queryFn: async ({ client, signal }) => {
+      await fileNewMail(client, account);
+
+      return foldersWithoutHidden(
         client,
         account,
         withExpectedLabels(client, account, {
           listed: await api.mail.folders.fetch(input, { signal }),
           shown: client.getQueryData(options.queryKey) ?? [],
         })
-      ),
+      );
+    },
   });
 };
 
@@ -105,8 +135,7 @@ export const listingOf = (
   account,
   folder,
   ...(search !== "" && { search }),
-  ...((folder === "inbox" || categoryOf(folder) !== null) &&
-    grouped.length > 0 && { grouped }),
+  ...(isOfInbox(folder) && grouped.length > 0 && { grouped }),
 });
 
 type Pages = InfiniteData<ConversationList, Page>;
@@ -178,8 +207,12 @@ const listQuery = <Shown>(
       client: QueryClient;
       pageParam: Page;
       signal: AbortSignal;
-    }) =>
-      listWithoutHidden(
+    }) => {
+      if (isOfInbox(listing.folder) && pageParam === null) {
+        await fileNewMail(client, listing.account);
+      }
+
+      return listWithoutHidden(
         client,
         { account: listing.account, folder: listing.folder },
         await api.mail.conversations.fetch(
@@ -191,7 +224,8 @@ const listQuery = <Shown>(
           },
           { signal }
         )
-      ),
+      );
+    },
     queryKey: api.mail.conversations.key({
       input: { query: listing },
       type: "query",

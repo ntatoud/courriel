@@ -14,8 +14,8 @@ import type { ConversationChange } from "@courriel/contracts/mail/conversation-c
 import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 
 import type { AskUser } from "#/agents/approval.ts";
+import type { AskPage } from "#/agents/ask-page.ts";
 import { agentGate } from "#/agents/gate.ts";
-import type { AskPage } from "#/agents/signature-gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 
 const ORIGIN = "https://courriel.localhost";
@@ -240,6 +240,38 @@ const signedPage = () => {
   };
 
   return { askPage, kept: () => signature };
+};
+
+const FILTERS = `/agent/filters?${ACCOUNT}`;
+
+const filter = {
+  from: "@shop.example",
+  keepsInbox: false,
+  label: "Work",
+  subject: null,
+  to: null,
+};
+
+const withFolders = async () =>
+  await Promise.resolve(
+    Response.json([
+      { id: "label:Work", name: "Work", role: null, total: 0, unread: 0 },
+    ])
+  );
+
+const filteringPage = () => {
+  const asked: string[] = [];
+
+  const askPage: AskPage = async ({ ask }) => {
+    asked.push(ask._tag);
+
+    return await Promise.resolve({
+      _tag: "Filters",
+      filters: [{ filter, id: "1" }],
+    });
+  };
+
+  return { askPage, asked };
 };
 
 const writesOf = (reached: readonly Request[]) =>
@@ -862,6 +894,114 @@ describe(agentSocket, () => {
 
       await socket.set(false);
       await next;
+    }
+  );
+
+  it("lists the filters without asking the User", async () => {
+    const { ask, socket } = await openTo(undefined, {
+      ask: async () => await Promise.resolve("refused"),
+      askPage: filteringPage().askPage,
+    });
+
+    await socket.set(true);
+
+    await expect(ask("GET", FILTERS)).resolves.toMatchObject({
+      body: JSON.stringify({ filters: [{ filter, id: "1" }] }),
+      status: 200,
+    });
+  });
+
+  it.each([
+    [
+      { _tag: "Create", filter },
+      { action: "CreateFilter", filter },
+      "AddFilter",
+    ],
+    [
+      { _tag: "Update", filter: { ...filter, to: "ada" }, id: "1" },
+      {
+        action: "UpdateFilter",
+        before: filter,
+        filter: { ...filter, to: "ada" },
+      },
+      "ReplaceFilter",
+    ],
+    [
+      { _tag: "Delete", id: "1" },
+      { action: "DeleteFilter", filter },
+      "ReplaceFilter",
+    ],
+  ])(
+    "changes a filter only once the User approves what it will do, each time: %o",
+    async (wanted, about, write) => {
+      const answers = ["refused", "approved"] as const;
+      const seen: unknown[] = [];
+      const { askPage, asked } = filteringPage();
+
+      const { ask, socket } = await openTo(withFolders, {
+        ask: async (proposal) => {
+          seen.push(proposal);
+
+          return await Promise.resolve(answers[seen.length - 1] ?? "refused");
+        },
+        askPage,
+      });
+
+      await socket.set(true);
+      const body = JSON.stringify(wanted);
+
+      await expect(ask("POST", FILTERS, { body })).resolves.toMatchObject({
+        status: 403,
+      });
+      expect(asked).toStrictEqual(["ReadFilters"]);
+
+      await expect(ask("POST", FILTERS, { body })).resolves.toMatchObject({
+        status: 200,
+      });
+      expect(asked).toStrictEqual(["ReadFilters", "ReadFilters", write]);
+      expect(seen).toStrictEqual([
+        { account: "ada@example.com", ...about },
+        { account: "ada@example.com", ...about },
+      ]);
+    }
+  );
+
+  it.each([
+    [
+      { _tag: "Create", filter: { ...filter, label: "Job" } },
+      { _tag: "FilterRefused", reason: "LabelUnknown" },
+    ],
+    [
+      { _tag: "Create", filter: { ...filter, label: String.raw`\Trash` } },
+      { _tag: "FilterRefused", reason: "LabelUnknown" },
+    ],
+    [
+      { _tag: "Delete", id: "2" },
+      { _tag: "FilterRefused", reason: "FilterUnknown" },
+    ],
+  ])(
+    "refuses, without asking the User, a filter that cannot be: %o",
+    async (wanted, refused) => {
+      const seen: unknown[] = [];
+      const { askPage, asked } = filteringPage();
+
+      const { ask, socket } = await openTo(withFolders, {
+        ask: async (proposal) => {
+          seen.push(proposal);
+
+          return await Promise.resolve("approved");
+        },
+        askPage,
+      });
+
+      await socket.set(true);
+
+      await expect(
+        ask("POST", FILTERS, { body: JSON.stringify(wanted) })
+      ).resolves.toMatchObject({ body: JSON.stringify(refused), status: 403 });
+      expect(seen).toStrictEqual([]);
+      expect(asked).not.toContain("AddFilter");
+      expect(asked).not.toContain("ReplaceFilter");
     }
   );
 });

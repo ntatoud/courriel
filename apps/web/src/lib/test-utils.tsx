@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { Deferred, Effect, Schema } from "effect";
 import { http, passthrough } from "msw";
+import { Fragment, StrictMode } from "react";
 import type { ReactNode } from "react";
 import { expect, onTestFinished } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
@@ -180,6 +181,7 @@ export const renderRoutes = async (
   routes: Readonly<Record<string, () => ReactNode>>,
   {
     at = "/",
+    isStrict = false,
     toasts = false,
     client = new QueryClient({
       defaultOptions: { queries: { retryDelay: 0 } },
@@ -187,6 +189,7 @@ export const renderRoutes = async (
   }: {
     readonly at?: string;
     readonly client?: QueryClient;
+    readonly isStrict?: boolean;
     readonly toasts?: boolean;
   } = {}
 ) => {
@@ -236,7 +239,8 @@ export const renderRoutes = async (
         <RouterProvider router={router} />
         {toasts ? <AppToaster /> : null}
       </PreferencesProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
+    { wrapper: isStrict ? StrictMode : Fragment }
   );
 
   return router;

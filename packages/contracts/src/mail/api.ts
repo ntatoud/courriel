@@ -32,6 +32,7 @@ import {
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
 import { LabelName } from "#/mail/label-name.ts";
+import { FilterProgress, FilterRun } from "#/mail/mail-filter.ts";
 import { OutgoingMessage } from "#/mail/outgoing-message.ts";
 import { SubscriptionEnd } from "#/mail/subscription-end.ts";
 import { SubscriptionList } from "#/mail/subscription-list.ts";
@@ -52,7 +53,7 @@ const notUnsubscribed = UnsubscribeFailed.pipe(
   HttpApiSchema.status(BAD_GATEWAY)
 );
 
-const readErrors = [notConnected, refused, unreachable] as const;
+export const readErrors = [notConnected, refused, unreachable] as const;
 
 const folderErrors = [
   ...readErrors,
@@ -148,6 +149,17 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description: "Removes a label; its messages stay in the account.",
+      })
+    ),
+    HttpApiEndpoint.post("runFilters", "/filters/run", {
+      error: folderErrors,
+      payload: FilterRun,
+      query: ofAccount,
+      success: Schema.Struct({ filed: Schema.Int, progress: FilterProgress }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Files what came to the inbox since the last run, and says how many messages. The server keeps no filter: the next run takes the `progress` this one answers.",
       })
     ),
     HttpApiEndpoint.get("conversations", "/conversations", {

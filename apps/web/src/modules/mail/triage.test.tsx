@@ -205,16 +205,14 @@ const stubCounts = async () => {
   const scams = [{ ...summary("4", "Prize"), folders: [], unreadIn: ["spam"] }];
 
   const gmail = heldBack();
-  const read = new Set<string>();
+  let after: typeof gmail.until | undefined;
 
   stubApi(({ method, path, query }) => {
     if (method !== "GET") {
+      after = gmail.until;
+
       return { status: 204 };
     }
-
-    const asked = `${path} ${query?.folder ?? ""}`;
-    const after = read.has(asked) ? gmail.until : undefined;
-    read.add(asked);
 
     if (path === CONVERSATIONS) {
       return {
@@ -236,7 +234,12 @@ const stubCounts = async () => {
               counted("spam", "Spam", 5),
               counted(BILLS, "Work/Bills", 4),
             ]
-          : answers.get(path),
+          : (answers.get(path) ?? {
+              folders: ["inbox", BILLS],
+              id: "1",
+              messages: [message],
+              subject: "Invoice",
+            }),
       status: 200,
     };
   });
@@ -299,6 +302,19 @@ describe(TriageProvider, () => {
       await expect.poll(counts).toStrictEqual([7, 5, 4]);
     }
   );
+
+  it("counts once a conversation opened, whose effects React runs twice in development", async () => {
+    await stubCounts();
+    await renderMail(`${MAILBOX}/${encodeURIComponent(BILLS)}`, {
+      isStrict: true,
+    });
+    await expect.poll(counts).toStrictEqual([7, 5, 4]);
+
+    await userEvent.click(row(/Invoice/u));
+
+    await expect.poll(counts).not.toStrictEqual([7, 5, 4]);
+    expect(counts()).toStrictEqual([6, 5, 3]);
+  });
 
   it("counts each conversation once when it takes back several, filed apart", async () => {
     await stubCounts();

@@ -113,6 +113,16 @@ const OPERATORS = new Map<string, (message: Stored, value: string) => boolean>([
   ["to", headerHolds("to")],
 ]);
 
+const ungrouped = (query: string) =>
+  query.replaceAll(
+    /(?<operator>\w+:)\((?<words>[^)]*)\)/gu,
+    (_, operator: string, words: string) =>
+      words
+        .split(" ")
+        .map((word) => `${operator}${word}`)
+        .join(" ")
+  );
+
 const matches = (message: Stored, term: string): boolean => {
   if (term.startsWith("-")) {
     return !matches(message, term.slice(1));
@@ -279,7 +289,7 @@ export const mailStore = (
     removeLabel,
     renameLabel,
     search: (message: Stored, query: string) =>
-      query
+      ungrouped(query)
         .split(" ")
         .filter(
           (term) =>

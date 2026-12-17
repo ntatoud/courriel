@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { m } from "@courriel/i18n/messages";
 
 import { AgentsSetting } from "#/modules/desktop/agents-setting.tsx";
+import { FiltersSetting } from "#/modules/filters/filters-setting.tsx";
 import { NotificationsSetting } from "#/modules/notifications/notifications-setting.tsx";
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
 import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
@@ -89,6 +90,7 @@ const GROUP_SETTINGS: Readonly<Record<SettingsGroupId, ComponentType>> = {
   account: AccountsSetting,
   agents: AgentsSetting,
   appearance: Appearance,
+  filters: FiltersSetting,
   notifications: Notifications,
   reading: Reading,
   shortcuts: Shortcuts,
