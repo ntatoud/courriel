@@ -17,7 +17,11 @@ import {
 
 import { api } from "#/lib/api.ts";
 import { emptyLabel, expectLabels } from "#/modules/mail/expected-labels.ts";
-import { withoutHidden } from "#/modules/mail/hidden-drafts.ts";
+import {
+  pagesWithoutHidden,
+  wholePages,
+  withoutHidden,
+} from "#/modules/mail/hidden-drafts.ts";
 import type { Pages } from "#/modules/mail/hidden-drafts.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { lastSentOf } from "#/modules/mail/last-sent.ts";
@@ -351,29 +355,34 @@ export const showGroup = (
   queryClient.setQueriesData<Pages>(
     { queryKey: conversationsKey(account, "inbox", query) },
     (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((list) =>
-          list.groups === undefined
-            ? list
-            : ConversationList.make(
-                Struct.assign(list, {
-                  groups: list.groups.flatMap((group) => {
-                    if (group.category !== category) {
-                      return [group];
-                    }
+      data &&
+      pagesWithoutHidden(
+        queryClient,
+        { account, folder: "inbox" },
+        {
+          ...data,
+          pages: wholePages(data).pages.map((list) =>
+            list.groups === undefined
+              ? list
+              : ConversationList.make(
+                  Struct.assign(list, {
+                    groups: list.groups.flatMap((group) => {
+                      if (group.category !== category) {
+                        return [group];
+                      }
 
-                    return act === "archive"
-                      ? []
-                      : [
-                          ConversationGroup.make(
-                            Struct.assign(group, { unread: 0 })
-                          ),
-                        ];
-                  }),
-                })
-              )
-        ),
-      }
+                      return act === "archive"
+                        ? []
+                        : [
+                            ConversationGroup.make(
+                              Struct.assign(group, { unread: 0 })
+                            ),
+                          ];
+                    }),
+                  })
+                )
+          ),
+        }
+      )
   );
 };

@@ -5,11 +5,9 @@ const Folders = Schema.Array(Schema.String);
 export const MAX_CONVERSATIONS = 500;
 
 /**
- * An action on the conversations `ids`, as seen from `folder`. `File` out of `inbox` is how Gmail archives. Like
- * Gmail, `MarkRead` unread and `Star` touch only the newest message, their opposite every one; a draft is passed over
- * for a message, as it goes once sent, saved again or deleted. `Restore` takes conversations out of Spam or Trash,
- * into `folders`; `Delete` is for good, and refused outside those two. With `messages`, it touches those of the
- * conversations and no other, so that its opposite takes it back exactly.
+ * An action on the conversations `ids`, as seen from `folder`. `File` out of `inbox` archives. `MarkRead` unread and `Star`
+ * touch only the newest message but a draft, their opposite every one. `Restore` takes out of Spam or Trash, into
+ * `folders`; `Delete` is for good, and refused outside those two. `messages` limits it to those, for an exact undo.
  */
 export const ConversationChange = Schema.Struct({
   action: Schema.Union([
