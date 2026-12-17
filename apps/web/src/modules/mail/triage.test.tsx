@@ -174,13 +174,19 @@ describe(TriageProvider, () => {
 
     await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox`);
-    expect(sent.map(({ body }) => body)).toStrictEqual([
-      {
-        action: { _tag: "File", add: ["label:Work/Bills"], remove: ["inbox"] },
-        folder: "inbox",
-        ids: ["2"],
-      },
-    ]);
+    await expect
+      .poll(() => sent.map(({ body }) => body))
+      .toStrictEqual([
+        {
+          action: {
+            _tag: "File",
+            add: ["label:Work/Bills"],
+            remove: ["inbox"],
+          },
+          folder: "inbox",
+          ids: ["2"],
+        },
+      ]);
   });
 
   it("acts on the whole selection from a right-click in it, on one row outside it", async () => {
