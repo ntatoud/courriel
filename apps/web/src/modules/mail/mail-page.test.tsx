@@ -8,6 +8,7 @@ import {
   bills,
   CONVERSATIONS,
   me,
+  message,
   renderMail,
   summary,
 } from "#/lib/test-mail.tsx";
@@ -16,6 +17,26 @@ import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 
 const PHONE = [390, 844] as const;
+
+const openMessage = async (parts: {
+  readonly from?: typeof me;
+  readonly replyTo?: readonly (typeof me)[];
+  readonly to?: readonly (typeof me)[];
+}) => {
+  stubApi(({ path }) => ({
+    body:
+      path === `${CONVERSATIONS}/900`
+        ? {
+            folders: ["inbox"],
+            id: "900",
+            messages: [{ ...message, ...parts }],
+            subject: "Invoice",
+          }
+        : answers.get(path),
+    status: 200,
+  }));
+  await renderMail(`${MAILBOX}/inbox/900`);
+};
 
 const submit = async (password: string) => {
   await userEvent.fill(page.getByLabelText("Gmail address"), me.address);
@@ -179,6 +200,88 @@ describe(ConversationPage, () => {
         "href",
         "/api/mail/messages/900/attachments/2?account=ada%40example.com&folder=inbox"
       );
+  });
+
+  it("shows the sender's address only while the message is open", async () => {
+    await openMessage({
+      from: { address: "grace@forged.example", name: "Grace Hopper" },
+    });
+
+    const address = page.getByText("grace@forged.example");
+
+    await expect.element(address).toBeVisible();
+
+    await userEvent.click(
+      page.getByRole("button", { name: "Hide the message from Grace Hopper" })
+    );
+
+    await expect.element(address).not.toBeInTheDocument();
+  });
+
+  it("copies an address from the details, which unfold without folding the message", async () => {
+    await openMessage({
+      replyTo: [{ address: "desk@example.org", name: "Desk" }],
+    });
+
+    const details = page.getByRole("button", { name: /To me/u });
+
+    await expect.element(details).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(details);
+    await expect.element(details).toHaveAttribute("aria-expanded", "true");
+    await expect
+      .element(page.getByTitle("Content of the message"))
+      .toBeVisible();
+
+    await expect
+      .element(page.getByRole("button", { name: `Copy ${me.address}` }))
+      .toBeVisible();
+    await userEvent.click(
+      page.getByRole("button", { name: "Copy desk@example.org" })
+    );
+
+    await expect
+      .element(page.getByText("Address copied").first())
+      .toBeVisible();
+    await expect(navigator.clipboard.readText()).resolves.toBe(
+      "desk@example.org"
+    );
+  });
+
+  it("shows the address of a person without a name once", async () => {
+    const address = "noreply@example.com";
+    await openMessage({ from: { address, name: "" } });
+
+    const card = page.getByRole("article");
+    await expect.element(card.getByText(address)).toHaveLength(1);
+
+    await userEvent.click(page.getByRole("button", { name: /To me/u }));
+    await expect.element(card.getByText(address)).toHaveLength(2);
+  });
+
+  it("names the people without an address, with nothing to copy", async () => {
+    await openMessage({
+      to: [
+        { address: "", name: "undisclosed-recipients" },
+        { address: "", name: "Friends" },
+      ],
+    });
+
+    await userEvent.click(
+      page.getByRole("button", { name: /To undisclosed-recipients/u })
+    );
+
+    const people = page.getByRole("definition").getByRole("listitem");
+
+    await expect
+      .poll(() => people.elements().map(({ textContent }) => textContent))
+      .toEqual([
+        "Grace Hopper <grace@example.com>",
+        "undisclosed-recipients",
+        "Friends",
+      ]);
+    expect(
+      page.getByRole("button", { name: /^Copy/u }).elements()
+    ).toHaveLength(1);
   });
 
   it("goes back to the list on a phone", async () => {

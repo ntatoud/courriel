@@ -7,6 +7,7 @@ import { m } from "@courriel/i18n/messages";
 
 import { quoteOf, splitQuote } from "#/modules/compose/message-html.ts";
 import { isUnwritten } from "#/modules/compose/signature.ts";
+import { distinct, keyOf } from "#/modules/mail/correspondents.ts";
 
 const People = Schema.Array(Correspondent);
 
@@ -84,20 +85,6 @@ const threadOf = ({ messageId, references }: ConversationMessage) => ({
   references:
     messageId === null ? references : [...new Set([...references, messageId])],
 });
-
-const keyOf = ({ address }: Person) => address.toLowerCase();
-
-const distinct = (people: readonly Person[], left: readonly string[] = []) => {
-  const seen = new Set(left);
-
-  return people.filter((person) => {
-    const key = keyOf(person);
-    const isNew = !seen.has(key);
-    seen.add(key);
-
-    return isNew;
-  });
-};
 
 const answeredBy = (message: ConversationMessage, email: string) => {
   const { from, replyTo, to } = message;
