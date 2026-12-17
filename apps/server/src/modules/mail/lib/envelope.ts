@@ -1,5 +1,9 @@
 import { Array as Arr, Option, pipe } from "effect";
-import type { FetchMessageObject, MessageAddressObject } from "imapflow";
+import type {
+  FetchMessageObject,
+  ImapFlow,
+  MessageAddressObject,
+} from "imapflow";
 
 export const validDate = (date: Date | string | undefined) => {
   const parsed = new Date(date ?? Number.NaN);
@@ -24,6 +28,18 @@ export const hasFlag = ({ flags }: FetchMessageObject, flag: string) =>
 export const isDraft = (message: FetchMessageObject) =>
   hasFlag(message, "Draft") ||
   (message.labels?.has(String.raw`\Draft`) ?? false);
+
+/** WARNING: Gmail leaves `\Inbox` out of the labels of the messages it lists in the inbox itself. */
+export const withInboxLabel = (
+  { mailbox }: ImapFlow,
+  messages: readonly FetchMessageObject[]
+) =>
+  mailbox !== false && mailbox.path === "INBOX"
+    ? messages.map((message) => ({
+        ...message,
+        labels: new Set([...(message.labels ?? []), String.raw`\Inbox`]),
+      }))
+    : messages;
 
 /** Whether it came to the User, from whichever of their addresses they send: one they sent to themselves did. */
 export const isReceived = (message: FetchMessageObject) => {

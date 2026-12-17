@@ -7,7 +7,11 @@ import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import { done, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
-import { newestOf, newestReceivedOf } from "#/modules/mail/lib/envelope.ts";
+import {
+  newestOf,
+  newestReceivedOf,
+  withInboxLabel,
+} from "#/modules/mail/lib/envelope.ts";
 import { labelsOf, pathOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { bySequence } from "#/modules/mail/lib/scan.ts";
 
@@ -29,7 +33,7 @@ const oneOfEach = async (
   );
 
   const threads = Arr.groupBy(
-    Arr.sort(messages, bySequence),
+    Arr.sort(withInboxLabel(client, messages), bySequence),
     ({ threadId = "" }) => threadId
   );
 

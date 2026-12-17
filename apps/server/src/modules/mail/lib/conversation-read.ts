@@ -16,6 +16,7 @@ import {
   isReceived,
   peopleOf,
   senderOf,
+  withInboxLabel,
 } from "#/modules/mail/lib/envelope.ts";
 import { foldersOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { headerOf } from "#/modules/mail/lib/headers.ts";
@@ -203,7 +204,7 @@ const read = async ({ client }: Connection, { folder, id }: Wanted) => {
     }))
   );
 
-  return messages.map((message) => ({
+  return withInboxLabel(client, messages).map((message) => ({
     labels: message.labels ?? new Set<string>(),
     message: messageOf(message, {
       ...contentOf(message, texts, images),

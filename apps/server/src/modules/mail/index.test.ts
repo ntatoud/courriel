@@ -666,7 +666,7 @@ describe("/api/mail/folders", () => {
         ["scam", "primary"],
       ]);
 
-      const { get } = await connected({
+      const { get, list } = await connected({
         hidden,
         mails: mails.map((each) => ({
           ...each,
@@ -686,6 +686,16 @@ describe("/api/mail/folders", () => {
         { total: 5, unread: 1 },
         { total: 5, unread: 2 },
         { total: 2, unread: 1 },
+      ]);
+
+      const { conversations } = await list("folder=inbox");
+
+      expect(
+        conversations.map(({ id, unreadIn }) => [id, unreadIn.toSorted()])
+      ).toStrictEqual([
+        ["offer", ["label:Work/Bills"]],
+        ["read", []],
+        ["letter", ["inbox", "label:Work/Bills"]],
       ]);
     }
   );

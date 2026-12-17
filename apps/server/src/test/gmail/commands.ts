@@ -94,7 +94,12 @@ const internalDate = (date: Date) => {
   return `${day}-${month}-${year} ${time} +0000`;
 };
 
-const itemOf = ({ message, uid }: Entry, token: Token) => {
+const labelsShown = ({ labels }: Stored, selected: string) =>
+  [...labels].filter(
+    (label) => selected !== "INBOX" || label !== String.raw`\Inbox`
+  );
+
+const itemOf = ({ message, uid }: Entry, token: Token, selected: string) => {
   switch (valueOf(token)) {
     case "UID": {
       return `UID ${uid}`;
@@ -125,7 +130,7 @@ const itemOf = ({ message, uid }: Entry, token: Token) => {
     }
 
     case "X-GM-LABELS": {
-      return `X-GM-LABELS (${[...message.labels].map(quoteLabel).join(" ")})`;
+      return `X-GM-LABELS (${labelsShown(message, selected).map(quoteLabel).join(" ")})`;
     }
 
     default: {
@@ -303,7 +308,7 @@ export const imapCommands = (logIn: LogIn) =>
         for (const entry of chosen(call)) {
           call.session.send(
             `* ${entry.seq} FETCH (${listOf(items)
-              .map((item) => itemOf(entry, item))
+              .map((item) => itemOf(entry, item, call.session.selected))
               .join(" ")})`
           );
         }

@@ -15,6 +15,7 @@ import {
   newestReceivedOf,
   peopleOf,
   senderOf,
+  withInboxLabel,
 } from "#/modules/mail/lib/envelope.ts";
 import { foldersOf, pathOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { isText, partsOf } from "#/modules/mail/lib/parts.ts";
@@ -125,7 +126,7 @@ const describe = async (
   const ofPrimary = new Set(primary);
 
   const conversations = Arr.groupBy(
-    Arr.sort(messages, bySequence),
+    Arr.sort(withInboxLabel(connection.client, messages), bySequence),
     ({ threadId = "" }) => threadId
   );
 
