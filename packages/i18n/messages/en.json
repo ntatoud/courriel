@@ -344,6 +344,14 @@
   "settings_disconnect_of": "Disconnect {email}",
   "settings_add_description": "Switch between your accounts from the sidebar.",
   "signature_label_of": "Signature of {email}",
+  "toast_position_label": "In-app notifications",
+  "toast_position_description": "Where Courriel says what it has just done, with a button to undo it.",
+  "toast_position_top_left": "Top left",
+  "toast_position_top_center": "Top",
+  "toast_position_top_right": "Top right",
+  "toast_position_bottom_left": "Bottom left",
+  "toast_position_bottom_center": "Bottom",
+  "toast_position_bottom_right": "Bottom right",
   "notifications_title": "{name} to {account}",
   "compose_from": "From"
 }

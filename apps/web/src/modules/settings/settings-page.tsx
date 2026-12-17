@@ -15,6 +15,7 @@ import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 import { RemoteImagesSwitch } from "#/modules/preferences/remote-images-switch.tsx";
 import { ShortcutsSwitch } from "#/modules/preferences/shortcuts-switch.tsx";
+import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { AccountsSetting } from "#/modules/settings/accounts-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
@@ -96,6 +97,12 @@ export const SettingsPage = () => {
           </SettingsGroup>
           <SettingsGroup id="notifications">
             <NotificationsSetting />
+            <SettingsRow
+              description={m.toast_position_description()}
+              label={m.toast_position_label()}
+            >
+              <ToastPositionPicker />
+            </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="shortcuts">
             <SettingsRow
