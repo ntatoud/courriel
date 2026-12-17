@@ -20,7 +20,10 @@ const unreadIn = async (client: ImapFlow, ids: readonly string[]) => {
 
 /** The unread messages are those of the whole conversation: one archived keeps it unread. */
 export const listConversationIds = Effect.fn("listConversationIds")(
-  function* listConversationIds(connection: Connection, wanted: Wanted) {
+  function* listConversationIds(
+    connection: Connection,
+    { withoutUnread, ...wanted }: Wanted & { readonly withoutUnread?: "true" }
+  ) {
     const { client } = connection;
 
     const held = yield* withMailbox(
@@ -28,6 +31,10 @@ export const listConversationIds = Effect.fn("listConversationIds")(
       yield* pathOf(connection, wanted.folder),
       async () => await placedHere(client, await survey(client, wanted))
     );
+
+    if (withoutUnread !== undefined) {
+      return held.map(({ id, messages }) => ({ id, messages, unread: [] }));
+    }
 
     const unread = yield* withMailbox(
       client,

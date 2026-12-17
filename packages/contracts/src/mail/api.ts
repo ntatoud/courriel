@@ -178,7 +178,10 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.get("conversationIds", "/conversation-ids", {
       error: folderErrors,
-      query: listing,
+      query: {
+        ...listing,
+        withoutUnread: Schema.optionalKey(Schema.Literal("true")),
+      },
       success: Schema.Array(
         Schema.Struct({
           id: Schema.String,
@@ -189,7 +192,7 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder, and the unread ones wherever they are: what to change to clear it.",
+          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder, and the unread ones wherever they are: what to change to clear it. `withoutUnread` leaves `unread` empty, and answers sooner.",
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {

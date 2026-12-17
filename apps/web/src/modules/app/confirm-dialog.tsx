@@ -28,12 +28,15 @@ export const Question = ({
   description,
   href,
   isDestructive = true,
+  isReady = true,
   onConfirm,
   title,
 }: Words & {
   /** What else there is to choose before the answer. */
   readonly children?: ReactNode;
   readonly isDestructive?: boolean;
+  /** Whether there is yet something to confirm: the question may open before it knows. */
+  readonly isReady?: boolean;
   /** Where confirming leads, in a new tab: a link, as a browser blocks a tab opened after the answer of `confirm`. */
   readonly href?: string | undefined;
   readonly onConfirm?: () => void;
@@ -47,6 +50,7 @@ export const Question = ({
     <AlertDialogFooter>
       <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
       <AlertDialogConfirm
+        disabled={!isReady}
         href={href}
         {...(onConfirm !== undefined && { onClick: onConfirm })}
         variant={isDestructive ? "destructive" : "default"}

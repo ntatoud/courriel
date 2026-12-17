@@ -21,6 +21,7 @@ import { useAccount } from "#/modules/accounts/account-context.ts";
 import { AccountMenu } from "#/modules/accounts/account-menu.tsx";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ComposeButton } from "#/modules/compose/compose-button.tsx";
+import { EmptyTrashAction } from "#/modules/mail/empty-trash-action.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
@@ -44,6 +45,10 @@ const Folders = ({
   readonly folders: readonly Folder[];
 }) => {
   const labels = folders.filter(({ role }) => role === null);
+  const isExpanded = useSidebar().state === "expanded";
+
+  const canEmpty = ({ id, total }: Folder) =>
+    isExpanded && id === "trash" && total > 0;
 
   return (
     <>
@@ -52,6 +57,7 @@ const Folders = ({
           folder.role === null ? null : (
             <SidebarMenuItem key={folder.id}>
               <FolderLink folder={folder} />
+              {canEmpty(folder) ? <EmptyTrashAction /> : null}
             </SidebarMenuItem>
           )
         )}

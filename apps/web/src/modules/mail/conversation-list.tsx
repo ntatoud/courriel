@@ -14,6 +14,7 @@ import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skeleton.tsx";
 import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
 import { byDay, dayName } from "#/modules/mail/day.ts";
+import { EmptyTrashButton } from "#/modules/mail/empty-trash-button.tsx";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
 import { FoldersButton } from "#/modules/mail/folders-button.tsx";
 import { GroupRow } from "#/modules/mail/group-row.tsx";
@@ -145,6 +146,11 @@ export const ConversationList = ({
 
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
 
+  const canEmpty =
+    folder === "trash" &&
+    gmailQuery === "" &&
+    conversationsOf(query.data).length > 0;
+
   const toggle = (id: string, isRange: boolean) => {
     const ids = conversationsOf(query.data).map(
       (conversation) => conversation.id
@@ -175,6 +181,7 @@ export const ConversationList = ({
                 {folderName(folder)}
               </h1>
               <OfflineBanner />
+              {canEmpty ? <EmptyTrashButton /> : null}
               <Button
                 aria-label={m.mail_refresh()}
                 disabled={isRefreshing}
