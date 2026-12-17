@@ -93,3 +93,41 @@ export const functionAt = (tokens: readonly string[], start: number) => {
     text: `${tokens.slice(start, start + size).join("")}${missing}`,
   };
 };
+
+const isLast = (statement: readonly string[]) =>
+  isEnd(statement.at(-1)) ? statement.at(-1) === "}" : true;
+
+export const propertyAt = (
+  statements: readonly (readonly string[])[],
+  index: number
+) => {
+  const [at, rule, variable, brace] = (statements[index] ?? []).filter(
+    (token) => !isBlank(token)
+  );
+
+  if (
+    at !== "@" ||
+    rule?.toLowerCase() !== "property" ||
+    variable === undefined ||
+    brace !== "{"
+  ) {
+    return null;
+  }
+
+  const declarations: { name: string; value: readonly string[] }[] = [];
+
+  for (let next = index + 1; next < statements.length; next += 1) {
+    const statement = statements[next] ?? [];
+    const declaration = declarationOf(statement);
+
+    if (declaration !== null) {
+      declarations.push(declaration);
+    }
+
+    if (isLast(statement)) {
+      break;
+    }
+  }
+
+  return { declarations, variable };
+};

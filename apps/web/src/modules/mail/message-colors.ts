@@ -4,6 +4,7 @@ import type { ColorSchemeValue } from "@courriel/ui/preferences";
 import {
   declarationOf,
   functionAt,
+  propertyAt,
   statementsOf,
 } from "#/modules/mail/css-tokens.ts";
 import { legacyColor } from "#/modules/mail/legacy-color.ts";
@@ -14,7 +15,9 @@ export interface MessageLook {
   readonly surface: "card" | "popover";
 }
 
-type Use = "ground" | "line" | "text";
+const USES = ["ground", "line", "text"] as const;
+
+type Use = (typeof USES)[number];
 
 const COLOR_FUNCTION =
   /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)$/iu;
@@ -96,7 +99,7 @@ const darkenDeclaration = (
   surface: string
 ) => {
   if (name.startsWith("--")) {
-    const variables = (["ground", "line", "text"] as const).map(
+    const variables = USES.map(
       (use) => `${darkVariable(name, use)}:${darken(value, use, surface)}`
     );
 
@@ -108,10 +111,41 @@ const darkenDeclaration = (
   return `${name}:${use === null ? value.join("") : darken(value, use, surface)}`;
 };
 
+type Property = NonNullable<ReturnType<typeof propertyAt>>;
+
+const darkenProperty = (
+  { declarations, variable }: Property,
+  surface: string
+) =>
+  USES.map((use) => {
+    const twin = declarations.map(({ name, value }) => {
+      switch (name.toLowerCase()) {
+        case "syntax": {
+          return 'syntax:"*"';
+        }
+
+        case "initial-value": {
+          return `${name}:${darken(value, use, surface)}`;
+        }
+
+        default: {
+          return `${name}:${value.join("")}`;
+        }
+      }
+    });
+
+    return `@property ${darkVariable(variable, use)}{${twin.join(";")}}`;
+  }).join("");
+
 const adaptCss = (css: string, surface: string | null) =>
   statementsOf(css)
-    .map((statement) => {
+    .map((statement, index, statements) => {
       const declaration = declarationOf(statement);
+      const property = propertyAt(statements, index);
+
+      if (property !== null && surface !== null) {
+        return `${darkenProperty(property, surface)}${statement.join("")}`;
+      }
 
       if (declaration?.name.toLowerCase() === "color-scheme") {
         return declaration.end;

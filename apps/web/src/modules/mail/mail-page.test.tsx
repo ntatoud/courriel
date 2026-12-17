@@ -436,6 +436,26 @@ describe(ConversationPage, () => {
       "data:image/gif",
     ],
     [
+      "a default of its own",
+      '<style>@property --i{syntax:"<color>";inherits:false;initial-value:#f97316}p{background:var(--i)}</style><p>Merci</p>',
+      "none",
+    ],
+    [
+      "a default that is inherited",
+      '<style>@property --i{syntax:"<color>";inherits:true;initial-value:#f97316}p{background:var(--i)}</style><p>Merci</p>',
+      "none",
+    ],
+    [
+      "a default that is no color",
+      '<style>@property --i{syntax:"<length-percentage>";inherits:false;initial-value:0%}p{background:linear-gradient(red var(--i),blue) #fff}</style><p>Merci</p>',
+      "linear-gradient",
+    ],
+    [
+      "a color set over its default",
+      '<style>@property --i{syntax:"<color>";inherits:false;initial-value:transparent}p{--i:#fff;background:var(--i)}</style><p>Merci</p>',
+      "none",
+    ],
+    [
       "a part of a color",
       "<style>:root{--i:255,255,255}p{background:rgba(var(--i),1)}</style><p>Merci</p>",
       "none",
