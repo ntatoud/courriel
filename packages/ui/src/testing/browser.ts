@@ -5,5 +5,10 @@ export const testBrowser = {
   enabled: true,
   headless: true,
   instances: [{ browser: "chromium" as const }],
-  provider: playwright({ contextOptions: { locale: "en-US" } }),
+  provider: playwright({
+    contextOptions: {
+      locale: "en-US",
+      permissions: ["clipboard-read", "clipboard-write"],
+    },
+  }),
 };
