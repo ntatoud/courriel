@@ -12,12 +12,14 @@ export const Attachment = Schema.Struct({
 /**
  * `html` comes from the sender as it is: never render it outside a sandbox. `messageId` is its `Message-ID`, which a
  * reply names after `references`, those of the messages it follows. `unsubscribe` is an `https:` or a `mailto:` address.
+ * `authenticated` is whether Gmail checked that it comes from the domain of `from` (DMARC).
  */
 export class ConversationMessage extends Schema.Class<
   ConversationMessage,
   { readonly brand: unique symbol }
 >("ConversationMessage")({
   attachments: Schema.Array(Attachment),
+  authenticated: Schema.Boolean,
   bcc: Schema.Array(Correspondent),
   cc: Schema.Array(Correspondent),
   date: Schema.NullOr(Schema.DateFromString),

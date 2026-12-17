@@ -5,6 +5,7 @@ import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { ConversationNotFound } from "@courriel/contracts/mail/errors";
 
+import { isAuthenticated } from "#/modules/mail/lib/authentication.ts";
 import { withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
@@ -27,21 +28,20 @@ import type { Part } from "#/modules/mail/lib/parts.ts";
 
 type Contents = Awaited<ReturnType<typeof fetchParts>>;
 
-const headersOf = ({ headers }: FetchMessageObject) =>
-  new Map(
-    (headers ?? Buffer.alloc(0))
-      .toString("utf-8")
-      .replaceAll(/\r?\n[\t ]+/gu, " ")
-      .split(/\r?\n/u)
-      .map((line) => {
-        const [name = "", ...value] = line.split(":");
+// WARNING: a header may come twice, and whoever receives a message adds theirs on top: only the first is sure to be Gmail's.
+const headerOf = ({ headers }: FetchMessageObject, wanted: string) =>
+  (headers ?? Buffer.alloc(0))
+    .toString("utf-8")
+    .replaceAll(/\r?\n[\t ]+/gu, " ")
+    .split(/\r?\n/u)
+    .flatMap((line) => {
+      const [name = "", ...value] = line.split(":");
 
-        return [name.toLowerCase(), value.join(":").trim()];
-      })
-  );
+      return name.toLowerCase() === wanted ? [value.join(":").trim()] : [];
+    })[0] ?? "";
 
 const referencesOf = (message: FetchMessageObject) => {
-  const references = headersOf(message).get("references") ?? "";
+  const references = headerOf(message, "references");
   const followed = message.envelope?.inReplyTo ?? "";
 
   return (
@@ -50,10 +50,9 @@ const referencesOf = (message: FetchMessageObject) => {
 };
 
 const unsubscribeOf = (message: FetchMessageObject) => {
-  const ways =
-    headersOf(message)
-      .get("list-unsubscribe")
-      ?.matchAll(/<(?<way>(?:https|mailto):[^<>\s]+)>/giu) ?? [];
+  const ways = headerOf(message, "list-unsubscribe").matchAll(
+    /<(?<way>(?:https|mailto):[^<>\s]+)>/giu
+  );
 
   const found = [...ways].flatMap(({ groups }) => groups?.way ?? []);
 
@@ -148,14 +147,19 @@ const messageOf = (
   content: ReturnType<typeof contentOf>
 ) => {
   const { envelope = {}, uid } = message;
+  const from = senderOf(message);
 
   return ConversationMessage.make({
     ...content,
+    authenticated: isAuthenticated(
+      headerOf(message, "authentication-results"),
+      from?.address ?? ""
+    ),
     bcc: peopleOf(envelope.bcc),
     cc: peopleOf(envelope.cc),
     date: dateOf(message),
     draft: isDraft(message),
-    from: senderOf(message),
+    from,
     messageId: envelope.messageId ?? null,
     references: referencesOf(message),
     replyTo: peopleOf(envelope.replyTo),
@@ -183,7 +187,7 @@ const read = async ({ client }: Connection, id: string) => {
       bodyStructure: true,
       envelope: true,
       flags: true,
-      headers: ["references", "list-unsubscribe"],
+      headers: ["authentication-results", "references", "list-unsubscribe"],
       internalDate: true,
       labels: true,
     },

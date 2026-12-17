@@ -1,7 +1,11 @@
 import type { ImapResponse } from "imapflow/lib/handler/types";
 
-import { envelopeOf, partAt, structureOf } from "#/test/gmail/mime.ts";
-import type { Entity } from "#/test/gmail/mime.ts";
+import {
+  envelopeOf,
+  headerFieldsOf,
+  partAt,
+  structureOf,
+} from "#/test/gmail/mime.ts";
 import type { LogIn, MailStore, Stored } from "#/test/gmail/store.ts";
 
 type Token = NonNullable<ImapResponse["attributes"]>[number];
@@ -48,19 +52,6 @@ const isIn = (set: string, id: number) =>
 const literal = (name: string, content: string) =>
   `${name} {${Buffer.byteLength(content)}}\r\n${content}`;
 
-const headerFieldsOf = ({ headers }: Entity, names: readonly string[]) => {
-  const lines = names.flatMap((name) => {
-    const value = headers.get(name.toLowerCase());
-
-    return value === undefined ? [] : [`${name}: ${value}\r\n`];
-  });
-
-  return literal(
-    `BODY[HEADER.FIELDS (${names.join(" ")})]`,
-    `${lines.join("")}\r\n`
-  );
-};
-
 const partialOf = (
   key: string,
   content: string,
@@ -83,7 +74,12 @@ const bodyOf = ({ entity, source }: Stored, token: Token) => {
   }
 
   if (key === "HEADER.FIELDS") {
-    return headerFieldsOf(entity, listOf(fields).map(valueOf));
+    const names = listOf(fields).map(valueOf);
+
+    return literal(
+      `BODY[HEADER.FIELDS (${names.join(" ")})]`,
+      `${headerFieldsOf(source, names)}\r\n`
+    );
   }
 
   return partialOf(key, partAt(entity, key)?.body ?? "", token.partial);

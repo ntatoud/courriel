@@ -14,23 +14,34 @@ const parameterOf = (value: string, name: string) => {
   return found?.groups?.value;
 };
 
+const headerLines = (head: string) =>
+  head
+    .replaceAll(/\r\n[\t ]+/gu, " ")
+    .split("\r\n")
+    .map((line) => {
+      const colon = line.indexOf(":");
+
+      return [line.slice(0, colon), line.slice(colon + 1).trim()] as const;
+    });
+
+/** From the source, since `Entity` keeps one header of a name. */
+export const headerFieldsOf = (source: string, names: readonly string[]) => {
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  const [head = ""] = source.split("\r\n\r\n");
+
+  return headerLines(head)
+    .filter(([name]) => wanted.has(name.toLowerCase()))
+    .map(([name, value]) => `${name}: ${value}\r\n`)
+    .join("");
+};
+
 export const readEntity = (source: string): Entity => {
   const split = source.indexOf("\r\n\r\n");
   const head = split === -1 ? source : source.slice(0, split);
   const body = split === -1 ? "" : source.slice(split + "\r\n\r\n".length);
 
   const headers = new Map(
-    head
-      .replaceAll(/\r\n[\t ]+/gu, " ")
-      .split("\r\n")
-      .map((line) => {
-        const colon = line.indexOf(":");
-
-        return [
-          line.slice(0, colon).toLowerCase(),
-          line.slice(colon + 1).trim(),
-        ];
-      })
+    headerLines(head).map(([name, value]) => [name.toLowerCase(), value])
   );
 
   const contentType = headers.get("content-type") ?? "text/plain";
