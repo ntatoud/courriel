@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
 import { Schema } from "effect";
 
-import { pageTitle } from "#/modules/app/page-title.ts";
+import { pageHead } from "#/modules/app/page-title.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 import { MailSearch } from "#/modules/mail/mail-search.ts";
@@ -30,7 +30,6 @@ export const Route = createFileRoute("/mail/u/$account/$folder")({
   ...searchOptions,
   component: Page,
 
-  head: ({ params }) => ({
-    meta: [{ title: pageTitle(folderName(params.folder)) }],
-  }),
+  head: ({ match, params }) =>
+    pageHead(match.search, folderName(params.folder)),
 });

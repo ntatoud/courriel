@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useId } from "react";
+import { useId } from "react";
 
 import { m } from "@courriel/i18n/messages";
-import { Skeleton } from "@courriel/ui/skeleton";
 
 import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
 import { AccountsLoading } from "#/modules/settings/accounts-loading.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
-import { LazySignatureEditor } from "#/modules/signature/lazy-signature-editor.ts";
+import { SignatureEditorPart } from "#/modules/signature/signature-editor-part.ts";
 
 const AccountSignature = ({
   account,
@@ -25,17 +24,11 @@ const AccountSignature = ({
       isWide
       label={label}
     >
-      <Suspense
-        fallback={
-          <Skeleton aria-label={m.signature_loading()} className="h-48" />
-        }
-      >
-        <LazySignatureEditor
-          account={account}
-          descriptionId={descriptionId}
-          label={label}
-        />
-      </Suspense>
+      <SignatureEditorPart
+        account={account}
+        descriptionId={descriptionId}
+        label={label}
+      />
     </SettingsRow>
   );
 };

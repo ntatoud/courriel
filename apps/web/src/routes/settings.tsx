@@ -1,11 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { m } from "@courriel/i18n/messages";
-
-import { pageTitle } from "#/modules/app/page-title.ts";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
+import { placeOf } from "#/modules/settings/settings-place.ts";
 
 export const Route = createFileRoute("/settings")({
-  component: SettingsPage,
-  head: () => ({ meta: [{ title: pageTitle(m.settings_title()) }] }),
+  beforeLoad: ({ location }) => {
+    redirect({
+      params: { folder: "inbox" },
+      replace: true,
+      search: { settings: placeOf(location.hash) },
+      throw: true,
+      to: "/mail/$folder",
+    });
+  },
 });

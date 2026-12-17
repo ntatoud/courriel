@@ -38,7 +38,16 @@ export const adoptSignature = (account: string) => {
   localStorage.removeItem(PLAIN_KEY);
 };
 
+const unkept = new Map<string, string>();
+
+/** The signature to write on: the last one this device had no room for, until the page goes away, or the one it keeps. */
+export const openSignature = (account: string) => ({
+  html: unkept.get(account) ?? keptSignature(account),
+  isKept: !unkept.has(account),
+});
+
 export const forgetSignature = (account: string) => {
+  unkept.delete(account);
   localStorage.removeItem(keyOf(account));
   localStorage.removeItem(plainKeyOf(account));
 };
@@ -59,9 +68,12 @@ export const keepSignature = (account: string, html: string) => {
   try {
     localStorage.setItem(keyOf(account), html);
   } catch {
+    unkept.set(account, html);
+
     return false;
   }
 
+  unkept.delete(account);
   localStorage.removeItem(plainKeyOf(account));
 
   return true;

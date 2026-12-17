@@ -75,6 +75,16 @@
   }
 }
 
+/* Moves the window from a modal that covers it. */
+@utility window-drag-in-modal {
+  app-region: drag;
+
+  & :is(a, button, input),
+  & :is(a, button, input)::after {
+    app-region: no-drag;
+  }
+}
+
 @utility h-title-bar {
   height: var(--title-bar-height);
 }

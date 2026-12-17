@@ -10,11 +10,11 @@ import {
   grace,
   MAILBOX,
   renderMail,
+  renderSettings,
   summary,
 } from "#/lib/test-mail.tsx";
-import { heldBack, renderRoutes, stubApi } from "#/lib/test-utils.tsx";
+import { heldBack, stubApi } from "#/lib/test-utils.tsx";
 import { GroupRow } from "#/modules/mail/group-row.tsx";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
 const DESKTOP = [1280, 800] as const;
 
@@ -285,7 +285,7 @@ describe(GroupRow, () => {
 
   it("sets nothing apart once every category is off in the settings", async () => {
     const { reads } = await stubGroups();
-    await renderRoutes({ "/": SettingsPage });
+    await renderSettings("reading");
 
     await userEvent.click(
       page.getByRole("switch", { name: "Group promotions" })

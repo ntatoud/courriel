@@ -10,7 +10,7 @@ import { ConnectPage } from "#/modules/accounts/connect-page.tsx";
 import { LastMailbox } from "#/modules/accounts/last-mailbox.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
+import type { SettingsPlace } from "#/modules/settings/settings-place.ts";
 
 const MAIL = "/api/mail";
 export const ACCOUNTS = `${MAIL}/accounts`;
@@ -149,9 +149,17 @@ export const renderMail = async (
       "/mail/$folder": Old,
       "/mail/u/$account/$folder": List,
       "/mail/u/$account/$folder/$conversation": Reading,
-      "/settings": SettingsPage,
     },
     { ...options, at, toasts: true }
+  );
+
+export const renderSettings = async (
+  place: SettingsPlace,
+  options: { readonly toasts?: boolean } = {}
+) =>
+  await renderRoutes(
+    { "/": () => null },
+    { ...options, at: `/?settings=${place}` }
   );
 
 const WIDTH = 1280;

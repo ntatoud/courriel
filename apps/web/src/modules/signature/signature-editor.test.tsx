@@ -1,10 +1,8 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { me, stubMail } from "#/lib/test-mail.tsx";
-import { renderRoutes } from "#/lib/test-utils.tsx";
+import { me, renderSettings, stubMail } from "#/lib/test-mail.tsx";
 import { keptSignature } from "#/modules/compose/signature.ts";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 import { openMarkdown } from "#/modules/signature/signature-html.ts";
 
 const editor = page.getByRole("textbox", { name: "Signature" });
@@ -23,7 +21,7 @@ const widths = () =>
 
 const openSettings = async () => {
   await stubMail();
-  await renderRoutes({ "/": SettingsPage });
+  await renderSettings("writing");
   await expect.element(editor).toBeVisible();
 };
 

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
-import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
-import { renderRoutes } from "#/lib/test-utils.tsx";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
+import {
+  MAILBOX,
+  renderMail,
+  renderSettings,
+  stubMail,
+} from "#/lib/test-mail.tsx";
 import { ShortcutsList } from "#/modules/shortcuts/shortcuts-list.tsx";
 
 const keyOf = (name: string) =>
@@ -17,7 +20,7 @@ const record = async (name: string, keys: string) => {
 
 const openSettings = async () => {
   const sent = await stubMail();
-  await renderRoutes({ "/": SettingsPage });
+  await renderSettings("shortcuts");
 
   return sent;
 };

@@ -32,7 +32,6 @@ const [rootMatch] = router.matchRoutes("/");
 
 const noData = {
   loaderData: undefined,
-  match: rootMatch,
   matches: [],
   params: { folder: "inbox" },
 };
@@ -55,9 +54,13 @@ const inStartRequest = async <T>(run: () => Promise<T>) => {
   return await Effect.runPromise(Deferred.await(outcome));
 };
 
-const titleOf = async (route: AnyRoute) => {
+const titleOf = async (route: AnyRoute, search = {}) => {
   const result: unknown = await inStartRequest(
-    async () => await route.options.head?.(noData)
+    async () =>
+      await route.options.head?.({
+        ...noData,
+        match: { ...rootMatch, search },
+      })
   );
 
   const { meta = [] } = Schema.decodeUnknownSync(Schema.UndefinedOr(Head))(
@@ -80,5 +83,15 @@ describe("every route that renders a page", () => {
     );
 
     expect(untitled).toStrictEqual([]);
+  });
+
+  it("titles it Settings while they are open over the page", async () => {
+    const pages = routes.filter((route) => rendersPage(route));
+
+    const titles = await Promise.all(
+      pages.map(async (route) => await titleOf(route, { settings: "groups" }))
+    );
+
+    expect(new Set(titles)).toStrictEqual(new Set(["Settings | Courriel"]));
   });
 });

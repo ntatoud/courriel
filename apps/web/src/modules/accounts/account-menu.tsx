@@ -21,6 +21,7 @@ import { AccountAvatar } from "#/modules/accounts/account-avatar.tsx";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
 import { useAccountStates } from "#/modules/accounts/use-account-states.ts";
+import { SettingsLink } from "#/modules/settings/settings-link.tsx";
 
 const AccountItem = ({
   email,
@@ -109,7 +110,7 @@ export const AccountMenu = () => {
           <RiAddLine aria-hidden />
           {m.accounts_add()}
         </MenuItem>
-        <MenuItem render={<Link to="/settings" />}>
+        <MenuItem render={<SettingsLink />}>
           <RiSettings3Line aria-hidden />
           {m.settings_title()}
         </MenuItem>

@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { m } from "@courriel/i18n/messages";
 
 import { ConnectPage } from "#/modules/accounts/connect-page.tsx";
-import { pageTitle } from "#/modules/app/page-title.ts";
+import { pageHead } from "#/modules/app/page-title.ts";
 
 const ConnectSearch = Schema.Struct({
   account: Schema.optionalKey(Schema.String),
@@ -23,5 +23,5 @@ const searchOptions = {
 export const Route = createFileRoute("/connect")({
   ...searchOptions,
   component: Page,
-  head: () => ({ meta: [{ title: pageTitle(m.mail_connect_title()) }] }),
+  head: ({ match }) => pageHead(match.search, m.mail_connect_title()),
 });

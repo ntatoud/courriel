@@ -6,7 +6,7 @@ import {
   SegmentedControlItem,
 } from "@courriel/ui/segmented-control";
 
-import { keepSignature, keptSignature } from "#/modules/compose/signature.ts";
+import { keepSignature, openSignature } from "#/modules/compose/signature.ts";
 import { FormattedView } from "#/modules/signature/formatted-view.tsx";
 import { MarkdownView } from "#/modules/signature/markdown-view.tsx";
 import { openMarkdown } from "#/modules/signature/signature-html.ts";
@@ -21,9 +21,12 @@ export const SignatureEditor = ({
   readonly descriptionId: string;
   readonly label: string;
 }) => {
-  const [html, setHtml] = useState(() => keptSignature(account));
+  const [html, setHtml] = useState(() => openSignature(account).html);
   const [markdown, setMarkdown] = useState<OpenMarkdown | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+
+  const [refusal, setRefusal] = useState<string | null>(() =>
+    openSignature(account).isKept ? null : m.signature_no_room()
+  );
 
   const view = {
     descriptionId,

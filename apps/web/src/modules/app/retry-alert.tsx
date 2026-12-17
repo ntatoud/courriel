@@ -9,11 +9,14 @@ import { NotAvailableOffline } from "#/modules/offline/not-available-offline.tsx
  * says the page is not available offline instead.
  */
 export const RetryAlert = ({
+  action = m.common_try_again(),
   inRow = false,
   isRetrying,
   message,
   onRetry,
 }: {
+  /** For a load that asking again cannot mend. */
+  readonly action?: string;
   /** In a row of a card: the offline state takes one line. */
   readonly inRow?: boolean;
   readonly isRetrying: boolean;
@@ -39,7 +42,7 @@ export const RetryAlert = ({
     >
       <span>{message}</span>
       <Button disabled={isRetrying} onClick={onRetry} size="sm" variant="link">
-        {m.common_try_again()}
+        {action}
       </Button>
     </p>
   );

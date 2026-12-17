@@ -10,6 +10,7 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     "./testing/*": "./src/testing/*.ts",
+    "./use-mobile": "./src/hooks/use-mobile.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {
