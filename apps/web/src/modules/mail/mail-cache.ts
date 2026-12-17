@@ -311,10 +311,11 @@ export const showLabelChange = (
 ) => {
   const lists = { queryKey: foldersKey(account) };
 
-  const [latest] = queryClient
-    .getQueryCache()
-    .findAll(lists)
-    .toSorted((one, other) => other.state.dataUpdatedAt - one.state.dataUpdatedAt);
+  const [latest] = Arr.sortWith(
+    queryClient.getQueryCache().findAll(lists),
+    ({ state }) => state.dataUpdatedAt,
+    Order.flip(Order.Number)
+  );
 
   const before =
     latest === undefined
@@ -328,8 +329,7 @@ export const showLabelChange = (
 
   queryClient.setQueriesData<readonly Folder[]>(
     lists,
-    (folders) =>
-      folders && Arr.sort(foldersAfter(folders, change), folderOrder)
+    (folders) => folders && Arr.sort(foldersAfter(folders, change), folderOrder)
   );
 };
 
