@@ -71,18 +71,6 @@ export const MailHandlers = HttpApiBuilder.group(
 
         return yield* gmail.folders(credentials);
       }),
-      message: Effect.fn("MailHandlers.message")(function* message({ params }) {
-        const credentials = yield* connectedAccount;
-
-        return yield* gmail.message(credentials, params.uid);
-      }),
-      messages: Effect.fn("MailHandlers.messages")(function* messages({
-        query,
-      }) {
-        const credentials = yield* connectedAccount;
-
-        return yield* gmail.messages(credentials, query.page);
-      }),
     });
   })
 );

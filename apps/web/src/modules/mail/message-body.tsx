@@ -1,29 +1,58 @@
-import type { Message } from "@courriel/contracts/mail/message";
+import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { m } from "@courriel/i18n/messages";
 
-const POLICY =
-  "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; font-src data: https:";
+import { documentOf } from "#/modules/mail/message-document.ts";
+import { PlainText } from "#/modules/mail/plain-text.tsx";
 
-const documentOf = (html: string) =>
-  `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><meta name="referrer" content="no-referrer"><base target="_blank"><style>:root{color-scheme:light;font-family:system-ui,sans-serif}body{margin:1rem;overflow-wrap:anywhere}img{max-width:100%}</style>${html}`;
+const fitHeight = (frame: HTMLIFrameElement) => {
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry !== undefined) {
+      frame.style.height = `${Math.ceil(entry.target.scrollHeight)}px`;
+    }
+  });
 
-/** The sender's HTML runs no script and reads nothing of the app: a sandbox with an origin of its own, and a policy. */
-export const MessageBody = ({ html, text }: Pick<Message, "html" | "text">) => {
+  const watch = () => {
+    const root = frame.contentDocument?.documentElement;
+
+    if (root) {
+      observer.disconnect();
+      observer.observe(root);
+    }
+  };
+
+  watch();
+  frame.addEventListener("load", watch);
+
+  return () => {
+    observer.disconnect();
+    frame.removeEventListener("load", watch);
+  };
+};
+
+/**
+ * The sender's HTML in a frame that runs no script. WARNING: never add `allow-scripts`: with `allow-same-origin`, which
+ * lets the app measure the frame, a script in a message would read the User's mail.
+ */
+export const MessageBody = ({
+  html,
+  text,
+}: Pick<ConversationMessage, "html" | "text">) => {
   if (html !== null) {
     return (
       <iframe
-        className="min-h-96 w-full flex-1 rounded-2xl border bg-white"
+        className="h-24 w-full rounded-md bg-white"
+        ref={fitHeight}
         referrerPolicy="no-referrer"
-        sandbox="allow-popups allow-popups-to-escape-sandbox"
-        srcDoc={documentOf(html)}
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        srcDoc={documentOf(html, m.mail_quote())}
         title={m.mail_message_body()}
       />
     );
   }
 
-  return (
-    <p className="text-sm break-words whitespace-pre-wrap">
-      {text ?? m.mail_message_empty()}
-    </p>
+  return text === null || text.trim() === "" ? (
+    <p className="text-muted-foreground text-sm">{m.mail_message_empty()}</p>
+  ) : (
+    <PlainText text={text} />
   );
 };

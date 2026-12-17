@@ -1,0 +1,78 @@
+import { RiMenuLine } from "@remixicon/react";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
+import { m } from "@courriel/i18n/messages";
+import { Button } from "@courriel/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
+
+import { ConversationList } from "#/modules/mail/conversation-list.tsx";
+import { FolderNav } from "#/modules/mail/folder-nav.tsx";
+import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
+
+/**
+ * Folders, list and conversation side by side; the folders slide in on a narrower screen, and a phone shows the list
+ * or the conversation, the list staying mounted so that going back finds it as it was.
+ */
+export const MailShell = ({
+  children,
+  email,
+  folder,
+  isReading,
+}: {
+  readonly children: ReactNode;
+  readonly email: string;
+  readonly folder: string;
+  readonly isReading: boolean;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="pt-safe flex h-dvh flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1">
+        <aside className="bg-muted/40 hidden w-60 shrink-0 border-r lg:flex lg:flex-col">
+          <FolderNav email={email} />
+        </aside>
+        <Sheet onOpenChange={setIsOpen} open={isOpen} side="left">
+          <SheetContent className="gap-0">
+            <SheetTitle className="sr-only">{m.mail_folders()}</SheetTitle>
+            <FolderNav
+              email={email}
+              onNavigate={() => {
+                setIsOpen(false);
+              }}
+            />
+          </SheetContent>
+        </Sheet>
+        <section
+          className={`w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
+        >
+          <OfflineBanner />
+          <ConversationList
+            email={email}
+            folder={folder}
+            key={folder}
+            menu={
+              <Button
+                aria-label={m.mail_folders_open()}
+                className="lg:hidden"
+                onClick={() => {
+                  setIsOpen(true);
+                }}
+                size="icon"
+                variant="ghost"
+              >
+                <RiMenuLine aria-hidden />
+              </Button>
+            }
+          />
+        </section>
+        <main
+          className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}
+        >
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};

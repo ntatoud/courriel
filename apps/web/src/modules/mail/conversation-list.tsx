@@ -1,0 +1,135 @@
+import { RiRefreshLine } from "@remixicon/react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+
+import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
+import { m } from "@courriel/i18n/messages";
+import { Button } from "@courriel/ui/button";
+
+import { EmptyState } from "#/modules/app/empty-state.tsx";
+import { ListResultStates } from "#/modules/app/query-states.tsx";
+import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skeleton.tsx";
+import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
+import { byDay, dayName } from "#/modules/mail/day.ts";
+import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
+import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
+import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
+
+const EmptyFolder = ({ folder }: { readonly folder: string }) => (
+  <EmptyState
+    description={
+      folder === "inbox"
+        ? m.mail_empty_inbox_description()
+        : m.mail_empty_folder_description()
+    }
+    icon={folderIcon(folder)}
+    title={
+      folder === "inbox" ? m.mail_empty_inbox_title() : m.mail_empty_title()
+    }
+  />
+);
+
+const Days = ({
+  conversations,
+  email,
+  folder,
+  now,
+}: {
+  readonly conversations: readonly ConversationSummary[];
+  readonly email: string;
+  readonly folder: string;
+  readonly now: Date;
+}) =>
+  byDay(conversations, now).map(({ day, items }) => (
+    <section key={day}>
+      <h2 className="bg-background/90 text-muted-foreground sticky top-0 z-10 px-4 py-1.5 text-xs font-medium backdrop-blur-sm">
+        {dayName(day)}
+      </h2>
+      <ul>
+        {items.map((conversation) => (
+          <ConversationRow
+            conversation={conversation}
+            email={email}
+            folder={folder}
+            key={conversation.id}
+            now={now}
+          />
+        ))}
+      </ul>
+    </section>
+  ));
+
+export const ConversationList = ({
+  email,
+  folder,
+  menu,
+}: {
+  readonly email: string;
+  readonly folder: string;
+  readonly menu: ReactNode;
+}) => {
+  const query = useInfiniteQuery(conversationsQuery(folder));
+  const isRefreshing = query.isFetching && !query.isFetchingNextPage;
+
+  return (
+    <>
+      <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-2 lg:pl-4">
+        {menu}
+        <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
+          {folderName(folder)}
+        </h1>
+        <Button
+          aria-label={m.mail_refresh()}
+          disabled={isRefreshing}
+          focusableWhenDisabled
+          onClick={async () => {
+            await query.refetch();
+          }}
+          size="icon"
+          variant="ghost"
+        >
+          <RiRefreshLine
+            aria-hidden
+            className={isRefreshing ? "motion-safe:animate-spin" : ""}
+          />
+        </Button>
+      </header>
+      <section
+        aria-label={m.mail_conversations()}
+        className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain *:[p]:px-4"
+      >
+        <ListResultStates
+          className="flex flex-col *:[p]:px-4 *:[p]:pb-2"
+          empty={<EmptyFolder folder={folder} />}
+          messages={{
+            loadFailed: m.mail_load_failed,
+            loading: m.mail_loading,
+            refreshFailed: m.mail_refresh_failed,
+          }}
+          query={query}
+          skeleton={<ConversationListSkeleton />}
+        >
+          {(conversations) => (
+            <>
+              <Days
+                conversations={conversations}
+                email={email}
+                folder={folder}
+                now={new Date(query.dataUpdatedAt)}
+              />
+              {query.hasNextPage ? (
+                <MoreConversations
+                  hasFailed={query.isFetchNextPageError}
+                  isLoading={query.isFetchingNextPage}
+                  onLoad={async () => {
+                    await query.fetchNextPage({ cancelRefetch: false });
+                  }}
+                />
+              ) : null}
+            </>
+          )}
+        </ListResultStates>
+      </section>
+    </>
+  );
+};

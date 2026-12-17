@@ -51,7 +51,7 @@ const SYSTEM = new Map<string, Mailbox>([
     },
   ],
   [
-    "[Gmail]/Messages envoyés",
+    "[Gmail]/Messages envoy&AOk-s",
     { holds: labelled(String.raw`\Sent`), role: String.raw`\Sent` },
   ],
   [

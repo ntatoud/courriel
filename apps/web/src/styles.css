@@ -40,3 +40,9 @@ body,
   padding-right: calc(var(--safe-right) + --spacing(--value(number)));
   padding-left: calc(var(--safe-left) + --spacing(--value(number)));
 }
+
+/* A row of a long list costs nothing to draw until it comes into view. */
+@utility contain-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto --spacing(20);
+}

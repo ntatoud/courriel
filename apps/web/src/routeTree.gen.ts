@@ -14,7 +14,9 @@ import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
-import { Route as MessagesUidRouteImport } from './routes/messages.$uid'
+import { Route as MailFolderRouteImport } from './routes/mail.$folder'
+import { Route as MailFolderIndexRouteImport } from './routes/mail.$folder.index'
+import { Route as MailFolderConversationRouteImport } from './routes/mail.$folder.$conversation'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,10 +43,20 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MessagesUidRoute = MessagesUidRouteImport.update({
-  id: '/messages/$uid',
-  path: '/messages/$uid',
+const MailFolderRoute = MailFolderRouteImport.update({
+  id: '/mail/$folder',
+  path: '/mail/$folder',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MailFolderIndexRoute = MailFolderIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MailFolderRoute,
+} as any)
+const MailFolderConversationRoute = MailFolderConversationRouteImport.update({
+  id: '/$conversation',
+  path: '/$conversation',
+  getParentRoute: () => MailFolderRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -53,7 +65,9 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
-  '/messages/$uid': typeof MessagesUidRoute
+  '/mail/$folder': typeof MailFolderRouteWithChildren
+  '/mail/$folder/$conversation': typeof MailFolderConversationRoute
+  '/mail/$folder/': typeof MailFolderIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,7 +75,8 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
-  '/messages/$uid': typeof MessagesUidRoute
+  '/mail/$folder/$conversation': typeof MailFolderConversationRoute
+  '/mail/$folder': typeof MailFolderIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,7 +85,9 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/settings': typeof SettingsRoute
   '/api/$': typeof ApiSplatRoute
-  '/messages/$uid': typeof MessagesUidRoute
+  '/mail/$folder': typeof MailFolderRouteWithChildren
+  '/mail/$folder/$conversation': typeof MailFolderConversationRoute
+  '/mail/$folder/': typeof MailFolderIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -80,7 +97,9 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/settings'
     | '/api/$'
-    | '/messages/$uid'
+    | '/mail/$folder'
+    | '/mail/$folder/$conversation'
+    | '/mail/$folder/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -88,7 +107,8 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/settings'
     | '/api/$'
-    | '/messages/$uid'
+    | '/mail/$folder/$conversation'
+    | '/mail/$folder'
   id:
     | '__root__'
     | '/'
@@ -96,7 +116,9 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/settings'
     | '/api/$'
-    | '/messages/$uid'
+    | '/mail/$folder'
+    | '/mail/$folder/$conversation'
+    | '/mail/$folder/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -105,7 +127,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SettingsRoute: typeof SettingsRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  MessagesUidRoute: typeof MessagesUidRoute
+  MailFolderRoute: typeof MailFolderRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -145,15 +167,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/messages/$uid': {
-      id: '/messages/$uid'
-      path: '/messages/$uid'
-      fullPath: '/messages/$uid'
-      preLoaderRoute: typeof MessagesUidRouteImport
+    '/mail/$folder': {
+      id: '/mail/$folder'
+      path: '/mail/$folder'
+      fullPath: '/mail/$folder'
+      preLoaderRoute: typeof MailFolderRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/mail/$folder/': {
+      id: '/mail/$folder/'
+      path: '/'
+      fullPath: '/mail/$folder/'
+      preLoaderRoute: typeof MailFolderIndexRouteImport
+      parentRoute: typeof MailFolderRoute
+    }
+    '/mail/$folder/$conversation': {
+      id: '/mail/$folder/$conversation'
+      path: '/$conversation'
+      fullPath: '/mail/$folder/$conversation'
+      preLoaderRoute: typeof MailFolderConversationRouteImport
+      parentRoute: typeof MailFolderRoute
     }
   }
 }
+
+interface MailFolderRouteChildren {
+  MailFolderConversationRoute: typeof MailFolderConversationRoute
+  MailFolderIndexRoute: typeof MailFolderIndexRoute
+}
+
+const MailFolderRouteChildren: MailFolderRouteChildren = {
+  MailFolderConversationRoute: MailFolderConversationRoute,
+  MailFolderIndexRoute: MailFolderIndexRoute,
+}
+
+const MailFolderRouteWithChildren = MailFolderRoute._addFileChildren(
+  MailFolderRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -161,7 +211,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SettingsRoute: SettingsRoute,
   ApiSplatRoute: ApiSplatRoute,
-  MessagesUidRoute: MessagesUidRoute,
+  MailFolderRoute: MailFolderRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

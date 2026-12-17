@@ -73,6 +73,11 @@ export interface Procedure<Input, Success, Failure> {
       : [options: QueryArgs<Input, Success, Failure>]
   ) => QueryOptionsOf<Success, Failure>;
 
+  readonly fetch: (
+    input: Input,
+    options?: { readonly signal?: AbortSignal }
+  ) => Promise<Success>;
+
   readonly mutationOptions: <TOnMutateResult = unknown>(
     overrides?: Omit<
       UseMutationOptions<Success, Failure, Input, TOnMutateResult>,
@@ -107,6 +112,8 @@ export const makeProcedure = <Input, Success, Failure, Requirements, ER>(
   };
 
   return {
+    fetch: async (input, options) =>
+      await run(effect(input), options).then(unwrap),
     key: (options) => makeKey(path, options),
     mutationOptions: (overrides) => ({
       ...overrides,
