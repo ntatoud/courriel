@@ -5,9 +5,17 @@ import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
-import { Folder, FOLDER_ROLES } from "@courriel/contracts/mail/folder";
+import {
+  Folder,
+  FOLDER_ROLES,
+  folderOrder,
+  labelFolder,
+  labelOf,
+} from "@courriel/contracts/mail/folder";
 
 import { api } from "#/lib/api.ts";
+import { emptyLabel, expectLabels } from "#/modules/mail/expected-labels.ts";
+import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { conversationsKey, foldersQuery } from "#/modules/mail/mail-queries.ts";
@@ -254,5 +262,50 @@ export const showChange = (
       (conversation) =>
         conversation && markMessages(conversation, change.action)
     );
+  }
+};
+
+type LabelChange =
+  | { readonly from: null; readonly to: string }
+  | { readonly from: string; readonly to: string | null };
+
+const foldersAfter = (folders: readonly Folder[], change: LabelChange) => {
+  if (change.from === null) {
+    return folders.some(({ id }) => id === labelFolder(change.to))
+      ? folders
+      : [...folders, emptyLabel(change.to)];
+  }
+
+  return folders.flatMap((folder) => {
+    const id = folderAfter(folder.id, change);
+    const name = labelOf(id);
+
+    if (id === folder.id) {
+      return [folder];
+    }
+
+    return name === null
+      ? []
+      : [Folder.make(Struct.assign(folder, { id, name }))];
+  });
+};
+
+/**
+ * Shows a label of `account` as Gmail just changed it, and keeps it so while the listings of Gmail lag behind: created
+ * when `from` is `null`, deleted when `to` is `null`, else renamed with those under it.
+ */
+export const showLabelChange = (
+  queryClient: QueryClient,
+  account: string,
+  change: LabelChange
+) => {
+  const { queryKey } = foldersQuery(account);
+  const before = queryClient.getQueryData(queryKey);
+  const after = foldersAfter(before ?? [], change);
+
+  expectLabels(queryClient, account, { after, before: before ?? [] });
+
+  if (before !== undefined) {
+    queryClient.setQueryData(queryKey, Arr.sort(after, folderOrder));
   }
 };

@@ -5,6 +5,7 @@ import type { ConversationList } from "@courriel/contracts/mail/conversation-lis
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 
 import { api } from "#/lib/api.ts";
+import { withExpectedLabels } from "#/modules/mail/expected-labels.ts";
 import { retryRead } from "#/modules/mail/retry-read.ts";
 
 const NEW_MAIL_CHECK_MS = 60_000;
@@ -25,13 +26,31 @@ const reading = {
   retry: retryRead,
 };
 
-export const foldersQuery = (account: string) =>
-  api.mail.folders.queryOptions({
+export const foldersQuery = (account: string) => {
+  const input = { query: { account } };
+
+  const options = api.mail.folders.queryOptions({
     ...reading,
-    input: { query: { account } },
+    input,
     refetchInterval: NEW_MAIL_CHECK_MS,
     refetchIntervalInBackground: true,
   });
+
+  return {
+    ...options,
+    queryFn: async ({
+      client,
+      signal,
+    }: {
+      client: QueryClient;
+      signal: AbortSignal;
+    }) =>
+      withExpectedLabels(client, account, {
+        listed: await api.mail.folders.fetch(input, { signal }),
+        shown: client.getQueryData(options.queryKey) ?? [],
+      }),
+  };
+};
 
 export const conversationsKey = (
   account: string,
