@@ -1,6 +1,10 @@
 import { useParams } from "@tanstack/react-router";
+import { Schema } from "effect";
+import { page } from "vite-plus/test/browser";
 
-import { renderRoutes } from "#/lib/test-utils.tsx";
+import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+
+import { renderRoutes, stubApi } from "#/lib/test-utils.tsx";
 import { ConversationPage } from "#/modules/mail/conversation-page.tsx";
 import { MailPage } from "#/modules/mail/mail-page.tsx";
 
@@ -26,7 +30,7 @@ export const summary = (id: string, subject: string) => ({
   unread: true,
 });
 
-export const message = {
+const message = {
   attachments: [
     {
       name: "invoice.pdf",
@@ -53,7 +57,7 @@ export const message = {
   unsubscribe: null,
 };
 
-const inbox = {
+const inboxFolder = {
   id: "inbox",
   name: "INBOX",
   role: "inbox",
@@ -81,7 +85,7 @@ export const answers = new Map<string, unknown>([
       subject: "Invoice",
     },
   ],
-  [`${MAIL}/folders`, [inbox, bills]],
+  [`${MAIL}/folders`, [inboxFolder, bills]],
 ]);
 
 const List = () => {
@@ -109,3 +113,86 @@ export const renderMail = async (at = "/mail/inbox") =>
     { "/mail/$folder": List, "/mail/$folder/$conversation": Reading },
     { at, toasts: true }
   );
+
+const WIDTH = 1280;
+const HEIGHT = 800;
+const CHANGES = `${CONVERSATIONS}/changes`;
+const DONE = 204;
+
+const SUBJECTS = new Map([
+  ["1", "Invoice"],
+  ["2", "Lunch"],
+  ["3", "Photos"],
+]);
+
+type Change = typeof ConversationChange.Type;
+
+const readChange = Schema.decodeUnknownSync(ConversationChange);
+
+const inboxOf = () => {
+  const gone = new Set<string>();
+  const read = new Set<string>();
+
+  return {
+    change: ({ action, ids }: Change) => {
+      const isBack =
+        action._tag === "Restore" ||
+        (action._tag === "File" && action.add.includes("inbox"));
+
+      for (const id of ids) {
+        if (action._tag === "MarkRead") {
+          read.add(id);
+        } else if (isBack) {
+          gone.delete(id);
+        } else {
+          gone.add(id);
+        }
+      }
+    },
+    conversations: () =>
+      [...SUBJECTS].flatMap(([id, subject]) =>
+        gone.has(id) ? [] : [{ ...summary(id, subject), unread: !read.has(id) }]
+      ),
+  };
+};
+
+/** Gmail with an inbox of three, which keeps what it is asked to change, unless `change` answers otherwise. */
+export const stubMail = async (
+  change: () =>
+    | Promise<{ readonly status: number }>
+    | { readonly status: number } = () => ({ status: DONE })
+) => {
+  await page.viewport(WIDTH, HEIGHT);
+  const inbox = inboxOf();
+
+  return stubApi(async ({ body, path }) => {
+    if (path === CHANGES) {
+      const answer = await change();
+
+      if (answer.status === DONE) {
+        inbox.change(readChange(body));
+      }
+
+      return answer;
+    }
+
+    if (path === CONVERSATIONS) {
+      return {
+        body: { conversations: inbox.conversations(), next: null },
+        status: 200,
+      };
+    }
+
+    const id = path.split("/").at(-1) ?? "";
+
+    return {
+      body: answers.get(path) ?? {
+        folders: ["inbox"],
+        id,
+        messages: [{ ...message, uid: Number(id) }],
+        subject: `Subject ${id}`,
+      },
+      status: 200,
+    };
+  });
+};

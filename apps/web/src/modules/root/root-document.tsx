@@ -7,6 +7,7 @@ import { getLocale } from "@courriel/i18n/runtime";
 import { Toaster } from "@courriel/ui/toast";
 
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
+import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
 import { ThemeColor } from "#/modules/pwa/theme-color.tsx";
 import { requestCookie } from "#/modules/root/request-cookie.ts";
 
@@ -18,7 +19,7 @@ export const RootDocument = ({ children }: { children: ReactNode }) => (
     <body>
       <PreferencesProvider cookie={requestCookie()}>
         <ThemeColor />
-        {children}
+        <ShortcutsProvider>{children}</ShortcutsProvider>
         <Toaster side="bottom" />
       </PreferencesProvider>
       <TanStackDevtools

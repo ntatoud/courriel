@@ -142,6 +142,14 @@
   "mail_select_all": "Select every conversation shown",
   "mail_selected": "{count} selected",
   "mail_select_none": "Clear the selection",
+  "mail_next": "Next conversation",
+  "mail_previous": "Previous conversation",
+  "mail_undo_last": "Undo the last action",
+  "mail_select_open": "Select the open conversation",
+  "mail_go_to": "Go to {name}",
+  "mail_shortcuts": "Keyboard shortcuts",
+  "mail_shortcuts_move": "Move around",
+  "mail_shortcuts_sort": "Sort",
   "settings_title": "Settings",
   "settings_account": "Gmail account",
   "settings_no_account": "No account connected",
@@ -173,5 +181,7 @@
   "desktop_full_screen": "Toggle Full Screen",
   "desktop_minimize": "Minimize",
   "desktop_zoom": "Zoom",
-  "desktop_front": "Bring All to Front"
+  "desktop_front": "Bring All to Front",
+  "shortcuts_label": "Keyboard shortcuts",
+  "shortcuts_description": "Archive with E, move to the next conversation with J, and more: press ? in your mail."
 }

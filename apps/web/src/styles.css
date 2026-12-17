@@ -46,3 +46,8 @@ body,
   content-visibility: auto;
   contain-intrinsic-size: auto --spacing(20);
 }
+
+/* Held down, a row is selected: iOS would show the preview of its link instead. */
+@utility touch-callout-none {
+  -webkit-touch-callout: none;
+}

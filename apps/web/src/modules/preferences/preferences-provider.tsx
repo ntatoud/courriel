@@ -6,10 +6,12 @@ import { Preferences, usePreference } from "@courriel/ui/preferences";
 
 import { createColorSchemePreference } from "#/modules/preferences/color-scheme-preference.ts";
 import { createLanguagePreference } from "#/modules/preferences/language-preference.ts";
+import { createShortcutsPreference } from "#/modules/preferences/shortcuts-preference.ts";
 
 const createAppPreferences = (cookie: string | null) => ({
   colorScheme: createColorSchemePreference(cookie),
   language: createLanguagePreference(getLocale()),
+  shortcuts: createShortcutsPreference(cookie),
 });
 
 type AppPreferences = ReturnType<typeof createAppPreferences>;

@@ -1,8 +1,10 @@
+import { useFormatForDisplay } from "@tanstack/react-hotkeys";
 import type { ReactElement } from "react";
 
 import { Button } from "@courriel/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
 
+import { hotkeyOf } from "#/modules/mail/act-hotkey.ts";
 import type { Act, Target } from "#/modules/mail/mail-act.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
 
@@ -20,6 +22,8 @@ export const ActButton = ({
   readonly targets: readonly Target[];
 }) => {
   const { act, isOffline } = useTriage();
+  const formatForDisplay = useFormatForDisplay();
+  const hotkey = hotkeyOf(asked);
 
   return (
     <Tooltip>
@@ -39,7 +43,14 @@ export const ActButton = ({
       >
         {icon}
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>
+        {label}
+        {hotkey === null ? null : (
+          <kbd className="opacity-70" data-slot="kbd">
+            {formatForDisplay(hotkey)}
+          </kbd>
+        )}
+      </TooltipContent>
     </Tooltip>
   );
 };

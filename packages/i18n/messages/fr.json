@@ -142,6 +142,14 @@
   "mail_select_all": "Sélectionner toutes les conversations affichées",
   "mail_selected": "{count} sélectionnées",
   "mail_select_none": "Effacer la sélection",
+  "mail_next": "Conversation suivante",
+  "mail_previous": "Conversation précédente",
+  "mail_undo_last": "Annuler la dernière action",
+  "mail_select_open": "Sélectionner la conversation ouverte",
+  "mail_go_to": "Aller à {name}",
+  "mail_shortcuts": "Raccourcis clavier",
+  "mail_shortcuts_move": "Se déplacer",
+  "mail_shortcuts_sort": "Trier",
   "settings_title": "Réglages",
   "settings_account": "Compte Gmail",
   "settings_no_account": "Aucun compte connecté",
@@ -173,5 +181,7 @@
   "desktop_full_screen": "Activer ou quitter le plein écran",
   "desktop_minimize": "Réduire",
   "desktop_zoom": "Agrandir",
-  "desktop_front": "Tout ramener au premier plan"
+  "desktop_front": "Tout ramener au premier plan",
+  "shortcuts_label": "Raccourcis clavier",
+  "shortcuts_description": "Archivez avec E, passez à la conversation suivante avec J, et plus encore : appuyez sur ? dans vos messages."
 }

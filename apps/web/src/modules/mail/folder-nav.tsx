@@ -1,10 +1,10 @@
-import { RiSettings3Line } from "@remixicon/react";
+import { RiKeyboardLine, RiSettings3Line } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 
 import { Logo } from "@courriel/brand/logo";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { m } from "@courriel/i18n/messages";
-import { buttonVariants } from "@courriel/ui/button";
+import { Button, buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
 
 import { QueryStates } from "#/modules/app/query-states.tsx";
@@ -61,9 +61,11 @@ const Folders = ({
 
 export const FolderNav = ({
   email,
+  onHelp,
   onNavigate,
 }: {
   readonly email: string;
+  readonly onHelp: () => void;
   readonly onNavigate?: () => void;
 }) => (
   <>
@@ -92,6 +94,15 @@ export const FolderNav = ({
       >
         {email}
       </p>
+      <Button
+        aria-label={m.mail_shortcuts()}
+        className="pointer-coarse:hidden"
+        onClick={onHelp}
+        size="icon"
+        variant="ghost"
+      >
+        <RiKeyboardLine aria-hidden />
+      </Button>
       <Link
         aria-label={m.settings_title()}
         className={buttonVariants({ size: "icon", variant: "ghost" })}
