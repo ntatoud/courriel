@@ -1,4 +1,8 @@
-import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from "@tanstack/react-query";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 
 import type { ConversationList } from "@courriel/contracts/mail/conversation-list";
@@ -6,6 +10,11 @@ import type { ConversationSummary } from "@courriel/contracts/mail/conversation-
 
 import { api } from "#/lib/api.ts";
 import { withExpectedLabels } from "#/modules/mail/expected-labels.ts";
+import {
+  foldersWithoutHidden,
+  listWithoutHidden,
+  withoutHidden,
+} from "#/modules/mail/hidden-drafts.ts";
 import { retryRead } from "#/modules/mail/retry-read.ts";
 
 const NEW_MAIL_CHECK_MS = 60_000;
@@ -36,20 +45,18 @@ export const foldersQuery = (account: string) => {
     refetchIntervalInBackground: true,
   });
 
-  return {
+  return queryOptions({
     ...options,
-    queryFn: async ({
-      client,
-      signal,
-    }: {
-      client: QueryClient;
-      signal: AbortSignal;
-    }) =>
-      withExpectedLabels(client, account, {
-        listed: await api.mail.folders.fetch(input, { signal }),
-        shown: client.getQueryData(options.queryKey) ?? [],
-      }),
-  };
+    queryFn: async ({ client, signal }) =>
+      foldersWithoutHidden(
+        client,
+        account,
+        withExpectedLabels(client, account, {
+          listed: await api.mail.folders.fetch(input, { signal }),
+          shown: client.getQueryData(options.queryKey) ?? [],
+        })
+      ),
+  });
 };
 
 export const conversationsKey = (
@@ -93,22 +100,28 @@ export const conversationsQuery = (
     initialPageParam: FIRST_PAGE,
     placeholderData: keepPreviousData,
     queryFn: async ({
+      client,
       pageParam,
       signal,
     }: {
+      client: QueryClient;
       pageParam: Page;
       signal: AbortSignal;
     }) =>
-      await api.mail.conversations.fetch(
-        {
-          query: {
-            account,
-            folder,
-            ...(pageParam !== null && { before: pageParam }),
-            ...(search !== "" && { search }),
+      listWithoutHidden(
+        client,
+        { account, folder },
+        await api.mail.conversations.fetch(
+          {
+            query: {
+              account,
+              folder,
+              ...(pageParam !== null && { before: pageParam }),
+              ...(search !== "" && { search }),
+            },
           },
-        },
-        { signal }
+          { signal }
+        )
       ),
     queryKey: conversationsKey(account, folder, search),
     refetchInterval: search === "" && NEW_MAIL_CHECK_MS,
@@ -119,11 +132,18 @@ export const conversationQuery = (
   account: string,
   folder: string,
   id: string
-) =>
-  api.mail.conversation.queryOptions({
-    ...reading,
-    input: { params: { id }, query: { account, folder } },
+) => {
+  const input = { params: { id }, query: { account, folder } };
+
+  return queryOptions({
+    ...api.mail.conversation.queryOptions({ ...reading, input }),
+    queryFn: async ({ client, signal }) =>
+      withoutHidden(
+        client,
+        await api.mail.conversation.fetch(input, { signal })
+      ),
   });
+};
 
 export const contactsQuery = (account: string) =>
   api.mail.contacts.queryOptions({

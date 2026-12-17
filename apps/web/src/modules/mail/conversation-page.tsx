@@ -18,6 +18,7 @@ import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 import { lastSentOf } from "#/modules/mail/last-sent.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
+import { NothingOpen } from "#/modules/mail/nothing-open.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
 import { useReadOnOpen } from "#/modules/mail/use-read-on-open.ts";
 
@@ -99,6 +100,20 @@ const draftsThenNewest = ({ messages }: Conversation) => {
   ];
 };
 
+const Triage = ({
+  conversation,
+}: {
+  readonly conversation: Conversation | undefined;
+}) => {
+  if (conversation === undefined) {
+    return <Skeleton aria-hidden="true" className="h-8 w-44" />;
+  }
+
+  return conversation.messages.length === 0 ? null : (
+    <TriageBar conversations={[summaryOf(conversation)]} />
+  );
+};
+
 export const ConversationPage = ({
   folder,
   id,
@@ -126,11 +141,7 @@ export const ConversationPage = ({
         >
           <RiArrowLeftLine aria-hidden />
         </Link>
-        {conversation === undefined ? (
-          <Skeleton aria-hidden="true" className="h-8 w-44" />
-        ) : (
-          <TriageBar conversations={[summaryOf(conversation)]} />
-        )}
+        <Triage conversation={conversation} />
         {last === undefined ? null : (
           <ReplyBar folder={folder} message={last} />
         )}
@@ -149,13 +160,17 @@ export const ConversationPage = ({
             options={conversationQuery(account, folder, id)}
             skeleton={<ConversationSkeleton />}
           >
-            {(loaded) => (
-              <Messages
-                conversation={loaded}
-                folder={folder}
-                isFetching={isFetching}
-              />
-            )}
+            {(loaded) =>
+              loaded.messages.length === 0 ? (
+                <NothingOpen />
+              ) : (
+                <Messages
+                  conversation={loaded}
+                  folder={folder}
+                  isFetching={isFetching}
+                />
+              )
+            }
           </QueryStates>
         </div>
       </div>

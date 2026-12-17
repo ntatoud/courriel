@@ -1,4 +1,4 @@
-import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { Array as Arr, Match, Order, Struct } from "effect";
 
 import { Conversation } from "@courriel/contracts/mail/conversation";
@@ -7,7 +7,6 @@ import { ConversationMessage } from "@courriel/contracts/mail/conversation-messa
 import { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import {
   Folder,
-  FOLDER_ROLES,
   folderOrder,
   labelFolder,
   labelOf,
@@ -15,14 +14,14 @@ import {
 
 import { api } from "#/lib/api.ts";
 import { emptyLabel, expectLabels } from "#/modules/mail/expected-labels.ts";
+import type { Pages } from "#/modules/mail/hidden-drafts.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
-import { conversationsKey, foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 type Action = Change["action"];
-
-type Pages = InfiniteData<ConversationList, number | null>;
 
 export const leaves = (folder: string, action: Action) =>
   Match.valueTags(action, {
@@ -225,44 +224,21 @@ export const showChange = (
   change: Change,
   known: readonly ConversationSummary[]
 ) => {
-  const { queryKey } = foldersQuery(account);
+  const ids = new Set(change.ids);
 
-  const folders = new Set<string>([
-    ...FOLDER_ROLES,
-    ...(queryClient.getQueryData(queryKey) ?? []).map(({ id }) => id),
-  ]);
-
-  for (const folder of folders) {
-    queryClient.setQueriesData<Pages>(
-      { queryKey: conversationsKey(account, folder) },
-      (pages) => pages && changePages(pages, folder, change, known)
-    );
-  }
-
-  queryClient.setQueryData(queryKey, (listed) =>
-    listed?.map((folder) =>
+  redrawMail(queryClient, account, {
+    conversation: (conversation) =>
+      ids.has(conversation.id)
+        ? markMessages(conversation, change.action)
+        : conversation,
+    folder: (folder) =>
       Folder.make(
         Struct.assign(folder, {
           unread: unreadAfter(folder, change.action, known),
         })
-      )
-    )
-  );
-
-  for (const id of change.ids) {
-    queryClient.setQueriesData<Conversation>(
-      {
-        predicate: ({ state }) =>
-          state.data instanceof Conversation && state.data.id === id,
-        queryKey: api.mail.conversation.key({
-          input: { query: { account } },
-          type: "query",
-        }),
-      },
-      (conversation) =>
-        conversation && markMessages(conversation, change.action)
-    );
-  }
+      ),
+    pages: (pages, folder) => changePages(pages, folder, change, known),
+  });
 };
 
 type LabelChange =

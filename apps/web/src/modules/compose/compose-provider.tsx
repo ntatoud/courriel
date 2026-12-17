@@ -11,6 +11,7 @@ import type { Draft } from "#/modules/compose/draft.ts";
 import { forgetKept, keptDraft } from "#/modules/compose/kept-draft.ts";
 import { signedHtml } from "#/modules/compose/signature.ts";
 import { useLater } from "#/modules/compose/use-later.ts";
+import { useLeaveDraft } from "#/modules/compose/use-leave-draft.ts";
 import { useOutbox } from "#/modules/compose/use-outbox.ts";
 
 interface Opened {
@@ -73,6 +74,7 @@ export const ComposeProvider = ({
   };
 
   const outbox = useOutbox(giveBack);
+  const leaveDraft = useLeaveDraft();
 
   const discard = (draft: Draft) => {
     if (draft.id === current.current?.id) {
@@ -80,15 +82,19 @@ export const ComposeProvider = ({
       forgetKept(draft.account);
     }
 
-    if (isBlank(draft)) {
+    if (isBlank(draft) && draft.replaces === null) {
       return;
     }
+
+    void leaveDraft(draft);
+    outbox.hide(draft);
 
     later(m.compose_discarded(), {
       run: async () => {
         await outbox.discard(draft);
       },
       undo: () => {
+        outbox.reveal(draft);
         giveBack(draft);
       },
     });
