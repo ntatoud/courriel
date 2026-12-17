@@ -9,6 +9,7 @@ import {
   forgetAccount,
   keepAccount,
 } from "#/modules/mail/lib/account-cookie.ts";
+import { SenderPictures } from "#/modules/mail/lib/sender-pictures.ts";
 import { Gmail } from "#/modules/mail/lib/service.ts";
 
 export const MailHandlers = HttpApiBuilder.group(
@@ -16,6 +17,7 @@ export const MailHandlers = HttpApiBuilder.group(
   "mail",
   Effect.fn(function* MailHandlers(handlers) {
     const gmail = yield* Gmail;
+    const pictures = yield* SenderPictures;
 
     return handlers.handleAll({
       accounts: () => connectedAccounts,
@@ -114,6 +116,13 @@ export const MailHandlers = HttpApiBuilder.group(
 
         yield* gmail.send(credentials, payload);
       }),
+      senderPicture: Effect.fn("MailHandlers.senderPicture")(
+        function* senderPicture({ query }) {
+          yield* connectedAccount(query.account);
+
+          return yield* pictures.find(query);
+        }
+      ),
     });
   })
 );

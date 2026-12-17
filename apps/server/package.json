@@ -19,12 +19,14 @@
     "@courriel/contracts": "workspace:*",
     "effect": "catalog:",
     "imapflow": "catalog:",
-    "nodemailer": "catalog:"
+    "nodemailer": "catalog:",
+    "tldts": "catalog:"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
     "@types/nodemailer": "catalog:",
+    "msw": "catalog:",
     "vite-plus": "catalog:"
   }
 }

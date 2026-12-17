@@ -300,6 +300,9 @@ catalogs:
     tailwindcss:
       specifier: 4.3.5
       version: 4.3.5
+    tldts:
+      specifier: 7.6.8
+      version: 7.6.8
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -418,6 +421,9 @@ importers:
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.7
+      tldts:
+        specifier: 'catalog:'
+        version: 7.6.8
     devDependencies:
       '@effect/tsgo':
         specifier: 'catalog:'
@@ -428,6 +434,9 @@ importers:
       '@types/nodemailer':
         specifier: 'catalog:'
         version: 8.0.2
+      msw:
+        specifier: 'catalog:'
+        version: 3.0.9(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1))(supports-color@7.2.0)(typescript@7.0.2)
       vite-plus:
         specifier: 'catalog:'
         version: 1.9.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(msw@3.0.9(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(yaml@2.9.1))(supports-color@7.2.0)(typescript@7.0.2))(oxlint-tsgolint@7.0.2009)(playwright@1.65.2)(typescript@7.0.2)(yaml@2.9.1)
