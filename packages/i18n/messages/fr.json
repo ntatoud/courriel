@@ -226,6 +226,8 @@
   "settings_disconnect_failed": "Impossible de déconnecter le compte. Réessayez.",
   "settings_back": "Retour à vos messages",
   "settings_groups": "Groupes de réglages",
+  "settings_loading": "Chargement des réglages",
+  "settings_back_to_groups": "Retour aux groupes de réglages",
   "settings_group_account": "Comptes",
   "settings_group_appearance": "Apparence",
   "settings_group_reading": "Lecture",

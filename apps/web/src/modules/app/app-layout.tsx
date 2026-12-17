@@ -7,6 +7,7 @@ import { m } from "@courriel/i18n/messages";
 import { buttonVariants } from "@courriel/ui/button";
 
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
+import { SettingsLink } from "#/modules/settings/settings-link.tsx";
 
 export const AppLayout = ({ children }: { readonly children: ReactNode }) => (
   <div className="flex min-h-dvh flex-col">
@@ -21,17 +22,20 @@ export const AppLayout = ({ children }: { readonly children: ReactNode }) => (
         >
           <Logo className="text-2xl" label={m.common_app_name()} />
         </Link>
-        <Link
+        <SettingsLink
           aria-label={m.settings_title()}
           className={buttonVariants({
             className: "ml-auto",
             size: "icon",
             variant: "ghost",
           })}
-          to="/settings"
+          // WARNING: Safari gives a link pressed no focus, so the settings would not give it back once closed.
+          onClick={({ currentTarget }) => {
+            currentTarget.focus();
+          }}
         >
           <RiSettings3Line aria-hidden />
-        </Link>
+        </SettingsLink>
       </nav>
     </header>
     <main className="pb-safe-8 px-safe-4 md:px-safe-6 mx-auto flex w-full max-w-3xl flex-1 flex-col pt-8">

@@ -6,8 +6,9 @@ import {
   createRouter,
   Outlet,
   RouterProvider,
+  useSearch,
 } from "@tanstack/react-router";
-import { Deferred, Effect } from "effect";
+import { Deferred, Effect, Schema } from "effect";
 import { http, passthrough } from "msw";
 import type { ReactNode } from "react";
 import { expect, onTestFinished } from "vite-plus/test";
@@ -21,6 +22,8 @@ import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
 import { AgentWatch } from "#/modules/desktop/agent-watch.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
+import { SettingsDialog } from "#/modules/settings/settings-dialog.tsx";
+import { SettingsSearch } from "#/modules/settings/settings-place.ts";
 
 /**
  * What the API answers: a status, and a JSON body unless there is none; a
@@ -155,6 +158,7 @@ const Root = () => (
     <ComposeProvider>
       <AgentWatch />
       <Outlet />
+      <SettingsDialog place={useSearch({ strict: false }).settings} />
     </ComposeProvider>
   </ShortcutsProvider>
 );
@@ -177,7 +181,10 @@ export const renderRoutes = async (
     readonly toasts?: boolean;
   } = {}
 ) => {
-  const root = createRootRoute({ component: Root });
+  const root = createRootRoute({
+    component: Root,
+    validateSearch: Schema.toStandardSchemaV1(SettingsSearch),
+  });
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [at] }),

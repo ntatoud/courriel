@@ -2,7 +2,7 @@ import { m } from "@courriel/i18n/messages";
 
 import { isDesktop } from "#/modules/desktop/is-desktop.ts";
 
-/** The groups of the settings page, in order. */
+/** The groups of the settings, in order. */
 export const SETTINGS_GROUPS = [
   "account",
   "appearance",

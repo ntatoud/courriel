@@ -226,6 +226,8 @@
   "settings_disconnect_failed": "Could not disconnect the account. Try again.",
   "settings_back": "Back to your mail",
   "settings_groups": "Groups of settings",
+  "settings_loading": "Loading the settings",
+  "settings_back_to_groups": "Back to the groups of settings",
   "settings_group_account": "Accounts",
   "settings_group_appearance": "Appearance",
   "settings_group_reading": "Reading",

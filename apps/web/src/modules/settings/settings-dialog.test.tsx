@@ -14,10 +14,11 @@ import {
   me,
   message,
   renderMail,
+  renderSettings,
   stubAccounts,
   stubMail,
 } from "#/lib/test-mail.tsx";
-import { heldBack, renderRoutes } from "#/lib/test-utils.tsx";
+import { heldBack } from "#/lib/test-utils.tsx";
 import { worker } from "#/lib/test-worker.ts";
 import { keptSignature } from "#/modules/compose/signature.ts";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
@@ -25,8 +26,7 @@ import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { PictureSetting } from "#/modules/settings/picture-setting.tsx";
-import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
-import { SettingsPage } from "#/modules/settings/settings-page.tsx";
+import { SettingsDialog } from "#/modules/settings/settings-dialog.tsx";
 
 const WIDTH = 1440;
 const TALL = 900;
@@ -43,13 +43,13 @@ const body = page.getByRole("textbox", { exact: true, name: "Message" });
 const composer = page.getByRole("dialog");
 
 const sign = async () => {
-  await renderRoutes({ "/": SettingsPage });
+  await renderSettings("writing");
   await userEvent.click(page.getByRole("textbox", { name: "Signature" }));
   await userEvent.keyboard("Ada{Enter}Analytical Engines");
   await cleanup();
 };
 
-describe(SettingsPage, () => {
+describe(SettingsDialog, () => {
   it("signs a new message and a reply, and keeps no draft of a signature alone", async () => {
     const sent = await stubMail();
     await sign();
@@ -91,7 +91,7 @@ describe(SettingsPage, () => {
         ],
       ])
     );
-    await renderRoutes({ "/": SettingsPage });
+    await renderSettings("reading");
     await userEvent.click(
       page.getByRole("switch", { name: "Images in messages" })
     );
@@ -147,7 +147,7 @@ describe(SettingsPage, () => {
     await cleanup();
     expect(asked).toStrictEqual([]);
 
-    await renderRoutes({ "/": SettingsPage });
+    await renderSettings("reading");
     await userEvent.click(
       page.getByRole("switch", { name: "Pictures of senders" })
     );
@@ -184,7 +184,7 @@ const shownLook = () => {
 describe(LookSettings, () => {
   it("keeps the look chosen until the User goes back to the default", async () => {
     await stubMail();
-    await renderRoutes({ "/": SettingsPage });
+    await renderSettings("appearance");
     await expect.element(choice("Neutral")).toBeChecked();
     await expect.element(reset).not.toBeInTheDocument();
 
@@ -193,7 +193,7 @@ describe(LookSettings, () => {
     expect(shownLook()).toStrictEqual({ accent: "violet", corners: "rounded" });
 
     await cleanup();
-    await renderRoutes({ "/": SettingsPage });
+    await renderSettings("appearance");
     await expect.element(choice("Violet")).toBeChecked();
     await expect.element(choice("Rounded")).toBeChecked();
 
@@ -218,7 +218,7 @@ describe(ToastPositionPicker, () => {
   it("shows the toasts where the User chose, also after loading the page again", async () => {
     await stubMail();
     await page.viewport(WIDTH, TALL);
-    await renderRoutes({ "/": SettingsPage }, { toasts: true });
+    await renderSettings("notifications", { toasts: true });
     await expect.element(choice("Bottom left")).toBeChecked();
     toast("Archived");
     const shown = page.getByRole("listitem", { name: "Archived" });
@@ -232,13 +232,15 @@ describe(ToastPositionPicker, () => {
       .toStrictEqual({ x: "right", y: "top" });
 
     await cleanup();
-    await renderRoutes({ "/": SettingsPage }, { toasts: true });
+    await renderSettings("notifications", { toasts: true });
     await expect.element(choice("Top right")).toBeChecked();
     await expect
       .poll(() => quadrantOf(shown.element()))
       .toStrictEqual({ x: "right", y: "top" });
   });
 });
+
+const ACCOUNT_SETTINGS = `${MAILBOX}/inbox?settings=account`;
 
 const LINK = "https://pictures.example/ada";
 const PAGE = "https://pictures.example/page";
@@ -311,7 +313,7 @@ describe(PictureSetting, () => {
   it("shows the center of the picture in the mail, and asks its host once", async () => {
     await stubAccounts();
     const asked = stubPictures();
-    const router = await renderMail("/settings");
+    const router = await renderMail(ACCOUNT_SETTINGS);
 
     await savePicture(me.address, ` ${LINK} `);
     await expect.element(page.getByText("Picture saved")).toBeVisible();
@@ -341,7 +343,7 @@ describe(PictureSetting, () => {
     async (_case, link, reason) => {
       await stubAccounts();
       stubPictures();
-      await renderMail("/settings");
+      await renderMail(ACCOUNT_SETTINGS);
       await savePicture(me.address, LINK);
       await expect.element(removeOf(me.address)).toBeVisible();
       const before = keptPicture(me.address);
@@ -363,7 +365,7 @@ describe(PictureSetting, () => {
     async (_case, late) => {
       await stubAccounts();
       stubPictures();
-      await renderMail("/settings");
+      await renderMail(ACCOUNT_SETTINGS);
       await savePicture(me.address, LINK);
       await expect.element(removeOf(me.address)).toBeVisible();
 
@@ -396,7 +398,7 @@ describe(PictureSetting, () => {
     });
     await stubAccounts();
     const asked = stubPictures();
-    await renderMail("/settings");
+    await renderMail(ACCOUNT_SETTINGS);
     await expect
       .element(linkOf(me.address))
       .toHaveAccessibleDescription(/opens it once/u);
@@ -409,6 +411,12 @@ describe(PictureSetting, () => {
     expect(asked).toStrictEqual([]);
   });
 });
+
+const settings = page.getByRole("dialog", { name: "Settings" });
+
+const groups = settings.getByRole("navigation", { name: "Groups of settings" });
+
+const groupLink = (name: string) => groups.getByRole("link", { name });
 
 const askToDisconnect = async () => {
   await page.getByRole("button", { name: `Disconnect ${me.address}` }).click();
@@ -423,7 +431,8 @@ describe(AccountSetting, () => {
     setLabelColor(engines, "Work", "blue");
     const colorsElsewhere = localStorage.getItem("label-colors");
     setLabelColor(me.address, "Work", "red");
-    const router = await renderMail("/settings");
+    const router = await renderMail(ACCOUNT_SETTINGS);
+    await groupLink("Writing").click();
     await userEvent.fill(
       page.getByRole("textbox", { name: `Signature of ${me.address}` }),
       "Ada"
@@ -432,6 +441,7 @@ describe(AccountSetting, () => {
       page.getByRole("textbox", { name: `Signature of ${engines}` }),
       "Engines"
     );
+    await groupLink("Accounts").click();
     await savePicture(me.address, LINK);
     await expect.element(removeOf(me.address)).toBeVisible();
     await savePicture(engines, LINK);
@@ -446,6 +456,7 @@ describe(AccountSetting, () => {
     const confirmed = await askToDisconnect();
     await confirmed.getByRole("button", { name: "Disconnect" }).click();
 
+    await groupLink("Writing").click();
     await expect
       .element(page.getByRole("textbox", { exact: true, name: "Signature" }))
       .toHaveTextContent("Engines");
@@ -469,46 +480,257 @@ describe(AccountSetting, () => {
   });
 });
 
-const groups = page.getByRole("navigation", { name: "Groups of settings" });
+const STORAGE_CHARS = 5 * 1024 * 1024;
 
-const markedGroup = () =>
-  groups.element().querySelector("[aria-current=true]")?.textContent;
+const fillStorage = () => {
+  const used = Object.entries(localStorage).join("").length;
 
-const follow = async (name: string) => {
-  groups.getByRole("link", { name }).element().focus();
-  await userEvent.keyboard("{Enter}");
+  localStorage.setItem("filler", "x".repeat(STORAGE_CHARS - used - 10));
 };
 
-describe(SettingsNav, () => {
+const PHONE = [390, 844] as const;
+
+const accountMenu = page.getByRole("button", { name: `Account ${me.address}` });
+
+const photos = page
+  .getByRole("checkbox", { name: "Select the conversation" })
+  .nth(2);
+
+const openFromMenu = async () => {
+  await accountMenu.click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect.element(settings).toBeVisible();
+};
+
+type Leave = (router: Awaited<ReturnType<typeof renderMail>>) => Promise<void>;
+
+const pressOutside = async () => {
+  await userEvent.click(document.body, { position: { x: 20, y: 400 } });
+};
+
+describe("the settings over the mail", () => {
   it.each([
-    "Accounts",
-    "Appearance",
-    "Reading",
-    "Writing",
-    "Notifications",
-    "Shortcuts",
-  ])(
-    "marks %s once its link is followed, until the page scrolls away",
-    async (name) => {
-      onTestFinished(() => {
-        history.replaceState(history.state, "", location.pathname);
-      });
+    [
+      "the Close button",
+      async () => {
+        await settings.getByRole("button", { name: "Close" }).click();
+      },
+    ],
+    [
+      "Escape",
+      async () => {
+        await userEvent.keyboard("{Escape}");
+      },
+    ],
+    [
+      "Escape twice",
+      async () => {
+        await userEvent.keyboard("{Escape}{Escape}");
+      },
+    ],
+    ["a press outside", pressOutside],
+    [
+      "Back",
+      async (router) => {
+        router.history.back();
+        await Promise.resolve();
+      },
+    ],
+  ] satisfies readonly (readonly [string, Leave])[])(
+    "closes on %s, and gives the mail back as it was",
+    async (_way, leave) => {
       await stubMail();
-      await page.viewport(WIDTH, TALL);
-      await renderRoutes({ "/": SettingsPage });
+      const router = await renderMail(`${MAILBOX}/inbox?search=ada`);
+      await page.getByRole("link", { name: /Lunch/u }).click();
+      await photos.click();
+      const { href } = router.state.location;
 
-      await follow(name);
-      await expect.poll(markedGroup).toBe(name);
+      const reading = page
+        .getByRole("heading", { name: "Subject 2" })
+        .element();
 
-      window.scrollTo(0, document.documentElement.scrollHeight);
-      window.scrollTo(0, 0);
-      await expect.poll(markedGroup).toBe("Accounts");
+      await openFromMenu();
+      await groupLink("Reading").click();
+      await expect.poll(() => router.state.location.href).toMatch(/reading/u);
+      await leave(router);
 
-      window.scrollTo(0, document.documentElement.scrollHeight);
-      await expect.poll(markedGroup).toBe("Shortcuts");
-
-      await follow(name);
-      await expect.poll(markedGroup).toBe(name);
+      await expect.element(settings).not.toBeInTheDocument();
+      await expect.element(accountMenu).toHaveFocus();
+      expect(router.state.location.href).toBe(href);
+      expect(reading.isConnected).toBeTruthy();
+      await expect.element(photos).toBeChecked();
     }
   );
+
+  it("stays in place when its address opened it, and closes there", async () => {
+    await stubMail();
+    const router = await renderMail(`${MAILBOX}/inbox/1?settings=writing`);
+    await expect
+      .element(groupLink("Writing"))
+      .toHaveAttribute("aria-current", "page");
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(settings).not.toBeInTheDocument();
+    expect(router.state.location.href).toBe(`${MAILBOX}/inbox/1`);
+  });
+
+  it.each(["nonsense", "1", "agents", ""])(
+    "opens the first group for one it does not know: %s",
+    async (group) => {
+      await stubMail();
+      await renderMail(`${MAILBOX}/inbox?settings=${group}`);
+
+      await expect
+        .element(groupLink("Accounts"))
+        .toHaveAttribute("aria-current", "page");
+      await expect
+        .element(settings.getByRole("region", { name: "Accounts" }))
+        .toBeVisible();
+    }
+  );
+
+  it("keeps Escape for what is open in it", async () => {
+    await stubAccounts();
+    await renderMail(ACCOUNT_SETTINGS);
+    const question = await askToDisconnect();
+    await expect.element(question).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(question).not.toBeInTheDocument();
+    await expect.element(settings).toBeVisible();
+
+    await groupLink("Shortcuts").click();
+
+    const archive = page.getByRole("button", {
+      name: "Change the key of “Archive”",
+    });
+
+    await archive.click();
+    await expect
+      .element(archive)
+      .toHaveAccessibleDescription("Type the new key");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(archive).toHaveAccessibleDescription("E");
+    await expect.element(settings).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(settings).not.toBeInTheDocument();
+  });
+
+  it("keeps a signature this device has no room for, in another group and once closed", async () => {
+    await stubMail();
+    await renderMail(`${MAILBOX}/inbox`);
+    const signature = page.getByRole("textbox", { name: /^Signature/u });
+    const refusal = settings.getByRole("alert").getByText(/no room/iu);
+    await openFromMenu();
+    fillStorage();
+    await groupLink("Writing").click();
+    await userEvent.click(signature);
+    await userEvent.keyboard("Ada Lovelace");
+    await expect.element(refusal).toBeVisible();
+
+    await groupLink("Reading").click();
+    await groupLink("Writing").click();
+    await expect.element(signature).toHaveTextContent("Ada Lovelace");
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(settings).not.toBeInTheDocument();
+    await openFromMenu();
+    await groupLink("Writing").click();
+    await expect.element(signature).toHaveTextContent("Ada Lovelace");
+    await expect.element(refusal).toBeVisible();
+
+    await userEvent.fill(signature, "");
+  });
+
+  it("leaves the mail behind to itself", async () => {
+    const sent = await stubMail();
+    const router = await renderMail(`${MAILBOX}/inbox/1`);
+    await expect
+      .element(page.getByTitle("Content of the message"))
+      .toBeVisible();
+    await openFromMenu();
+    sent.length = 0;
+    const { href } = router.state.location;
+
+    await userEvent.keyboard("ejcgt?");
+
+    expect(sent).toStrictEqual([]);
+    expect(router.state.location.href).toBe(href);
+    await expect.element(page.getByRole("dialog")).toHaveLength(1);
+  });
+
+  it("keeps a message being written as it was, behind", async () => {
+    await stubMail();
+    await renderMail();
+    await page.getByRole("button", { name: "New message" }).first().click();
+    await userEvent.click(body);
+    await userEvent.keyboard("Dear Grace");
+
+    await openFromMenu();
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(settings).not.toBeInTheDocument();
+    await expect.element(body).toHaveTextContent("Dear Grace");
+  });
+
+  it("stays over a message given back after a reload, and closes first", async () => {
+    await stubMail();
+    await renderMail();
+    await page.getByRole("button", { name: "New message" }).first().click();
+    await userEvent.click(body);
+    await userEvent.keyboard("Dear Grace");
+    await cleanup();
+
+    await renderMail(`${MAILBOX}/inbox?settings=reading`);
+    await settings.getByRole("switch", { name: "Group forums" }).click();
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(settings).not.toBeInTheDocument();
+    await expect.element(body).toHaveTextContent("Dear Grace");
+    await userEvent.click(body);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(body).not.toBeInTheDocument();
+  });
+
+  it("stays over the connect page with no account, and goes there to add one", async () => {
+    await stubMail(undefined, new Map([[ACCOUNTS, []]]));
+    const router = await renderMail("/mail/inbox?settings=account");
+    await expect
+      .poll(() => router.state.location.href)
+      .toBe("/connect?settings=account");
+    await settings.getByRole("link", { name: "Add an account" }).click();
+
+    await expect.element(settings).not.toBeInTheDocument();
+    expect(router.state.location.href).toBe("/connect");
+
+    router.history.back();
+    await expect.element(settings).toBeVisible();
+  });
+
+  it("shows a phone the groups, then one, and the way back", async () => {
+    await stubMail();
+    await page.viewport(...PHONE);
+    await renderMail(`${MAILBOX}/inbox?settings=groups`);
+    const reading = settings.getByRole("region", { name: "Reading" });
+
+    const back = settings.getByRole("link", {
+      name: "Back to the groups of settings",
+    });
+
+    await expect.element(groups).toBeVisible();
+    await expect.element(back).not.toBeInTheDocument();
+
+    groupLink("Reading").element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(reading).toBeVisible();
+    await expect.element(groups).not.toBeInTheDocument();
+    await expect
+      .element(settings.getByRole("heading", { name: "Reading" }))
+      .toHaveFocus();
+
+    await back.click();
+    await expect.element(reading).not.toBeInTheDocument();
+    await expect.element(groupLink("Reading")).toHaveFocus();
+  });
 });

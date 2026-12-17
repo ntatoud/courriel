@@ -20,7 +20,7 @@ import {
   shownGroups,
 } from "#/modules/settings/settings-groups.ts";
 import type { SettingsGroupId } from "#/modules/settings/settings-groups.ts";
-import { useGroupInView } from "#/modules/settings/use-group-in-view.ts";
+import { SettingsLink } from "#/modules/settings/settings-link.tsx";
 
 const GROUP_ICONS = {
   account: RiUserLine,
@@ -32,31 +32,34 @@ const GROUP_ICONS = {
   writing: RiQuillPenLine,
 } as const satisfies Record<SettingsGroupId, typeof RiUserLine>;
 
-/** Plain links, not the router's: the browser then moves the focus to the group too, and the router marks no link as the page. */
-export const SettingsNav = () => {
-  const inView = useGroupInView();
+export const SettingsNav = ({
+  open,
+}: {
+  readonly open: SettingsGroupId | null;
+}) => (
+  <nav aria-label={m.settings_groups()}>
+    <SidebarMenu>
+      {shownGroups().map((id) => {
+        const Icon = GROUP_ICONS[id];
 
-  return (
-    <nav aria-label={m.settings_groups()}>
-      <SidebarMenu>
-        {shownGroups().map((id) => {
-          const Icon = GROUP_ICONS[id];
-
-          return (
-            <SidebarMenuItem key={id}>
-              <SidebarMenuButton
-                aria-current={id === inView ? "true" : undefined}
-                render={
-                  <a href={`#${id}`}>
-                    <Icon aria-hidden />
-                    {GROUP_TITLES[id]()}
-                  </a>
-                }
-              />
-            </SidebarMenuItem>
-          );
-        })}
-      </SidebarMenu>
-    </nav>
-  );
-};
+        return (
+          <SidebarMenuItem key={id}>
+            <SidebarMenuButton
+              render={
+                <SettingsLink
+                  aria-current={id === open ? "page" : undefined}
+                  data-group={id}
+                  isInside
+                  place={id}
+                >
+                  <Icon aria-hidden />
+                  {GROUP_TITLES[id]()}
+                </SettingsLink>
+              }
+            />
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  </nav>
+);
