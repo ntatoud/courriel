@@ -13,6 +13,12 @@ import { useCompose } from "#/modules/compose/compose-context.ts";
 import { forwardDraft, othersOf, replyDraft } from "#/modules/compose/draft.ts";
 import { shortcutName } from "#/modules/shortcuts/shortcut-groups.ts";
 
+export const ANSWER_ICONS = {
+  "compose.forward": RiShareForwardLine,
+  "compose.reply": RiReplyLine,
+  "compose.reply-all": RiReplyAllLine,
+} as const satisfies Partial<Record<AppHotkeyId, RemixiconComponentType>>;
+
 export interface Answered {
   readonly folder: string;
   readonly message: ConversationMessage;
@@ -21,7 +27,7 @@ export interface Answered {
 interface Answer {
   readonly icon: RemixiconComponentType;
   readonly name: string;
-  readonly shortcut: AppHotkeyId;
+  readonly shortcut: keyof typeof ANSWER_ICONS;
   readonly start: () => void;
 }
 
@@ -31,7 +37,7 @@ export const useAnswers = ({ folder, message }: Answered) => {
   const { write } = useCompose();
 
   const toAll: Answer = {
-    icon: RiReplyAllLine,
+    icon: ANSWER_ICONS["compose.reply-all"],
     name: shortcutName("compose.reply-all"),
     shortcut: "compose.reply-all",
     start: () => {
@@ -41,7 +47,7 @@ export const useAnswers = ({ folder, message }: Answered) => {
 
   const answers: readonly Answer[] = [
     {
-      icon: RiReplyLine,
+      icon: ANSWER_ICONS["compose.reply"],
       name: shortcutName("compose.reply"),
       shortcut: "compose.reply",
       start: () => {
@@ -50,7 +56,7 @@ export const useAnswers = ({ folder, message }: Answered) => {
     },
     ...(othersOf(message, account).length > 0 ? [toAll] : []),
     {
-      icon: RiShareForwardLine,
+      icon: ANSWER_ICONS["compose.forward"],
       name: shortcutName("compose.forward"),
       shortcut: "compose.forward",
       start: () => {

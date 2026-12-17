@@ -185,6 +185,10 @@ const AUTOMATIC: readonly Letter[] = [
   {
     category: "promotions",
     from: "Harbour Books <offers@books.example>",
+    headers: {
+      "List-Unsubscribe": "<https://example.com/leave?id=42>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
     hoursAgo: 1,
     labels: [INBOX],
     subject: "Three novels for the price of two",
@@ -231,6 +235,10 @@ const AUTOMATIC: readonly Letter[] = [
   {
     category: "forums",
     from: "Analysts List <analysts@lists.example>",
+    headers: {
+      "List-Unsubscribe":
+        "<mailto:leave@lists.example?subject=Leave%20analysts&body=Please>",
+    },
     hoursAgo: 29,
     labels: [INBOX],
     subject: "[analysts] Bernoulli numbers, once more",

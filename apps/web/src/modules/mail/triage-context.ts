@@ -1,6 +1,7 @@
 import { createContext, use } from "react";
 
 import type { Category } from "@courriel/contracts/mail/category";
+import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 
 import type { Act, GroupAct, Target } from "#/modules/mail/mail-act.ts";
 
@@ -13,6 +14,7 @@ interface Triage {
   readonly select: (ids: readonly string[]) => void;
   readonly selected: ReadonlySet<string>;
   readonly undoLast: () => void;
+  readonly unsubscribe: (message: ConversationMessage) => Promise<void>;
 }
 
 export const TriageContext = createContext<Triage | null>(null);

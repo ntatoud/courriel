@@ -14,7 +14,7 @@ import { cn } from "cn";
 import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { Button } from "@courriel/ui/button";
+import { Button, buttonVariants } from "@courriel/ui/button";
 
 function AlertDialogContent<Payload = unknown>({
   className,
@@ -122,8 +122,9 @@ function AlertDialogAction({ ...props }: ComponentProps<typeof Button>) {
   return <Button data-slot="alert-dialog-action" {...props} />;
 }
 
-/** The Close part that answers yes to a `useConfirm` question: its `value` is `confirm`. */
+/** The Close part that answers yes to a `useConfirm` question: its `value` is `confirm`. With an `href`, it is a link that also opens it in a new tab. */
 function AlertDialogConfirm({
+  href,
   variant = "default",
   size = "default",
   ...props
@@ -131,10 +132,23 @@ function AlertDialogConfirm({
   ComponentProps<typeof AlertDialogClose>,
   "className" | "render" | "value"
 > &
-  Pick<ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<ComponentProps<typeof Button>, "variant" | "size"> & {
+    href?: string | undefined;
+  }) {
   return (
     <AlertDialogClose
-      render={<Button variant={variant} size={size} />}
+      render={
+        href === undefined ? (
+          <Button variant={variant} size={size} />
+        ) : (
+          <a
+            className={buttonVariants({ size, variant })}
+            href={href}
+            rel="noreferrer"
+            target="_blank"
+          />
+        )
+      }
       value="confirm"
       {...props}
     />

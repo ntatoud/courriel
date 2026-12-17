@@ -130,6 +130,17 @@ export const MailHandlers = HttpApiBuilder.group(
           return yield* pictures.find(query);
         }
       ),
+      unsubscribe: Effect.fn("MailHandlers.unsubscribe")(function* unsubscribe({
+        params,
+        query,
+      }) {
+        const credentials = yield* connectedAccount(query.account);
+
+        yield* gmail.unsubscribe(credentials, {
+          folder: query.folder,
+          uid: params.uid,
+        });
+      }),
     });
   })
 );

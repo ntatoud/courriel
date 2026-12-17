@@ -492,7 +492,7 @@ describe("/api/mail, reading", () => {
           html: '<style>p{color:red}</style><p>Réglé</p><img src="data:image/png;base64,AAEC">',
           messageId: "<invoice@example.com>",
           unread: true,
-          unsubscribe: "https://example.com/leave",
+          unsubscribe: { _tag: "Mail" },
         },
         {
           references: ["<invoice@example.com>"],

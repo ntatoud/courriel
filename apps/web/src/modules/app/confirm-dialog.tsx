@@ -23,9 +23,14 @@ interface Words {
 export const Question = ({
   action,
   description,
+  href,
   isDestructive = true,
   title,
-}: Words & { readonly isDestructive?: boolean }) => (
+}: Words & {
+  readonly isDestructive?: boolean;
+  /** Where confirming leads, in a new tab: a link, as a browser blocks a tab opened after the answer of `confirm`. */
+  readonly href?: string | undefined;
+}) => (
   <ExclusiveKeys>
     <AlertDialogHeader>
       <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -33,7 +38,10 @@ export const Question = ({
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>{m.common_cancel()}</AlertDialogCancel>
-      <AlertDialogConfirm variant={isDestructive ? "destructive" : "default"}>
+      <AlertDialogConfirm
+        href={href}
+        variant={isDestructive ? "destructive" : "default"}
+      >
         {action}
       </AlertDialogConfirm>
     </AlertDialogFooter>

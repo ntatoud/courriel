@@ -4,7 +4,7 @@ import type { MailCredentials } from "@courriel/contracts/mail/credentials";
 import { MailUnreachable } from "@courriel/contracts/mail/errors";
 import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
-import { imapServer, smtpServer } from "#/env.ts";
+import { dnsServer, imapServer, smtpServer } from "#/env.ts";
 import { readAttachment } from "#/modules/mail/lib/attachment.ts";
 import { openAccount } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
@@ -21,6 +21,7 @@ import {
   renameLabel,
 } from "#/modules/mail/lib/labels.ts";
 import { sendMessage } from "#/modules/mail/lib/send.ts";
+import { unsubscribe } from "#/modules/mail/lib/unsubscribe.ts";
 
 type Lane = "browsing" | "files" | "reading" | "writing";
 
@@ -43,6 +44,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
   make: Effect.gen(function* make() {
     const server = yield* imapServer;
     const sender = yield* smtpServer;
+    const dns = yield* dnsServer;
 
     const connections = yield* RcMap.make({
       idleTimeToLive: "5 minutes",
@@ -148,6 +150,13 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) =>
         write(credentials, (writing) =>
           sendMessage(writing, { credentials, message, server: sender })
+        ),
+      unsubscribe: (
+        credentials: MailCredentials,
+        wanted: { readonly folder: string; readonly uid: number }
+      ) =>
+        write(credentials, (writing) =>
+          unsubscribe(writing, { credentials, dns, server: sender, ...wanted })
         ),
     };
   }),

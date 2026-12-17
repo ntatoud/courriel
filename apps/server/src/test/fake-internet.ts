@@ -84,12 +84,19 @@ const answerTo = (query: Buffer, data: Buffer | null) => {
 /**
  * The web and its DNS on this machine, stopped after the file's tests. `pages` is what `host/path` answers, `records`
  * the TXT records by name, `addresses` where a host leads when not to a public address; `asked` gathers the records and
- * the pages asked since its last call.
+ * the pages asked since its last call, and `posted` what was posted to them, whole.
  */
 export const fakeInternet = async () => {
   const addresses = new Map<string, string>();
   const asked: string[] = [];
-  const pages = new Map<string, () => Response>();
+  const pages = new Map<string, () => Response | Promise<Response>>();
+
+  const posted: {
+    readonly body: string;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly url: string;
+  }[] = [];
+
   const records = new Map<string, string>();
 
   const recordFor = (name: string, type: number) => {
@@ -118,15 +125,26 @@ export const fakeInternet = async () => {
   dns.bind(0, "127.0.0.1");
   await once(dns, "listening");
 
-  const web = setupServer(
-    http.get(/^https?:/u, ({ request }) => {
-      const { host, pathname } = new URL(request.url);
-      asked.push(`${host}${pathname}`);
+  const answerPage = async (url: string) => {
+    const { host, pathname } = new URL(url);
+    asked.push(`${host}${pathname}`);
 
-      return (
-        pages.get(`${host}${pathname}`)?.() ??
-        new HttpResponse(null, { status: 404 })
-      );
+    return (
+      (await pages.get(`${host}${pathname}`)?.()) ??
+      new HttpResponse(null, { status: 404 })
+    );
+  };
+
+  const web = setupServer(
+    http.get(/^https?:/u, async ({ request }) => await answerPage(request.url)),
+    http.post(/^https?:/u, async ({ request }) => {
+      posted.push({
+        body: await request.text(),
+        headers: Object.fromEntries(request.headers),
+        url: request.url,
+      });
+
+      return await answerPage(request.url);
     })
   );
 
@@ -142,6 +160,7 @@ export const fakeInternet = async () => {
     asked: () => asked.splice(0),
     env: { COURRIEL_DNS_SERVER: `127.0.0.1:${dns.address().port}` },
     pages,
+    posted: () => posted.splice(0),
     records,
   };
 };

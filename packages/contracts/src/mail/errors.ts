@@ -32,3 +32,6 @@ export const ApprovalRefused = Schema.TaggedStruct("ApprovalRefused", {});
 
 /** Nobody answered the desktop app, which asked whether an agent may delete. Only an agent is ever told so. */
 export const ApprovalUnanswered = Schema.TaggedStruct("ApprovalUnanswered", {});
+
+/** The sender did not take the request to unsubscribe, or its message offers no way to send one. */
+export const UnsubscribeFailed = Schema.TaggedStruct("UnsubscribeFailed", {});

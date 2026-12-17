@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 import {
@@ -15,54 +15,83 @@ import {
 } from "@courriel/ui/menu";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
-import { AnswerItems } from "#/modules/compose/answer-items.tsx";
+import { AnswerItems, NoAnswerItems } from "#/modules/compose/answer-items.tsx";
 import { FilingItems } from "#/modules/mail/filing-items.tsx";
-import { lastSentOf } from "#/modules/mail/last-sent.ts";
+import { lastSentOf, lastToLeave } from "#/modules/mail/last-sent.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
 import { useTriageActs } from "#/modules/mail/use-triage-acts.tsx";
-import { shortcutName } from "#/modules/shortcuts/shortcut-groups.ts";
 
-const Answers = ({ id }: { readonly id: string }) => {
+const useRead = (id: string) => {
   const { folder } = useTriage();
 
   const { data: conversation } = useQuery(
     conversationQuery(useAccount(), folder, id)
   );
 
-  const last: ConversationMessage | undefined =
-    conversation && lastSentOf(conversation);
+  return { conversation, folder };
+};
 
-  if (conversation === undefined) {
-    return (
-      <>
-        <MenuItem disabled>{shortcutName("compose.reply")}</MenuItem>
-        <MenuItem disabled>{shortcutName("compose.forward")}</MenuItem>
-        <MenuSeparator />
-      </>
-    );
+interface ReadItem {
+  readonly id: string;
+  readonly keepsPlaces: boolean;
+}
+
+const Answers = ({ id, keepsPlaces }: ReadItem) => {
+  const { conversation, folder } = useRead(id);
+  const last = conversation && lastSentOf(conversation);
+
+  if (last === undefined && !keepsPlaces) {
+    return null;
   }
 
-  return last === undefined ? null : (
+  return (
     <>
-      <AnswerItems folder={folder} message={last} />
+      {last === undefined ? (
+        <NoAnswerItems />
+      ) : (
+        <AnswerItems folder={folder} keepsPlaces={keepsPlaces} message={last} />
+      )}
       <MenuSeparator />
     </>
   );
 };
 
+const UnsubscribeItem = ({ id, keepsPlaces }: ReadItem) => {
+  const { isOffline, unsubscribe } = useTriage();
+  const { conversation } = useRead(id);
+  const message = conversation && lastToLeave(conversation);
+  const isOffered = conversation === undefined || message !== undefined;
+
+  return isOffered || keepsPlaces ? (
+    <MenuItem
+      className={isOffered ? undefined : "invisible"}
+      disabled={isOffline || message === undefined}
+      onSelect={async () => {
+        if (message !== undefined) {
+          await unsubscribe(message);
+        }
+      }}
+    >
+      {m.mail_unsubscribe()}
+    </MenuItem>
+  ) : null;
+};
+
 const Items = ({
+  keepsPlaces,
   targets,
 }: {
+  readonly keepsPlaces: boolean;
   readonly targets: readonly ConversationSummary[];
 }) => {
-  const { act: run, isOffline } = useTriage();
+  const { act: run, folder, isOffline } = useTriage();
   const acts = useTriageActs(targets);
 
   return (
     <>
       {targets.length === 1 ? (
-        <Answers id={targets[0].id} />
+        <Answers id={targets[0].id} keepsPlaces={keepsPlaces} />
       ) : (
         <MenuGroupLabel>
           {m.mail_selected({ count: targets.length })}
@@ -83,6 +112,9 @@ const Items = ({
       ))}
       <MenuSeparator />
       <FilingItems targets={targets} />
+      {targets.length === 1 && folder !== "spam" ? (
+        <UnsubscribeItem id={targets[0].id} keepsPlaces={keepsPlaces} />
+      ) : null}
     </>
   );
 };
@@ -96,23 +128,37 @@ export const ConversationMenu = ({
   readonly children: ReactNode;
   readonly row: ReactElement;
   readonly targets: readonly ConversationSummary[];
-}) => (
-  <Menu
-    onOpenChange={(isOpen, { cancel, event }) => {
-      if (
-        isOpen &&
-        event instanceof PointerEvent &&
-        event.pointerType === "touch"
-      ) {
-        cancel();
-      }
-    }}
-  >
-    <MenuContextTrigger render={row}>{children}</MenuContextTrigger>
-    <MenuContent aria-label={m.mail_more_actions()}>
-      <MenuGroup>
-        <Items targets={targets} />
-      </MenuGroup>
-    </MenuContent>
-  </Menu>
-);
+}) => {
+  const account = useAccount();
+  const queryClient = useQueryClient();
+  const { folder } = useTriage();
+  const [keepsPlaces, setKeepsPlaces] = useState(false);
+
+  const isRead = ({ id }: ConversationSummary) =>
+    queryClient.getQueryData(
+      conversationQuery(account, folder, id).queryKey
+    ) !== undefined;
+
+  return (
+    <Menu
+      onOpenChange={(isOpen, { cancel, event }) => {
+        if (
+          isOpen &&
+          event instanceof PointerEvent &&
+          event.pointerType === "touch"
+        ) {
+          cancel();
+        } else if (isOpen) {
+          setKeepsPlaces(!targets.every(isRead));
+        }
+      }}
+    >
+      <MenuContextTrigger render={row}>{children}</MenuContextTrigger>
+      <MenuContent aria-label={m.mail_more_actions()}>
+        <MenuGroup>
+          <Items keepsPlaces={keepsPlaces} targets={targets} />
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
+  );
+};
