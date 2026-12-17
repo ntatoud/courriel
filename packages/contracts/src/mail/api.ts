@@ -148,12 +148,16 @@ export class MailApi extends HttpApiGroup.make("mail")
       error: folderErrors,
       query: listing,
       success: Schema.Array(
-        Schema.Struct({ id: Schema.String, unread: Schema.Boolean })
+        Schema.Struct({
+          id: Schema.String,
+          messages: Schema.Array(Schema.String),
+          unread: Schema.Array(Schema.String),
+        })
       ),
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Every conversation `conversations` would list, over all its pages: what to change to clear it.",
+          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder and the unread ones: what to change to clear it.",
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {

@@ -24,7 +24,13 @@ const decodeDraft = Schema.decodeUnknownSync(
 );
 
 const decodeHeld = Schema.decodeUnknownSync(
-  Schema.Array(Schema.Struct({ id: Schema.String, unread: Schema.Boolean }))
+  Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      messages: Schema.Array(Schema.String),
+      unread: Schema.Array(Schema.String),
+    })
+  )
 );
 
 const decodeList = Schema.decodeUnknownSync(ConversationList);
@@ -736,30 +742,13 @@ describe("/api/mail/conversations, with categories grouped", () => {
     }
   );
 
-  it("leaves what is grouped out of the unread count of the inbox", async () => {
-    const { get } = await connected({
-      mails: inboxOf([
-        ["1", "promotions"],
-        ["2", "primary"],
-        ["3", "updates"],
-      ]),
-    });
-
-    const folders = await get(`folders?${GROUPED}`);
-
-    expect(decodeFolders(await folders.json())[0]).toMatchObject({
-      id: "inbox",
-      total: 3,
-      unread: 2,
-    });
-  });
-
   it("counts and names unread mail where its conversation is, whatever the category of the unread message", async () => {
     const mails = inboxOf([
       ["promotion", "promotions"],
       ["answered", "promotions"],
       ["answered", "promotions"],
       ["joined", "primary"],
+      ["parcel", "updates"],
       ["read", "promotions"],
       ["joined", "promotions"],
       ["answered", "primary"],
@@ -769,7 +758,7 @@ describe("/api/mail/conversations, with categories grouped", () => {
     const { get, list } = await connected({
       mails: mails.map((each, index) => ({
         ...each,
-        flags: index < 4 ? [] : [SEEN],
+        flags: index < 5 ? [] : [SEEN],
       })),
     });
 
@@ -781,13 +770,69 @@ describe("/api/mail/conversations, with categories grouped", () => {
     ]);
 
     expect(groups).toMatchObject([{ category: "promotions", unread: 2 }]);
-    expect(decodeFolders(await folders.json())[0]).toMatchObject({ unread: 2 });
+    expect(decodeFolders(await folders.json())[0]).toMatchObject({
+      total: 9,
+      unread: 3,
+    });
     expect(decodeHeld(await held.json())).toStrictEqual([
-      { id: "promotion", unread: true },
-      { id: "joined", unread: true },
-      { id: "read", unread: false },
+      { id: "promotion", messages: ["9", "1"], unread: ["1"] },
+      { id: "joined", messages: ["7", "4"], unread: ["4"] },
+      { id: "read", messages: ["6"], unread: [] },
     ]);
   });
+
+  it.each([
+    {
+      back: { _tag: "MarkRead", read: false },
+      go: { _tag: "MarkRead", read: true },
+      named: "unread",
+    },
+    {
+      back: { _tag: "File", add: ["inbox"], remove: [] },
+      go: { _tag: "File", add: [], remove: ["inbox"] },
+      named: "messages",
+    },
+  ] as const)(
+    "takes back $go._tag in a group to the message, the User's reply left out",
+    async ({ back, go, named }) => {
+      const { change, get, list } = await connected({
+        mails: inboxOf([
+          ["club", "promotions"],
+          ["club", "promotions"],
+          ["club", "promotions"],
+          ["club", "promotions"],
+          ["club", "primary"],
+        ]).map((each, index) => ({
+          ...each,
+          flags: index === 0 || index === 4 ? [SEEN] : [],
+          labels: index === 4 ? [String.raw`\Sent`] : [INBOX],
+        })),
+      });
+
+      const folder = "category:promotions";
+      const ids = await get(`conversation-ids?folder=${folder}&${GROUPED}`);
+      const [held] = decodeHeld(await ids.json());
+      const before = await list(`folder=inbox&${GROUPED}`);
+      const on = { folder, ids: ["club"], messages: held?.[named] ?? [] };
+
+      expect(before).toMatchObject({
+        conversations: [],
+        groups: [{ category: "promotions", unread: 3 }],
+      });
+
+      await change({ ...on, action: go });
+
+      await expect(list(`folder=inbox&${GROUPED}`)).resolves.not.toStrictEqual(
+        before
+      );
+
+      await change({ ...on, action: back });
+
+      await expect(list(`folder=inbox&${GROUPED}`)).resolves.toStrictEqual(
+        before
+      );
+    }
+  );
 
   it("narrows the groups to what is sought", async () => {
     const { list } = await connected({
@@ -831,8 +876,8 @@ describe("/api/mail/conversations, with categories grouped", () => {
     const held = decodeHeld(await answer.json());
 
     expect(held).toHaveLength(MANY);
-    expect(held.filter(({ unread }) => !unread)).toStrictEqual([
-      { id: "0", unread: false },
+    expect(held.filter(({ unread }) => unread.length === 0)).toMatchObject([
+      { id: "0" },
     ]);
     expect(held.map(({ id }) => id)).not.toContain("moved-in");
   });

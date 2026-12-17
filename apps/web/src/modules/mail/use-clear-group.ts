@@ -38,7 +38,7 @@ export interface HeldGroup {
   readonly name: string;
 }
 
-/** Archives or marks as read all that a category holds in the inbox: Gmail names every conversation first, so that the count shown is the one changed. */
+/** Archives or marks as read all that a category holds in the inbox: Gmail names every message first, so that the count shown is the one changed, and what comes back is what went. */
 export const useClearGroup = ({
   isOffline,
   offerUndo,
@@ -87,13 +87,15 @@ export const useClearGroup = ({
       return;
     }
 
-    const ids = conversations.flatMap(({ id, unread }) =>
-      act === "archive" || unread ? [id] : []
-    );
+    const asked = conversations.flatMap(({ id, messages, unread }) => {
+      const named = act === "archive" ? messages : unread;
 
-    const count = ids.length;
+      return named.length > 0 ? [{ id, messages: named }] : [];
+    });
 
-    if (!Arr.isArrayNonEmpty(ids)) {
+    const count = asked.length;
+
+    if (!Arr.isArrayNonEmpty(asked)) {
       await queryClient.invalidateQueries({
         queryKey: conversationsKey(account, "inbox"),
       });
@@ -106,15 +108,20 @@ export const useClearGroup = ({
     }
 
     const changesOf = (action: Change["action"]) =>
-      Arr.chunksOf(ids, MAX_CONVERSATIONS).map((chunk) => ({
+      Arr.chunksOf(asked, MAX_CONVERSATIONS).map((chunk) => ({
         action,
         folder,
-        ids: chunk,
+        ids: chunk.map(({ id }) => id),
+        messages: chunk.flatMap(({ messages }) => messages),
       }));
 
-    const known = knownConversations(queryClient, account, ids);
+    const known = knownConversations(
+      queryClient,
+      account,
+      asked.map(({ id }) => id)
+    );
 
-    showGroup(queryClient, account, category, act);
+    showGroup(queryClient, { account, act, category, query });
     offerUndo(
       act === "archive"
         ? m.mail_group_archived({ count, name })

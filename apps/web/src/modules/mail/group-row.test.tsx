@@ -45,6 +45,19 @@ const older = at("2", "Lunch", 9);
 
 type Pages = (before: string | undefined) => object;
 
+interface Held {
+  readonly id: string;
+  readonly messages: readonly string[];
+  readonly unread: readonly string[];
+}
+
+const holding = (id: string, isUnread = true) =>
+  ({
+    id,
+    messages: [`${id}-new`, `${id}-old`],
+    unread: isUnread ? [`${id}-old`] : [],
+  }) satisfies Held;
+
 const wholeInbox: Pages = () => ({
   conversations: [newer, older],
   groups: [groupAt(12)],
@@ -54,15 +67,12 @@ const wholeInbox: Pages = () => ({
 const stubGroups = async ({
   after,
   named,
-  held = () => [{ id: "7", unread: true }],
+  held = () => [holding("7")],
   inbox = wholeInbox,
 }: {
   readonly after?: Promise<void>;
   readonly named?: Promise<void>;
-  readonly held?: (folder: string | undefined) => readonly {
-    readonly id: string;
-    readonly unread: boolean;
-  }[];
+  readonly held?: (folder: string | undefined) => readonly Held[];
   readonly inbox?: Pages;
 } = {}) => {
   await page.viewport(...DESKTOP);
@@ -152,7 +162,7 @@ describe(GroupRow, () => {
     const ids = Array.from({ length: 501 }, (_, index) => String(index + 10));
 
     const { sent } = await stubGroups({
-      held: () => ids.map((id) => ({ id, unread: false })),
+      held: () => ids.map((id) => holding(id)),
     });
 
     await renderMail();
@@ -168,10 +178,13 @@ describe(GroupRow, () => {
     );
     await userEvent.click(page.getByRole("button", { name: "Undo" }));
 
-    const changes = (action: (typeof ConversationChange.Type)["action"]) => [
-      { action, folder: PROMOTIONS, ids: ids.slice(0, 500) },
-      { action, folder: PROMOTIONS, ids: ids.slice(500) },
-    ];
+    const changes = (action: (typeof ConversationChange.Type)["action"]) =>
+      [ids.slice(0, 500), ids.slice(500)].map((chunk) => ({
+        action,
+        folder: PROMOTIONS,
+        ids: chunk,
+        messages: chunk.flatMap((id) => holding(id).messages),
+      }));
 
     await expect
       .poll(() => bodies(sent))
@@ -186,10 +199,9 @@ describe(GroupRow, () => {
 
     const { sent } = await stubGroups({
       held: (folder) =>
-        (folder === PROMOTIONS ? ["7", "8", "9"] : ["10"]).map((id) => ({
-          id,
-          unread: true,
-        })),
+        (folder === PROMOTIONS ? ["7", "8", "9"] : ["10"]).map((id) =>
+          holding(id)
+        ),
       inbox: () => ({
         conversations: [newer, older],
         groups: [groupAt(12), { ...groupAt(11), category: "social" }],
@@ -224,16 +236,14 @@ describe(GroupRow, () => {
           action: { _tag: "File", add: [], remove: ["inbox"] },
           folder: PROMOTIONS,
           ids: ["7", "8", "9"],
+          messages: ["7-new", "7-old", "8-new", "8-old", "9-new", "9-old"],
         },
       ]);
   });
 
   it("marks as read what is unread in it, and takes it back", async () => {
     const { sent } = await stubGroups({
-      held: () => [
-        { id: "7", unread: true },
-        { id: "8", unread: false },
-      ],
+      held: () => [holding("7"), holding("8", false)],
     });
 
     await renderMail();
@@ -249,6 +259,7 @@ describe(GroupRow, () => {
           action: { _tag: "MarkRead", read },
           folder: PROMOTIONS,
           ids: ["7"],
+          messages: ["7-old"],
         }))
       );
   });

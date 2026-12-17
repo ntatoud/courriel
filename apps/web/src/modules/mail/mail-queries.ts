@@ -72,6 +72,7 @@ export const foldersQuery = (account: string, grouped: readonly Category[]) => {
   });
 };
 
+/** The lists of `folder`: those of every search, unless one is given. */
 export const conversationsKey = (
   account: string,
   folder: string,

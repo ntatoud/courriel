@@ -336,12 +336,20 @@ export const showLabelChange = (
 /** Shows the group of a category as cleared, or as read, in the inbox on this device, before Gmail answers. */
 export const showGroup = (
   queryClient: QueryClient,
-  account: string,
-  category: Category,
-  act: GroupAct
+  {
+    account,
+    act,
+    category,
+    query,
+  }: {
+    readonly account: string;
+    readonly act: GroupAct;
+    readonly category: Category;
+    readonly query: string;
+  }
 ) => {
   queryClient.setQueriesData<Pages>(
-    { queryKey: conversationsKey(account, "inbox") },
+    { queryKey: conversationsKey(account, "inbox", query) },
     (data) =>
       data && {
         ...data,

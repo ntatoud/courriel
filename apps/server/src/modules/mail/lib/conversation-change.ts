@@ -66,7 +66,15 @@ const STARRED = [String.raw`\Flagged`];
 const apply = async (
   client: ImapFlow,
   range: string,
-  { action, target }: { readonly action: Action; readonly target: string }
+  {
+    action,
+    isExact,
+    target,
+  }: {
+    readonly action: Action;
+    readonly isExact: boolean;
+    readonly target: string;
+  }
 ) => {
   const move = async () => {
     done(await client.messageMove(range, target, BY_UID));
@@ -85,7 +93,7 @@ const apply = async (
         read
           ? await client.messageFlagsAdd(range, SEEN, BY_UID)
           : await client.messageFlagsRemove(
-              await newestOf(client, range),
+              isExact ? range : await newestOf(client, range),
               SEEN,
               BY_UID
             )
@@ -122,16 +130,35 @@ const destinationOf = (action: Action) => {
     : "all";
 };
 
+const uidsIn = async (
+  client: ImapFlow,
+  ids: readonly string[],
+  messages: readonly string[] | undefined
+) => {
+  const uids = await uidsOf(client, ids);
+
+  if (messages === undefined || uids.length === 0) {
+    return uids;
+  }
+
+  const named = new Set(messages);
+  const found = await client.fetchAll(uids.join(","), { uid: true }, BY_UID);
+
+  return found.flatMap(({ emailId = "", uid }) =>
+    named.has(emailId) ? [uid] : []
+  );
+};
+
 const onMessagesOf = (
   client: ImapFlow,
   path: string,
-  ids: readonly string[],
+  { ids, messages }: Pick<typeof ConversationChange.Type, "ids" | "messages">,
   use: (range: string) => Promise<void>
 ) =>
   withMailbox(client, path, async () => {
     await client.noop();
 
-    const uids = await uidsOf(client, ids);
+    const uids = await uidsIn(client, ids, messages);
 
     if (uids.length > 0) {
       await use(uids.join(","));
@@ -141,7 +168,7 @@ const onMessagesOf = (
 export const changeConversations = Effect.fn("changeConversations")(
   function* changeConversations(
     connection: Connection,
-    { action, folder, ids }: typeof ConversationChange.Type
+    { action, folder, ...wanted }: typeof ConversationChange.Type
   ) {
     const { client } = connection;
 
@@ -156,14 +183,18 @@ export const changeConversations = Effect.fn("changeConversations")(
       Effect.catch(() => pathOf(connection, "inbox"))
     );
 
-    yield* onMessagesOf(client, source, ids, async (range) => {
-      await apply(client, range, { action, target });
+    yield* onMessagesOf(client, source, wanted, async (range) => {
+      await apply(client, range, {
+        action,
+        isExact: wanted.messages !== undefined,
+        target,
+      });
     });
 
     if (action._tag === "Restore") {
       const home = yield* wholePathOf(connection, "all");
 
-      yield* onMessagesOf(client, home, ids, async (range) => {
+      yield* onMessagesOf(client, home, wanted, async (range) => {
         await addLabels(client, range, action.folders);
       });
     }
