@@ -59,6 +59,13 @@ export const MailHandlers = HttpApiBuilder.group(
           });
         }
       ),
+      conversationIds: Effect.fn("MailHandlers.conversationIds")(
+        function* conversationIds({ query }) {
+          const credentials = yield* connectedAccount(query.account);
+
+          return yield* gmail.conversationIds(credentials, query);
+        }
+      ),
       conversations: Effect.fn("MailHandlers.conversations")(
         function* conversations({ query }) {
           const credentials = yield* connectedAccount(query.account);
@@ -93,7 +100,7 @@ export const MailHandlers = HttpApiBuilder.group(
       folders: Effect.fn("MailHandlers.folders")(function* folders({ query }) {
         const credentials = yield* connectedAccount(query.account);
 
-        return yield* gmail.folders(credentials);
+        return yield* gmail.folders(credentials, query.grouped);
       }),
       renameLabel: Effect.fn("MailHandlers.renameLabel")(function* renameLabel({
         payload,

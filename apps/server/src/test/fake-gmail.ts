@@ -3,9 +3,11 @@ import { afterAll } from "vite-plus/test";
 import { startImapServer } from "#/test/gmail/imap-server.ts";
 import { startSmtpServer } from "#/test/gmail/smtp-server.ts";
 import { mailStore } from "#/test/gmail/store.ts";
-import type { Seed } from "#/test/gmail/store.ts";
+import type { Categories, Seed } from "#/test/gmail/store.ts";
 
 interface Account {
+  /** What a `category:` search does: finds what Gmail sorted there, finds everything, or fails. */
+  readonly categories?: Categories;
   readonly email: string;
   readonly labels?: readonly string[];
   readonly messages: readonly Seed[];
@@ -21,11 +23,11 @@ export const fakeGmail = async (accounts: readonly Account[]) => {
   const logins = new Map<string, number>();
 
   const known = accounts.map(
-    ({ email, labels = [], messages, password, refusal = {} }) => ({
+    ({ categories, email, labels = [], messages, password, refusal = {} }) => ({
       email,
       password,
       refusal,
-      store: mailStore(messages, labels),
+      store: mailStore(messages, labels, categories),
     })
   );
 

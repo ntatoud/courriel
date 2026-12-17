@@ -8,6 +8,7 @@ import { Folder } from "@courriel/contracts/mail/folder";
 import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
 import { fakeGmail } from "#/test/fake-gmail.ts";
+import type { Seed } from "#/test/gmail/store.ts";
 import { testApp } from "#/test/harness.ts";
 
 const decodeConversation = Schema.decodeUnknownSync(Conversation);
@@ -20,6 +21,10 @@ const decodeFolders = Schema.decodeUnknownSync(Schema.Array(Folder));
 
 const decodeDraft = Schema.decodeUnknownSync(
   Schema.Struct({ messageId: Schema.String })
+);
+
+const decodeHeld = Schema.decodeUnknownSync(
+  Schema.Array(Schema.Struct({ id: Schema.String, unread: Schema.Boolean }))
 );
 
 const decodeList = Schema.decodeUnknownSync(ConversationList);
@@ -129,15 +134,22 @@ const messages = [
 const password = "abcdefghijklmnop";
 const workEmail = "ada@engines.example";
 
-const account = async (
-  refusal: { readonly imap?: string; readonly smtp?: string } = {},
-  received: Parameters<typeof fakeGmail>[0][number]["messages"] = messages
-) => {
+const account = async ({
+  categories = "sorted",
+  mails = messages,
+  ...refusal
+}: {
+  readonly categories?: "ignored" | "refused" | "sorted";
+  readonly imap?: string;
+  readonly mails?: readonly Seed[];
+  readonly smtp?: string;
+} = {}) => {
   const gmail = await fakeGmail([
     {
+      categories,
       email,
       labels: ["Work/Bills"],
-      messages: received,
+      messages: mails,
       password,
       refusal,
     },
@@ -201,8 +213,8 @@ type Body =
   | { readonly messageId: string }
   | { readonly name: string; readonly to?: string };
 
-const connected = async (...mailbox: Parameters<typeof account>) => {
-  const { gmail, handler } = await account(...mailbox);
+const connected = async (options?: Parameters<typeof account>[0]) => {
+  const { gmail, handler } = await account(options);
   const response = await connect(handler, "abcd efgh ijkl mnop");
   const [cookie = ""] = response.headers.getSetCookie();
   const headers = { cookie: cookie.split(";")[0] ?? "" };
@@ -520,22 +532,24 @@ describe("/api/mail, reading", () => {
 const SNIPPET_BYTES = 4096;
 
 const receivedQuotedPrintable = async (type: string, encoded: string) =>
-  await connected({}, [
-    {
-      date: "2026-12-04T09:00:00Z",
-      labels: [INBOX],
-      source: mail(
-        {
-          ...fromGrace,
-          "Content-Transfer-Encoding": "quoted-printable",
-          "Content-Type": `${type}; charset=utf-8`,
-          Subject: "Encoded",
-        },
-        encoded
-      ),
-      thread: "1",
-    },
-  ]);
+  await connected({
+    mails: [
+      {
+        date: "2026-12-04T09:00:00Z",
+        labels: [INBOX],
+        source: mail(
+          {
+            ...fromGrace,
+            "Content-Transfer-Encoding": "quoted-printable",
+            "Content-Type": `${type}; charset=utf-8`,
+            Subject: "Encoded",
+          },
+          encoded
+        ),
+        thread: "1",
+      },
+    ],
+  });
 
 describe.each([
   ["text/html", "html"],
@@ -582,6 +596,210 @@ describe.each([
     await expect(list("folder=inbox")).resolves.toMatchObject({
       conversations: [{ snippet: "Bonjour" }],
     });
+  });
+});
+
+const GROUPED = "grouped=promotions&grouped=social&grouped=forums";
+
+const FIRST_HOUR = Date.UTC(2026, 10, 1);
+const HOUR_MS = 3_600_000;
+
+const inboxOf = (
+  mails: readonly (readonly [thread: string, category: string, from?: string])[]
+) =>
+  mails.map(([thread, category, from = "grace"], index) => ({
+    category,
+    date: new Date(FIRST_HOUR + index * HOUR_MS).toISOString(),
+    labels: [INBOX],
+    source: mail(
+      { From: `${from}@example.com`, Subject: `${thread} ${category}` },
+      "Hello"
+    ),
+    thread,
+  }));
+
+const CATEGORIES = ["primary", "promotions", "social"] as const;
+
+const MANY = 150;
+
+const pagesOf = async (
+  { list }: Pick<Connected, "list">,
+  query: string,
+  before: number | null = null
+): Promise<readonly string[]> => {
+  const { conversations, next } = await list(
+    before === null ? query : `${query}&before=${before}`
+  );
+
+  const ids = conversations.map(({ id }) => id);
+
+  return next === null
+    ? ids
+    : [...ids, ...(await pagesOf({ list }, query, next))];
+};
+
+describe("/api/mail/conversations, with categories grouped", () => {
+  it("shows each conversation in the inbox or in its group, in the one of its newest message, across pages", async () => {
+    const mailbox = await connected({
+      mails: inboxOf([
+        ["moved-in", "promotions"],
+        ["moved-out", "primary"],
+        ["between", "social"],
+        ...Array.from(
+          { length: MANY },
+          (_, index) =>
+            [String(index), CATEGORIES[index % 3] ?? "primary"] as const
+        ),
+        ["between", "promotions"],
+        ["moved-out", "promotions"],
+        ["moved-in", "primary"],
+      ]),
+    });
+
+    const [inbox, promotions, social] = await Promise.all(
+      ["inbox", "category:promotions", "category:social"].map(
+        async (folder) => await pagesOf(mailbox, `folder=${folder}&${GROUPED}`)
+      )
+    );
+
+    expect(inbox?.slice(0, 2)).toStrictEqual(["moved-in", "147"]);
+    expect(promotions?.slice(0, 2)).toStrictEqual(["moved-out", "between"]);
+    expect(
+      [inbox, promotions, social, [inbox, promotions, social].flat()].map(
+        (ids) => new Set(ids).size
+      )
+    ).toStrictEqual([MANY / 3 + 1, MANY / 3 + 2, MANY / 3, MANY + 3]);
+  });
+
+  it("tells of each group what is new in it, and of none that is empty", async () => {
+    const { list } = await connected({
+      mails: inboxOf([
+        ["1", "promotions", "shop"],
+        ["2", "promotions", "books"],
+        ["3", "social", "chess"],
+        ["4", "updates", "parcel"],
+        ["5", "primary"],
+      ]),
+    });
+
+    const { conversations, groups } = await list(`folder=inbox&${GROUPED}`);
+
+    expect(conversations.map(({ id }) => id)).toStrictEqual(["5", "4"]);
+    expect(groups).toMatchObject([
+      {
+        category: "promotions",
+        date: new Date(FIRST_HOUR + HOUR_MS),
+        senders: [
+          { address: "books@example.com" },
+          { address: "shop@example.com" },
+        ],
+        unread: 2,
+      },
+      { category: "social", unread: 1 },
+    ]);
+  });
+
+  it("keeps the inbox whole with no category grouped", async () => {
+    const { list } = await connected({
+      mails: inboxOf([
+        ["1", "promotions"],
+        ["2", "primary"],
+      ]),
+    });
+
+    const whole = await list("folder=inbox");
+
+    expect(whole.conversations.map(({ id }) => id)).toStrictEqual(["2", "1"]);
+    expect(whole).not.toHaveProperty("groups");
+  });
+
+  it.each(["ignored", "refused"] as const)(
+    "shows the whole inbox when a category search is %s",
+    async (categories) => {
+      const { get, list } = await connected({
+        categories,
+        mails: inboxOf([
+          ["1", "promotions"],
+          ["2", "primary"],
+        ]),
+      });
+
+      const { conversations, groups } = await list(`folder=inbox&${GROUPED}`);
+      const folders = await get(`folders?${GROUPED}`);
+
+      expect(conversations.map(({ id }) => id)).toStrictEqual(["2", "1"]);
+      expect(groups).toStrictEqual([]);
+      await expect(folders.json()).resolves.toMatchObject([
+        { id: "inbox", unread: 2 },
+        ...Array.from({ length: 8 }, () => ({})),
+      ]);
+    }
+  );
+
+  it("leaves what is grouped out of the unread count of the inbox", async () => {
+    const { get } = await connected({
+      mails: inboxOf([
+        ["1", "promotions"],
+        ["2", "primary"],
+        ["3", "updates"],
+      ]),
+    });
+
+    const folders = await get(`folders?${GROUPED}`);
+
+    expect(decodeFolders(await folders.json())[0]).toMatchObject({
+      id: "inbox",
+      total: 3,
+      unread: 2,
+    });
+  });
+
+  it("narrows the groups to what is sought", async () => {
+    const { list } = await connected({
+      mails: inboxOf([
+        ["1", "promotions", "shop"],
+        ["2", "social", "chess"],
+        ["3", "primary"],
+      ]),
+    });
+
+    const { conversations, groups } = await list(
+      `folder=inbox&search=from:shop&${GROUPED}`
+    );
+
+    expect(conversations).toStrictEqual([]);
+    expect(groups).toMatchObject([{ category: "promotions" }]);
+  });
+
+  it("names every conversation a group holds, whatever the pages, and no other", async () => {
+    const { change, get } = await connected({
+      mails: inboxOf([
+        ["moved-in", "promotions"],
+        ...Array.from(
+          { length: MANY },
+          (_, index) => [String(index), "promotions"] as const
+        ),
+        ["moved-in", "primary"],
+      ]),
+    });
+
+    await change({
+      action: { _tag: "MarkRead", read: true },
+      folder: "category:promotions",
+      ids: ["0"],
+    });
+
+    const answer = await get(
+      `conversations/ids?folder=category:promotions&${GROUPED}`
+    );
+
+    const held = decodeHeld(await answer.json());
+
+    expect(held).toHaveLength(MANY);
+    expect(held.filter(({ unread }) => !unread)).toStrictEqual([
+      { id: "0", unread: false },
+    ]);
+    expect(held.map(({ id }) => id)).not.toContain("moved-in");
   });
 });
 

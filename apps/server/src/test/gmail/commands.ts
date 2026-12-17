@@ -169,6 +169,10 @@ const readKey = (
       return [({ uid }) => isIn(valueOf(value), uid), after];
     }
 
+    case "UNSEEN": {
+      return [({ message }) => !message.flags.has(String.raw`\Seen`), rest];
+    }
+
     case "X-GM-THRID": {
       return [({ message }) => message.thread === valueOf(value), after];
     }
@@ -384,6 +388,10 @@ export const imapCommands = (logIn: LogIn) =>
     [
       "SEARCH",
       (call) => {
+        if (call.args.some((arg) => call.session.store.refuses(valueOf(arg)))) {
+          return "NO [CANNOT] Invalid search";
+        }
+
         const matches = readSearch(call.session.store, call.args);
 
         const found = entries(call.session).flatMap((entry, index) =>

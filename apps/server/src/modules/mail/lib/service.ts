@@ -10,6 +10,7 @@ import { openAccount } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { listContacts } from "#/modules/mail/lib/contacts.ts";
 import { changeConversations } from "#/modules/mail/lib/conversation-change.ts";
+import { listConversationIds } from "#/modules/mail/lib/conversation-ids.ts";
 import { listConversations } from "#/modules/mail/lib/conversation-list.ts";
 import { readConversation } from "#/modules/mail/lib/conversation-read.ts";
 import { discardDraft, saveDraft } from "#/modules/mail/lib/draft.ts";
@@ -95,6 +96,13 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
         credentials: MailCredentials,
         wanted: Parameters<typeof readConversation>[1]
       ) => read(credentials, (reading) => readConversation(reading, wanted)),
+      conversationIds: (
+        credentials: MailCredentials,
+        wanted: Parameters<typeof listConversationIds>[1]
+      ) =>
+        browse(credentials, (browsing) =>
+          listConversationIds(browsing, wanted)
+        ),
       conversations: (
         credentials: MailCredentials,
         {
@@ -121,8 +129,10 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) => read(credentials, (reading) => deleteLabel(reading, label)),
       discardDraft: (credentials: MailCredentials, messageId: string) =>
         read(credentials, (reading) => discardDraft(reading, messageId)),
-      folders: (credentials: MailCredentials) =>
-        browse(credentials, listFolders),
+      folders: (
+        credentials: MailCredentials,
+        grouped: Parameters<typeof listFolders>[1]
+      ) => browse(credentials, (browsing) => listFolders(browsing, grouped)),
       renameLabel: (
         credentials: MailCredentials,
         change: Parameters<typeof renameLabel>[1]
