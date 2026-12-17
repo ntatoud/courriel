@@ -1,5 +1,5 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
-import { Struct } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
@@ -11,11 +11,24 @@ import { isApart } from "#/modules/mail/mail-act.ts";
 
 const STALE_LISTS_MS = 30_000;
 
+/** Where a draft of Gmail is: the conversation it was read in, from `folder`, with the messages beside it. */
+export const DraftHome = Schema.Struct({
+  folder: Schema.String,
+  id: Schema.String,
+  messages: Schema.Array(
+    Schema.Struct({
+      draft: Schema.Boolean,
+      messageId: Schema.NullOr(Schema.String),
+    })
+  ),
+});
+
 interface HiddenDraft {
   readonly account: string;
-  readonly conversation: Conversation | null;
+  readonly conversation: Pick<typeof DraftHome.Type, "id" | "messages"> | null;
   readonly deletedAt: number | null;
   readonly hasNewer: boolean;
+  readonly place: string;
 }
 
 type HiddenDrafts = Map<string, HiddenDraft>;
@@ -58,7 +71,7 @@ export const wholePages = (shown: Pages) =>
 
 const isShown =
   (hidden: HiddenDrafts) =>
-  ({ messageId }: ConversationMessage) =>
+  ({ messageId }: Pick<ConversationMessage, "messageId">) =>
     messageId === null || !hidden.has(messageId);
 
 /** `shown`, or what Gmail answered when it was drawn from that, without the hidden drafts. */
@@ -78,17 +91,32 @@ export const withoutHidden = (
       );
 };
 
-const isListed = ({ deletedAt, hasNewer }: HiddenDraft) =>
-  !hasNewer && (deletedAt === null || Date.now() - deletedAt < STALE_LISTS_MS);
+const isWaiting = ({ deletedAt }: HiddenDraft) => deletedAt === null;
 
-const draftless = (queryClient: QueryClient, account: string) => {
-  const hidden = hiddenDrafts(queryClient);
+const isJustDeleted = ({ deletedAt }: HiddenDraft) =>
+  deletedAt !== null && Date.now() - deletedAt < STALE_LISTS_MS;
 
-  return new Set(
+/** The mailbox a draft seen from `folder` is in: Gmail keeps Spam and Trash apart from Drafts. */
+export const placeOf = (folder: string) =>
+  isApart(folder) ? folder : "drafts";
+
+interface Listed {
+  readonly account: string;
+  readonly folder: string;
+}
+
+const draftless = (
+  hidden: HiddenDrafts,
+  { account, folder }: Listed,
+  isConcerned: (draft: HiddenDraft) => boolean
+) =>
+  new Set(
     [...hidden.values()].flatMap((each) =>
       each.account !== account ||
+      each.place !== placeOf(folder) ||
       each.conversation === null ||
-      !isListed(each) ||
+      each.hasNewer ||
+      !isConcerned(each) ||
       each.conversation.messages
         .filter(isShown(hidden))
         .some(({ draft }) => draft)
@@ -96,55 +124,73 @@ const draftless = (queryClient: QueryClient, account: string) => {
         : [each.conversation.id]
     )
   );
-};
 
-/** As `withoutHidden`, for a list of `folder`: a conversation left without a draft loses its mark, or its place. */
+const withoutDrafts = (
+  list: ConversationList,
+  folder: string,
+  left: ReadonlySet<string>
+) =>
+  list.conversations.some(({ id }) => left.has(id))
+    ? ConversationList.make(
+        Struct.assign(list, {
+          conversations: list.conversations.flatMap((conversation) => {
+            if (!left.has(conversation.id)) {
+              return [conversation];
+            }
+
+            return folder === "drafts" || conversation.count === 0
+              ? []
+              : [
+                  ConversationSummary.make(
+                    Struct.assign(conversation, { hasDraft: false })
+                  ),
+                ];
+          }),
+        })
+      )
+    : list;
+
+/**
+ * As `withoutHidden`, for a list of `folder`: a conversation left without a draft loses its mark, or its place. What
+ * Gmail has just deleted goes for good, so that a list drawn again long after does not tell of it.
+ */
 export const listWithoutHidden = (
   queryClient: QueryClient,
-  { account, folder }: { readonly account: string; readonly folder: string },
+  of: Listed,
   shown: ConversationList
 ) => {
-  const original = lists.of(shown);
-  const left = draftless(queryClient, account);
+  const hidden = hiddenDrafts(queryClient);
+  const deleted = new Map([...hidden].filter(([, each]) => !isWaiting(each)));
 
-  if (
-    isApart(folder) ||
-    !original.conversations.some(({ id }) => left.has(id))
-  ) {
-    return original;
-  }
-
-  return lists.keep(
-    ConversationList.make(
-      Struct.assign(original, {
-        conversations: original.conversations.flatMap((conversation) => {
-          if (!left.has(conversation.id)) {
-            return [conversation];
-          }
-
-          return folder === "drafts" || conversation.count === 0
-            ? []
-            : [
-                ConversationSummary.make(
-                  Struct.assign(conversation, { hasDraft: false })
-                ),
-              ];
-        }),
-      })
-    ),
-    original
+  const original = withoutDrafts(
+    lists.of(shown),
+    of.folder,
+    draftless(deleted, of, isJustDeleted)
   );
+
+  const drawn = withoutDrafts(
+    original,
+    of.folder,
+    draftless(hidden, of, (each) => isWaiting(each) || isJustDeleted(each))
+  );
+
+  return drawn === original ? original : lists.keep(drawn, original);
 };
 
 export const pagesWithoutHidden = (
   queryClient: QueryClient,
-  of: Parameters<typeof listWithoutHidden>[1],
+  of: Listed,
   shown: Pages
 ) =>
   ({
     ...shown,
     pages: shown.pages.map((list) => listWithoutHidden(queryClient, of, list)),
   }) satisfies Pages;
+
+export const withFewer = (folder: Folder, gone: number) =>
+  Folder.make(
+    Struct.assign(folder, { total: Math.max(0, folder.total - gone) })
+  );
 
 /** As `withoutHidden`, for the count of Drafts, which Gmail answers without a draft as soon as it is deleted. */
 export const foldersWithoutHidden = (
@@ -153,21 +199,15 @@ export const foldersWithoutHidden = (
   shown: readonly Folder[]
 ) => {
   const waiting = [...hiddenDrafts(queryClient).values()].filter(
-    (each) => each.account === account && each.deletedAt === null
-  ).length;
+    (each) => each.account === account && isWaiting(each)
+  );
 
   return shown.map((folder) => {
     const original = folders.of(folder);
+    const hidden = waiting.filter(({ place }) => place === original.id).length;
 
-    return original.id !== "drafts" || waiting === 0
+    return hidden === 0
       ? original
-      : folders.keep(
-          Folder.make(
-            Struct.assign(original, {
-              total: Math.max(0, original.total - waiting),
-            })
-          ),
-          original
-        );
+      : folders.keep(withFewer(original, hidden), original);
   });
 };

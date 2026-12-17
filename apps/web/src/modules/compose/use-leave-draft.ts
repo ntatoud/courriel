@@ -4,6 +4,7 @@ import { Option, Schema } from "effect";
 
 import type { Draft } from "#/modules/compose/draft.ts";
 import { conversationOf } from "#/modules/mail/draft-cache.ts";
+import { placeOf } from "#/modules/mail/hidden-drafts.ts";
 import { gmailQueryOf, MailSearch } from "#/modules/mail/mail-search.ts";
 import { useOpenNext } from "#/modules/mail/use-leave-open.ts";
 
@@ -26,6 +27,7 @@ export const useLeaveDraft = () => {
     if (
       open === false ||
       open.account !== draft.account ||
+      placeOf(open.folder) !== placeOf(draft.home?.folder ?? "drafts") ||
       held?.messages.length !== 1 ||
       open.conversation !== held.id
     ) {

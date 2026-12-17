@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import { cleanup } from "vitest-browser-react";
 
 import {
   ACCOUNTS,
@@ -11,7 +12,7 @@ import {
   renderMail,
   summary,
 } from "#/lib/test-mail.tsx";
-import { stubApi } from "#/lib/test-utils.tsx";
+import { heldBack, stubApi } from "#/lib/test-utils.tsx";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
 
 const DISCARD = "/api/mail/drafts/discard";
@@ -31,6 +32,10 @@ const draft = {
   unread: false,
 };
 
+interface Received extends Omit<typeof message, "messageId"> {
+  readonly messageId: string | null;
+}
+
 const blank = { ...draft, html: "", subject: "", to: [] };
 
 const stubDraft = async ({
@@ -41,17 +46,20 @@ const stubDraft = async ({
 }: {
   readonly answer?: { readonly status: number };
   readonly lags?: boolean;
-  readonly received?: readonly (typeof message)[];
-  readonly written?: typeof draft;
+  readonly received?: readonly Received[];
+  readonly written?: typeof draft | null;
 } = {}) => {
   await page.viewport(1280, 800);
+  const held = heldBack();
   let isDown = false;
+  let isHeld = false;
   let isKept = true;
   let lists = 0;
   let reads = 0;
 
   const invoice = () => {
-    const messages = isKept ? [...received, written] : received;
+    const messages =
+      isKept && written !== null ? [...received, written] : received;
 
     return messages.length === 0
       ? { body: { _tag: "ConversationNotFound" }, status: 404 }
@@ -92,7 +100,12 @@ const stubDraft = async ({
         ...(isKept || (folder !== "drafts" && received.length > 0)
           ? [listed]
           : []),
-        { ...summary("2", "Lunch"), count: 0, hasDraft: true },
+        {
+          ...summary("2", "Lunch"),
+          count: 0,
+          hasDraft: true,
+          snippet: `Listed ${lists}`,
+        },
       ],
       next: null,
     };
@@ -117,7 +130,11 @@ const stubDraft = async ({
       }
 
       case CONVERSATIONS: {
-        return { body: list(folder), status: 200 };
+        return {
+          body: list(folder),
+          status: 200,
+          ...(isHeld && { after: held.until }),
+        };
       }
 
       case FOLDERS: {
@@ -154,6 +171,9 @@ const stubDraft = async ({
   return {
     changes: () => sent.filter(({ path }) => path === CHANGES).length,
     discards: () => sent.filter(({ path }) => path === DISCARD).length,
+    holdLists: () => {
+      isHeld = true;
+    },
     isReadAgain: async (act: () => Promise<void> | void) => {
       const nextList = lists + 1;
       const nextRead = reads + 1;
@@ -165,6 +185,7 @@ const stubDraft = async ({
         .toBeVisible();
       await expect.element(row.getByText(`Listed ${nextList}`)).toBeVisible();
     },
+    lists: () => lists,
   };
 };
 
@@ -198,6 +219,19 @@ const fromComposer = async () => {
     composer.getByRole("button", { name: "Delete the draft" })
   );
   await expect.element(composer).not.toBeInTheDocument();
+};
+
+const lunch = page.getByRole("link", { name: /Lunch/u });
+
+const deleteLongAgo = async (gmail: Awaited<ReturnType<typeof stubDraft>>) => {
+  const next = gmail.lists() + 1;
+  await userEvent.click(deleteNow);
+  await expect.element(lunch.getByText(`Listed ${next}`)).toBeVisible();
+
+  vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ["Date"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
 };
 
 const isGone = async () => {
@@ -272,6 +306,63 @@ describe(ComposeProvider, () => {
       await expect.element(drafts.getByText("2 in total")).toBeInTheDocument();
     });
 
+    it("stays out of Drafts when a message is read long after, though Gmail still listed it", async () => {
+      const gmail = await stubDraft({ lags: true, received: [message] });
+      await renderMail(`${MAILBOX}/drafts/1`);
+      await expect.element(row).toBeVisible();
+      await userEvent.click(bin);
+      await expect.element(row).not.toBeInTheDocument();
+      await deleteLongAgo(gmail);
+      const before = gmail.changes();
+
+      await userEvent.click(lunch);
+      await expect.poll(gmail.changes).toBeGreaterThan(before);
+
+      await expect.element(row).not.toBeInTheDocument();
+    });
+
+    it("stays out of Drafts, off screen when it was deleted, when a message is read long after", async () => {
+      const gmail = await stubDraft({ received: [message] });
+      const router = await renderMail(`${MAILBOX}/drafts`);
+      await expect.element(row).toBeVisible();
+      await router.navigate({ to: `${MAILBOX}/inbox/1` });
+      await userEvent.click(bin);
+      await isGone();
+      await deleteLongAgo(gmail);
+      const before = gmail.changes();
+      await userEvent.click(lunch);
+      await expect.poll(gmail.changes).toBeGreaterThan(before);
+      gmail.holdLists();
+
+      await router.navigate({ to: `${MAILBOX}/drafts` });
+
+      await expect.element(lunch).toBeVisible();
+      await expect.element(row).not.toBeInTheDocument();
+    });
+
+    it("leaves the lists at once from the composer, restored with no conversation read", async () => {
+      const gmail = await stubDraft({ received: [message] });
+      await renderMail(`${MAILBOX}/inbox/1`);
+      await userEvent.click(resume);
+      await userEvent.type(
+        composer.getByRole("textbox", { name: "Subject" }),
+        "!"
+      );
+      await cleanup();
+      await renderMail(`${MAILBOX}/drafts`);
+      await expect.element(row).toBeVisible();
+
+      await userEvent.click(
+        composer.getByRole("button", { name: "Delete the draft" })
+      );
+
+      await expect.element(row).not.toBeInTheDocument();
+      expect(gmail.discards()).toBe(0);
+
+      await userEvent.click(button("Undo"));
+      await expect.element(row).toBeVisible();
+    });
+
     it("is deleted when nothing is written in it", async () => {
       const gmail = await stubDraft({ received: [message], written: blank });
       await renderMail(`${MAILBOX}/inbox/1`);
@@ -319,6 +410,18 @@ describe(ComposeProvider, () => {
       await expect.element(drafts.getByText("2 in total")).toBeInTheDocument();
     });
 
+    it("leaves Trash, and the count of Drafts as it was", async () => {
+      const gmail = await stubDraft();
+      await renderMail(`${MAILBOX}/trash/1`);
+      await expect.element(row).toBeVisible();
+
+      await userEvent.click(bin);
+
+      await expect.element(row).not.toBeInTheDocument();
+      await expect.element(drafts.getByText("2 in total")).toBeInTheDocument();
+      expect(gmail.discards()).toBe(0);
+    });
+
     it("leaves nothing to open in its place", async () => {
       const gmail = await stubDraft();
       const router = await renderMail(`${MAILBOX}/drafts/1`);
@@ -335,5 +438,27 @@ describe(ComposeProvider, () => {
         .toBeVisible();
       await expect.element(row).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps the conversation open when a new message is deleted, beside one without a Message-ID", async () => {
+    await stubDraft({
+      received: [{ ...message, messageId: null }],
+      written: null,
+    });
+    const router = await renderMail(`${MAILBOX}/inbox/1`);
+    await expect.element(received).toBeVisible();
+    await userEvent.click(button("New message"));
+    await userEvent.type(
+      composer.getByRole("textbox", { name: "Subject" }),
+      "Hi"
+    );
+
+    await userEvent.click(
+      composer.getByRole("button", { name: "Delete the draft" })
+    );
+
+    await expect.element(page.getByText("Draft deleted")).toBeVisible();
+    await expect.element(received).toBeVisible();
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox/1`);
   });
 });

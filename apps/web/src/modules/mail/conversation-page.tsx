@@ -66,6 +66,7 @@ const Messages = ({
             key={message.uid}
           >
             <MessageCard
+              conversation={conversation}
               folder={folder}
               defaultOpen={
                 message === newest || message.unread || message.draft

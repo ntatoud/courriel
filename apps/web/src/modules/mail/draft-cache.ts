@@ -4,29 +4,35 @@ import type { Conversation } from "@courriel/contracts/mail/conversation";
 
 import {
   hiddenDrafts,
+  placeOf,
   wholeConversation,
+  withFewer,
 } from "#/modules/mail/hidden-drafts.ts";
+import type { DraftHome } from "#/modules/mail/hidden-drafts.ts";
 import { conversationKey, redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 interface Discarded {
   readonly account: string;
+  readonly home: typeof DraftHome.Type | null;
   readonly replaces: string | null;
 }
 
 /** The conversation the draft is in, as this device shows it; `null` when it has not read it. */
 export const conversationOf = (
   queryClient: QueryClient,
-  { account, replaces }: Discarded
+  { account, replaces }: Pick<Discarded, "account" | "replaces">
 ) =>
-  queryClient
-    .getQueriesData<Conversation>({ queryKey: conversationKey(account) })
-    .flatMap(([, shown]) => shown ?? [])
-    .find(({ messages }) =>
-      messages.some(({ messageId }) => messageId === replaces)
-    ) ?? null;
+  replaces === null
+    ? null
+    : (queryClient
+        .getQueriesData<Conversation>({ queryKey: conversationKey(account) })
+        .flatMap(([, shown]) => shown ?? [])
+        .find(({ messages }) =>
+          messages.some(({ messageId }) => messageId === replaces)
+        ) ?? null);
 
 export const hideDraft = (queryClient: QueryClient, draft: Discarded) => {
-  const { account, replaces } = draft;
+  const { account, home, replaces } = draft;
 
   if (replaces === null) {
     return;
@@ -36,9 +42,10 @@ export const hideDraft = (queryClient: QueryClient, draft: Discarded) => {
 
   hiddenDrafts(queryClient).set(replaces, {
     account,
-    conversation: shown && wholeConversation(shown),
+    conversation: shown === null ? home : wholeConversation(shown),
     deletedAt: null,
     hasNewer: false,
+    place: placeOf(home?.folder ?? "drafts"),
   });
   redrawMail(queryClient, account);
 };
@@ -52,16 +59,20 @@ export const revealDraft = (
   }
 };
 
-/** Keeps a hidden draft hidden now that Gmail deleted it. */
+/** Keeps a hidden draft hidden now that Gmail deleted it, and out of what is drawn again later. */
 export const markDeleted = (
   queryClient: QueryClient,
-  { replaces }: Discarded
+  { account, replaces }: Discarded
 ) => {
   const hidden = hiddenDrafts(queryClient);
   const draft = replaces === null ? undefined : hidden.get(replaces);
 
   if (replaces !== null && draft !== undefined) {
     hidden.set(replaces, { ...draft, deletedAt: Date.now() });
+    redrawMail(queryClient, account, {
+      folder: (folder) =>
+        folder.id === draft.place ? withFewer(folder, 1) : folder,
+    });
   }
 };
 
