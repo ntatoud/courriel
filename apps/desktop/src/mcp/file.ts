@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import { cut, MAX_BODY, withUntrusted } from "#/mcp/describe.ts";
-import { readable } from "#/mcp/plain-text.ts";
+import { visible } from "#/mcp/plain-text.ts";
 import { refuse } from "#/mcp/refused.ts";
 
 const MAX_IMAGE_BYTES = 3_000_000;
@@ -42,11 +42,13 @@ export const describeFile = Effect.fnUntraced(function* describeFile(
     );
   }
 
+  const shown = visible(text);
+
   return {
     _tag: "Text" as const,
     text: withUntrusted(
-      { account, length: text.length },
-      cut(readable(text), MAX_BODY)
+      { account, length: shown.length },
+      cut(shown, MAX_BODY)
     ),
   };
 });

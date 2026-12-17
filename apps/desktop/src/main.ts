@@ -5,6 +5,7 @@ import { app, net, protocol, session } from "electron";
 import type { Locale } from "@courriel/i18n/runtime";
 
 import { agentsDoor } from "#/agents/agents-door.ts";
+import { keepAgentsOut } from "#/agents/keep-agents-out.ts";
 import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
@@ -75,7 +76,11 @@ const start = async () => {
 
   await followPreferences(origin, {
     onAgents: (areIn) => {
-      void agents.set(areIn);
+      agents.set(areIn).catch(async () => {
+        if (areIn) {
+          await keepAgentsOut(origin, shown);
+        }
+      });
     },
     onLocale: (locale) => {
       shown = locale;

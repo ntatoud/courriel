@@ -27,7 +27,7 @@
     "effect": "catalog:",
     "electron": "45.7.0",
     "electron-builder": "26.17.0",
-    "htmlparser2": "catalog:",
+    "parse5": "catalog:",
     "vite-plus": "catalog:"
   },
   "productName": "Courriel"

@@ -7,7 +7,13 @@ import {
 } from "@courriel/contracts/agents";
 import type { AgentChange } from "@courriel/contracts/agents";
 
-import { CONVERSATIONS, me, renderMail, stubMail } from "#/lib/test-mail.tsx";
+import {
+  CONVERSATIONS,
+  MAILBOX,
+  me,
+  renderMail,
+  stubMail,
+} from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { AgentWatch } from "#/modules/desktop/agent-watch.tsx";
 import { AgentsSetting } from "#/modules/desktop/agents-setting.tsx";
@@ -71,4 +77,30 @@ describe(AgentWatch, () => {
     agentChanged({ account: me.address, label: { from: "Work", to: "Job" } });
     expect(localStorage.getItem("label-colors")).toContain('"label":"Job"');
   });
+
+  it.each([
+    ["the label on screen renamed", "Work", "Job", "label:Job"],
+    ["one under the label renamed", "Work/Ada", "Job", "label:Job/Ada"],
+    ["the label on screen deleted", "Work", null, "inbox"],
+    ["another label deleted", "Workshop", null, "label:Workshop"],
+  ])(
+    "keeps a folder that exists on screen: %s",
+    async (_what, shown, to, folder) => {
+      await stubMail();
+
+      const router = await renderMail(
+        `${MAILBOX}/${encodeURIComponent(`label:${shown}`)}/1`
+      );
+
+      agentChanged({
+        account: "other@example.com",
+        label: { from: shown, to },
+      });
+      agentChanged({ account: me.address, label: { from: "Work", to } });
+
+      await expect
+        .poll(() => decodeURIComponent(router.state.location.pathname))
+        .toBe(`${MAILBOX}/${folder}/1`);
+    }
+  );
 });

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 import { useEffect } from "react";
 
@@ -9,6 +10,7 @@ import {
   renameLabelColors,
   setLabelColor,
 } from "#/modules/mail/label-colors.ts";
+import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 
 const GATHER_MS = 1000;
@@ -30,6 +32,7 @@ const followLabel = ({ account, label }: typeof AgentChange.Type) => {
 /** Shows what an agent did through the desktop app: reads its mail again, once for the changes that come in a row. */
 export const AgentWatch = () => {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   useEffect(() => {
     const timers = new Map<string, number>();
@@ -57,12 +60,38 @@ export const AgentWatch = () => {
       timers.set(account, Number(timer));
     };
 
+    const leaveStaleFolder = ({ account, label }: typeof AgentChange.Type) => {
+      const shown = router.state.matches.at(-1)?.params;
+
+      if (
+        label === null ||
+        shown === undefined ||
+        !("folder" in shown) ||
+        !("account" in shown) ||
+        shown.account !== account
+      ) {
+        return;
+      }
+
+      const folder = folderAfter(shown.folder, label);
+
+      if (folder !== shown.folder) {
+        void router.navigate({
+          params: (params) => ({ ...params, folder }),
+          replace: true,
+          search: true,
+          to: ".",
+        });
+      }
+    };
+
     const onChange = (event: Event) => {
       const change =
         event instanceof CustomEvent ? decode(event.detail) : Option.none();
 
       if (Option.isSome(change)) {
         followLabel(change.value);
+        leaveStaleFolder(change.value);
         refreshSoon(change.value.account);
       }
     };
@@ -76,7 +105,7 @@ export const AgentWatch = () => {
         globalThis.clearTimeout(timer);
       }
     };
-  }, [queryClient]);
+  }, [queryClient, router]);
 
   return null;
 };

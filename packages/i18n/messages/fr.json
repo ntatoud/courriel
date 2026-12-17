@@ -264,6 +264,8 @@
   "desktop_front": "Tout ramener au premier plan",
   "desktop_unsent": "Un message n'est pas encore parti",
   "desktop_unsent_detail": "Si vous quittez maintenant, il n'est pas envoyé, et ses fichiers ne sont pas gardés.",
+  "desktop_agents_failed": "Impossible de laisser entrer les agents",
+  "desktop_agents_failed_detail": "Courriel n'a pas pu ouvrir l'accès aux agents de cet ordinateur : le réglage est de nouveau désactivé. Réactivez-le pour réessayer.",
   "desktop_stay": "Rester",
   "desktop_leave": "Quitter",
   "shortcuts_label": "Raccourcis clavier",

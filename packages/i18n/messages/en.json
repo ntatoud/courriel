@@ -264,6 +264,8 @@
   "desktop_front": "Bring All to Front",
   "desktop_unsent": "A message is not sent yet",
   "desktop_unsent_detail": "If you leave now, it is not sent, and its files are not kept.",
+  "desktop_agents_failed": "Could not let agents in",
+  "desktop_agents_failed_detail": "Courriel could not open the way in for the agents of this computer, so the setting is off again. Turn it on to try again.",
   "desktop_stay": "Stay",
   "desktop_leave": "Leave",
   "shortcuts_label": "Keyboard shortcuts",

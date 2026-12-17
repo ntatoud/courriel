@@ -1,89 +1,257 @@
-import { Parser } from "htmlparser2";
+import { defaultTreeAdapter, parse } from "parse5";
+import type { DefaultTreeAdapterTypes } from "parse5";
 
-const BLOCKS = new Set([
-  "address",
-  "article",
+import {
+  declarationsOf,
+  inheritedBy,
+  isTransparent,
+} from "#/mcp/inline-style.ts";
+import type { Inherited } from "#/mcp/inline-style.ts";
+
+const LINE = 1;
+const PARAGRAPH = 2;
+
+const PARAGRAPHS = [
   "blockquote",
-  "br",
-  "dd",
-  "div",
-  "dt",
-  "footer",
   "h1",
   "h2",
   "h3",
   "h4",
   "h5",
   "h6",
-  "header",
-  "hr",
-  "li",
-  "ol",
+  "listing",
   "p",
   "pre",
+];
+
+const LINES = [
+  "address",
+  "article",
+  "aside",
+  "body",
+  "caption",
+  "center",
+  "dd",
+  "details",
+  "dialog",
+  "dir",
+  "div",
+  "dl",
+  "dt",
+  "fieldset",
+  "figcaption",
+  "figure",
+  "footer",
+  "form",
+  "header",
+  "hgroup",
+  "hr",
+  "legend",
+  "li",
+  "main",
+  "menu",
+  "nav",
+  "ol",
+  "option",
+  "search",
   "section",
+  "summary",
   "table",
+  "tbody",
+  "tfoot",
+  "thead",
   "tr",
   "ul",
+];
+
+const BREAKS: ReadonlyMap<string, number> = new Map([
+  ...PARAGRAPHS.map((tag) => [tag, PARAGRAPH] as const),
+  ...LINES.map((tag) => [tag, LINE] as const),
 ]);
 
-const UNREAD = new Set(["head", "script", "style", "template", "title"]);
+const BLOCK = /^(?:block|flex|flow-root|grid|list-item|table|table-row)$/u;
 
 const CELLS = new Set(["td", "th"]);
 
-const HIDDEN = /display\s*:\s*none/iu;
+const PRESERVING = new Set(["listing", "pre", "textarea"]);
 
-const isHidden = (tag: string, attributes: Readonly<Record<string, string>>) =>
-  UNREAD.has(tag) ||
-  "hidden" in attributes ||
-  HIDDEN.test(attributes.style ?? "");
+const UNREAD = new Set([
+  "audio",
+  "canvas",
+  "datalist",
+  "head",
+  "iframe",
+  "noembed",
+  "noframes",
+  "script",
+  "style",
+  "template",
+  "title",
+  "video",
+]);
 
-const separatorOf = (tag: string) => {
-  if (BLOCKS.has(tag)) {
-    return "\n";
+const VISIBLE = { isInvisible: false, isPreserved: false, isTiny: false };
+
+const INVISIBLE = /[\p{DI}\uFFF9-\uFFFB]/gu;
+
+/** `text` without the characters no reader sees, which may hide words from the User. */
+export const visible = (text: string) => text.replaceAll(INVISIBLE, "");
+
+/** The `visible` text, without the spaces that end its lines nor its empty lines in a row. */
+export const readable = (text: string) =>
+  visible(text)
+    .split(/\r\n|\r|\n/u)
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replaceAll(/\n{3,}/gu, "\n\n")
+    .replace(/^\n+/u, "")
+    .trimEnd();
+
+const isLeftOut = (
+  { attrs, tagName }: DefaultTreeAdapterTypes.Element,
+  declarations: ReadonlyMap<string, string>
+) => {
+  const display = declarations.get("display");
+
+  const has = (name: string) =>
+    attrs.some((attribute) => attribute.name === name);
+
+  if (UNREAD.has(tagName) || isTransparent(declarations)) {
+    return true;
   }
 
-  return CELLS.has(tag) ? " " : "";
+  return display === undefined
+    ? has("hidden") || (tagName === "dialog" && !has("open"))
+    : display === "none";
 };
 
-/** The text a reader sees of the HTML of a message: what the sender hides from the User is left out. */
-export const textOfHtml = (html: string) => {
+const breaksOf = (tag: string, display: string | undefined) => {
+  if (display === undefined) {
+    return BREAKS.get(tag) ?? 0;
+  }
+
+  return BLOCK.test(display) ? (BREAKS.get(tag) ?? LINE) : 0;
+};
+
+const textWriter = () => {
   const parts: string[] = [];
-  let hiddenDepth = 0;
+  let breaks = 0;
+  let isAfterSpace = true;
 
-  const parser = new Parser({
-    onclosetag: (tag) => {
-      if (hiddenDepth > 0) {
-        hiddenDepth -= 1;
-      } else {
-        parts.push(separatorOf(tag));
-      }
-    },
-    onopentag: (tag, attributes) => {
-      if (hiddenDepth > 0 || isHidden(tag, attributes)) {
-        hiddenDepth += 1;
-      } else {
-        parts.push(separatorOf(tag));
-      }
-    },
-    ontext: (text) => {
-      if (hiddenDepth === 0) {
-        parts.push(text.replaceAll(/\s+/gu, " "));
-      }
-    },
-  });
+  const write = (text: string) => {
+    if (text === "") {
+      return;
+    }
 
-  parser.end(html);
+    if (breaks > 0 && parts.length > 0) {
+      parts.push("\n".repeat(breaks));
+    }
 
-  return parts.join("");
+    parts.push(text);
+    breaks = 0;
+    isAfterSpace = /\s$/u.test(text);
+  };
+
+  return {
+    breakLine: () => {
+      breaks += 1;
+    },
+    separate: (least: number) => {
+      breaks = Math.max(breaks, least);
+    },
+    text: () => parts.join(""),
+    write: (text: string, isPreserved: boolean) => {
+      if (isPreserved) {
+        write(text);
+
+        return;
+      }
+
+      const flowed = text.replaceAll(/\s+/gu, " ");
+
+      write(breaks > 0 || isAfterSpace ? flowed.trimStart() : flowed);
+    },
+  };
 };
 
-/** `text` without the characters no reader sees, which may hide words from the User, nor its empty lines in a row. */
-export const readable = (text: string) =>
-  text
-    .replaceAll(/\p{Cf}/gu, "")
-    .replaceAll("\r\n", "\n")
-    .replaceAll(/[^\S\n]+/gu, " ")
-    .replaceAll(/ ?\n ?/gu, "\n")
-    .replaceAll(/\n{3,}/gu, "\n\n")
-    .trim();
+/**
+ * The text of the HTML of a message, laid out as a browser does. It leaves out what an inline style or an attribute
+ * hides from the User; a style sheet, or a color on the same one, may still hide some of it.
+ */
+export const textOfHtml = (html: string) => {
+  const writer = textWriter();
+  // WARNING: not a recursion, which a message of tags nested deep enough would overflow.
+  const steps: (() => void)[] = [];
+
+  const visitAll = (
+    nodes: readonly DefaultTreeAdapterTypes.ChildNode[],
+    around: Inherited
+  ) => {
+    for (const node of nodes.toReversed()) {
+      steps.push(() => {
+        visit(node, around);
+      });
+    }
+  };
+
+  const enter = (
+    element: DefaultTreeAdapterTypes.Element,
+    around: Inherited
+  ) => {
+    const { attrs, childNodes, tagName } = element;
+
+    const declarations = declarationsOf(
+      attrs.find(({ name }) => name === "style")?.value ?? ""
+    );
+
+    if (isLeftOut(element, declarations)) {
+      return;
+    }
+
+    if (tagName === "br") {
+      writer.breakLine();
+    }
+
+    const display = declarations.get("display");
+
+    if (CELLS.has(tagName) || display === "table-cell") {
+      writer.write(" ", false);
+    }
+
+    const breaks = breaksOf(tagName, display);
+    writer.separate(breaks);
+    steps.push(() => {
+      writer.separate(breaks);
+    });
+    visitAll(
+      childNodes,
+      inheritedBy(
+        declarations,
+        PRESERVING.has(tagName) ? { ...around, isPreserved: true } : around
+      )
+    );
+  };
+
+  const visit = (
+    node: DefaultTreeAdapterTypes.ChildNode,
+    around: Inherited
+  ) => {
+    if (defaultTreeAdapter.isElementNode(node)) {
+      enter(node, around);
+    } else if (
+      defaultTreeAdapter.isTextNode(node) &&
+      !around.isInvisible &&
+      !around.isTiny
+    ) {
+      writer.write(visible(node.value), around.isPreserved);
+    }
+  };
+
+  visitAll(parse(html, { scriptingEnabled: false }).childNodes, VISIBLE);
+
+  for (let step = steps.pop(); step !== undefined; step = steps.pop()) {
+    step();
+  }
+
+  return readable(writer.text());
+};

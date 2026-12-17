@@ -117,7 +117,8 @@ export const MailToolHandlers = MailTools.toLayer(
           mail.conversation({ params: { id }, query: { ...query, folder } })
         ).pipe(
           Effect.map(({ account: named, answer }) => {
-            const end = before ?? answer.messages.length;
+            const end = Math.min(before ?? Infinity, answer.messages.length);
+
             const start = Math.max(0, end - MESSAGES_PER_PAGE);
 
             return withUntrusted(

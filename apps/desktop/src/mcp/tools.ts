@@ -4,7 +4,7 @@ import { Tool, Toolkit } from "effect/ai";
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { LabelName } from "@courriel/contracts/mail/label-name";
 
-import { MAX_BODY } from "#/mcp/describe.ts";
+import { MAX_BODY, MAX_FILES } from "#/mcp/describe.ts";
 import { ToolRefused } from "#/mcp/refused.ts";
 
 export const FOLDERS_PER_PAGE = 100;
@@ -56,8 +56,10 @@ const apart = Schema.Literals(["spam", "trash"]).annotate({
 
 const common = { failure: ToolRefused, success: Schema.String };
 
+const Positive = Schema.Int.check(Schema.isGreaterThan(0));
+
 const page = (description: string) =>
-  Schema.optionalKey(Schema.Int.annotate({ description }));
+  Schema.optionalKey(Positive.annotate({ description }));
 
 const ListAccounts = Tool.make("list_accounts", {
   ...common,
@@ -94,7 +96,7 @@ const ListConversations = Tool.make("list_conversations", {
 
 const ReadConversation = Tool.make("read_conversation", {
   ...common,
-  description: `Reads the messages of a conversation as text, ${MESSAGES_PER_PAGE} at a time from the newest ones, each body cut at ${MAX_BODY} characters: \`bodyLength\` is its whole length. It marks nothing as read. ${WARNING}`,
+  description: `Reads the messages of a conversation as text, ${MESSAGES_PER_PAGE} at a time from the newest ones, each body cut at ${MAX_BODY} characters: \`bodyLength\` is its whole length. It lists up to ${MAX_FILES} attachments of each: \`attachmentCount\` is how many there are. It marks nothing as read. ${WARNING}`,
   parameters: Schema.Struct({
     account,
     before: page("The `next` of the page before, for the messages before it."),
@@ -114,7 +116,7 @@ const ReadAttachment = Tool.make("read_attachment", {
     part: Schema.String.annotate({
       description: "The `part` of the attachment, from read_conversation.",
     }),
-    uid: Schema.Int.annotate({
+    uid: Positive.annotate({
       description: "The `uid` of its message, from read_conversation.",
     }),
   }),
