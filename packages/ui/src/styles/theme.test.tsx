@@ -2,6 +2,8 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { cdp, page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
+import { ACCENTS } from "@courriel/brand/presets";
+
 type ColorScheme = "light" | "dark";
 
 async function emulateColorScheme(value: ColorScheme) {
@@ -109,4 +111,94 @@ describe("the theme, its system and its parts", () => {
       getComputedStyle(page.getByTestId("part").element()).backgroundColor
     ).toBe(darkBackground);
   });
+});
+
+const MIN_TEXT_CONTRAST = 4.5;
+
+const linear = (channel: number) =>
+  channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+
+function relativeLuminance(color: string) {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d");
+
+  if (canvas === null) {
+    throw new Error("No 2d canvas to read a color from.");
+  }
+
+  canvas.fillStyle = color;
+  canvas.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = canvas.getImageData(0, 0, 1, 1).data;
+
+  return (
+    0.2126 * linear(red / 255) +
+    0.7152 * linear(green / 255) +
+    0.0722 * linear(blue / 255)
+  );
+}
+
+function contrast(element: Element) {
+  const { backgroundColor, color } = getComputedStyle(element);
+
+  const [dark = 0, light = 0] = [
+    relativeLuminance(backgroundColor),
+    relativeLuminance(color),
+  ].toSorted((one, other) => one - other);
+
+  return (light + 0.05) / (dark + 0.05);
+}
+
+async function setAccent(accent: string, scheme: ColorScheme) {
+  onTestFinished(() => {
+    delete document.documentElement.dataset["accent"];
+  });
+  document.documentElement.dataset["accent"] = accent;
+  await setup(scheme, scheme);
+  await render(
+    <>
+      <div data-testid="action" className="bg-primary text-primary-foreground">
+        Send
+      </div>
+      <div data-color-scheme={scheme}>
+        <div data-testid="part" className="bg-primary">
+          Part
+        </div>
+      </div>
+      <div data-accent="neutral">
+        <div data-testid="preview" className="bg-primary">
+          Preview
+        </div>
+      </div>
+    </>
+  );
+
+  return {
+    action: page.getByTestId("action").element(),
+    background: (id: string) =>
+      getComputedStyle(page.getByTestId(id).element()).backgroundColor,
+  };
+}
+
+describe("the theme, its accents", () => {
+  it.each(
+    ACCENTS.flatMap((accent) => [
+      [accent, "light"] as const,
+      [accent, "dark"] as const,
+    ])
+  )("keeps the text on %s readable in %s", async (accent, scheme) => {
+    expect.hasAssertions();
+    const { action } = await setAccent(accent, scheme);
+
+    expect(contrast(action)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it.each(ACCENTS.filter((accent) => accent !== "neutral"))(
+    "gives %s to a part with its own scheme, but not to the preview of another accent",
+    async (accent) => {
+      expect.hasAssertions();
+      const { background } = await setAccent(accent, "light");
+
+      expect(background("part")).toBe(background("action"));
+      expect(background("preview")).not.toBe(background("action"));
+    }
+  );
 });
