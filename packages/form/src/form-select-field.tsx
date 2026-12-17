@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Select, SelectTrigger, SelectValue } from "@courriel/ui/select";
 
 import { FieldControlError } from "#/field-control-error.tsx";
-import type { FieldOption } from "#/field-option.ts";
+import type { SelectOption } from "#/field-option.ts";
 import { FormSelectOptions } from "#/form-select-options.tsx";
 import { textSize } from "#/size.ts";
 import { useFieldControl } from "#/use-field-control.ts";
@@ -11,7 +11,7 @@ import { useFieldControl } from "#/use-field-control.ts";
 const selectedValue = <SelectValue />;
 
 function itemsOf(
-  options: readonly FieldOption[],
+  options: readonly SelectOption[],
   noneLabel: string | undefined
 ) {
   if (noneLabel === undefined) {
@@ -34,7 +34,7 @@ export function FormSelectField({
   placeholder = "",
   noneLabel,
 }: Readonly<{
-  options: readonly FieldOption[];
+  options: readonly SelectOption[];
   placeholder?: string;
   noneLabel?: string;
 }>) {
@@ -42,6 +42,7 @@ export function FormSelectField({
   const { field, id, size, invalid, describedBy } = control;
 
   const items = itemsOf(options, noneLabel);
+  const chosen = items.find(({ value }) => value === field.state.value);
 
   return (
     <>
@@ -67,6 +68,7 @@ export function FormSelectField({
           aria-invalid={invalid}
           aria-describedby={describedBy}
         >
+          {chosen?.icon}
           {selectedValue}
         </SelectTrigger>
         <FormSelectOptions options={items} />

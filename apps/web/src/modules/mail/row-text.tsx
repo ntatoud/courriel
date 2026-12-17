@@ -1,30 +1,12 @@
 import { RiAttachment2, RiStarFill } from "@remixicon/react";
 
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
-import { labelOf } from "@courriel/contracts/mail/folder";
 import { formatMoment } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
-import { Badge } from "@courriel/ui/badge";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { namesOf } from "#/modules/mail/correspondents.ts";
-
-const Labels = ({
-  folders,
-  shown,
-}: {
-  readonly folders: readonly string[];
-  readonly shown: string;
-}) =>
-  folders.map((id) => {
-    const label = labelOf(id);
-
-    return label === null || id === shown ? null : (
-      <Badge className="max-w-28" key={id} variant="secondary">
-        <span className="truncate">{label.split("/").at(-1)}</span>
-      </Badge>
-    );
-  });
+import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 
 const Who = ({
   conversation: { count, hasDraft, senders, to },
@@ -105,7 +87,9 @@ export const RowText = ({
         <span className="text-muted-foreground min-w-0 flex-1 truncate">
           {snippet}
         </span>
-        <Labels folders={folders} shown={folder} />
+        {folders.map((id) =>
+          id === folder ? null : <LabelBadge id={id} isShort key={id} />
+        )}
       </span>
     </>
   );

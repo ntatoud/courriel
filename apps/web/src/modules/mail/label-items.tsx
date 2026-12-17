@@ -11,9 +11,23 @@ import {
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
+import { useLabelColors } from "#/modules/mail/label-colors.ts";
+import { LabelSwatch } from "#/modules/mail/label-swatch.tsx";
 import type { Target } from "#/modules/mail/mail-act.ts";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+
+const LabelName = ({ id }: { readonly id: string }) => {
+  const name = folderName(id);
+  const color = useLabelColors().shownColor(name);
+
+  return (
+    <>
+      {name}
+      {color === null ? null : <LabelSwatch color={color} />}
+    </>
+  );
+};
 
 /** The labels of the User in a menu: to move conversations to one, or to put them under several. */
 export const LabelItems = ({
@@ -43,7 +57,7 @@ export const LabelItems = ({
                   await act({ _tag: "Move", to: label }, targets);
                 }}
               >
-                {folderName(label)}
+                <LabelName id={label} />
               </MenuItem>
             )
           )}
@@ -64,7 +78,7 @@ export const LabelItems = ({
               }}
               value={label}
             >
-              {folderName(label)}
+              <LabelName id={label} />
             </MenuCheckboxItem>
           ))}
         </MenuSubContent>

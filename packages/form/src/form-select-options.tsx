@@ -1,14 +1,15 @@
 import { SelectContent, SelectItem } from "@courriel/ui/select";
 
-import type { FieldOption } from "#/field-option.ts";
+import type { SelectOption } from "#/field-option.ts";
 
 export function FormSelectOptions({
   options,
-}: Readonly<{ options: readonly FieldOption[] }>) {
+}: Readonly<{ options: readonly SelectOption[] }>) {
   return (
     <SelectContent>
       {options.map((option) => (
         <SelectItem key={option.value} value={option.value}>
+          {option.icon}
           {option.label}
         </SelectItem>
       ))}

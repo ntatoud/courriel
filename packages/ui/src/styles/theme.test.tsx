@@ -174,6 +174,14 @@ const READABLE = [
   "bg-background text-muted-foreground",
   "bg-sidebar text-muted-foreground",
   "bg-sidebar-accent text-sidebar-accent-foreground",
+  "bg-label-red-tint text-secondary-foreground",
+  "bg-label-orange-tint text-secondary-foreground",
+  "bg-label-yellow-tint text-secondary-foreground",
+  "bg-label-green-tint text-secondary-foreground",
+  "bg-label-teal-tint text-secondary-foreground",
+  "bg-label-blue-tint text-secondary-foreground",
+  "bg-label-purple-tint text-secondary-foreground",
+  "bg-label-pink-tint text-secondary-foreground",
 ] as const;
 
 async function setAccent(accent: string, scheme: ColorScheme) {

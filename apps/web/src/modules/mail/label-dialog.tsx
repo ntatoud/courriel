@@ -6,6 +6,7 @@ import { useMutation } from "@courriel/effect-query/use-mutation";
 import {
   failSubmit,
   FieldRefusedError,
+  optionalText,
   schemaFormOptions,
   SubmitBlocked,
   useAppForm,
@@ -22,10 +23,21 @@ import {
 import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
+import { namedColors, noColorName } from "#/modules/mail/label-color-names.ts";
+import {
+  LABEL_COLORS,
+  renameLabelColors,
+  setLabelColor,
+  useLabelColors,
+} from "#/modules/mail/label-colors.ts";
+import { LabelSwatch } from "#/modules/mail/label-swatch.tsx";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
-const LabelForm = Schema.Struct({ name: LabelName });
+const LabelForm = Schema.Struct({
+  color: optionalText(Schema.Literals(LABEL_COLORS)),
+  name: LabelName,
+});
 
 const decode = Schema.decodeSync(LabelForm);
 
@@ -36,6 +48,13 @@ const renderName = (field: FieldComponents) => (
     <field.Text autoComplete="off" />
   </field.Root>
 );
+
+const colorOptions = () =>
+  namedColors().map(({ color, name }) => ({
+    icon: <LabelSwatch color={color} />,
+    label: name,
+    value: color,
+  }));
 
 const NameForm = ({
   label,
@@ -49,11 +68,15 @@ const NameForm = ({
   const create = useMutation(api.mail.createLabel.mutationOptions());
   const rename = useMutation(api.mail.renameLabel.mutationOptions());
   const isOffline = useOffline();
+  const { ownColor, shownColor } = useLabelColors();
 
   const form = useAppForm({
-    ...schemaFormOptions(LabelForm, { name: label ?? "" }),
+    ...schemaFormOptions(LabelForm, {
+      color: (label === null ? null : ownColor(label)) ?? "",
+      name: label ?? "",
+    }),
     onSubmit: async ({ value }) => {
-      const { name } = decode(value);
+      const { color, name } = decode(value);
 
       if (name !== label) {
         await Effect.runPromise(
@@ -77,24 +100,54 @@ const NameForm = ({
         );
       }
 
+      if (label !== null) {
+        renameLabelColors(account, label, name);
+      }
+
+      setLabelColor(account, name, color);
       await onDone(name);
-      await refreshMail(queryClient, account);
+
+      if (name !== label) {
+        await refreshMail(queryClient, account);
+      }
     },
   });
 
   return (
-    <SubmitBlocked value={isOffline ? m.mail_label_offline() : null}>
-      <form.AppForm>
-        <form.Root className="flex flex-col gap-6">
-          <form.AppField name="name">{renderName}</form.AppField>
-          <form.DialogFooter>
-            <form.SubmitButton>
-              {label === null ? m.mail_label_create() : m.mail_label_rename()}
-            </form.SubmitButton>
-          </form.DialogFooter>
-        </form.Root>
-      </form.AppForm>
-    </SubmitBlocked>
+    <form.Subscribe selector={({ values }) => values.name.trim()}>
+      {(typed) => (
+        <SubmitBlocked
+          value={isOffline && typed !== label ? m.mail_label_offline() : null}
+        >
+          <form.AppForm>
+            <form.Root className="flex flex-col gap-6">
+              <form.AppField name="name">{renderName}</form.AppField>
+              <form.AppField name="color">
+                {(field) => (
+                  <field.Root>
+                    <field.Label>{m.mail_label_color()}</field.Label>
+                    <field.Description>
+                      {m.mail_label_color_help()}
+                    </field.Description>
+                    <field.Select
+                      noneLabel={noColorName(typed, shownColor)}
+                      options={colorOptions()}
+                    />
+                  </field.Root>
+                )}
+              </form.AppField>
+              <form.DialogFooter>
+                <form.SubmitButton>
+                  {label === null
+                    ? m.mail_label_create()
+                    : m.mail_label_rename()}
+                </form.SubmitButton>
+              </form.DialogFooter>
+            </form.Root>
+          </form.AppForm>
+        </SubmitBlocked>
+      )}
+    </form.Subscribe>
   );
 };
 
