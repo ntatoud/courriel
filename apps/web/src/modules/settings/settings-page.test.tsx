@@ -291,26 +291,40 @@ describe(PictureSetting, () => {
     }
   );
 
-  it("removes the picture, and drops the one still loading", async () => {
-    await stubAccounts();
-    stubPictures();
-    await renderMail("/settings");
-    await savePicture(me.address, LINK);
-    await expect.element(removeOf(me.address)).toBeVisible();
+  it.each([
+    ["gives a picture", `${LINK}?late`],
+    ["fails", GONE],
+  ])(
+    "removes the picture, and ignores a link still loading that then %s",
+    async (_case, late) => {
+      await stubAccounts();
+      stubPictures();
+      await renderMail("/settings");
+      await savePicture(me.address, LINK);
+      await expect.element(removeOf(me.address)).toBeVisible();
 
-    const host = heldBack();
-    stubPictures(host.until);
-    await savePicture(me.address, `${LINK}?later`);
-    await expect.element(saveOf(me.address)).toBeDisabled();
-    await removeOf(me.address).click();
+      const host = heldBack();
+      stubPictures(host.until);
+      await savePicture(me.address, late);
+      await expect.element(saveOf(me.address)).toBeDisabled();
+      await removeOf(me.address).click();
+      await expect.element(linkOf(me.address)).toHaveFocus();
+      expect(keptPicture(me.address)).toBeNull();
 
-    await expect.element(linkOf(me.address)).toHaveFocus();
-    await expect.element(linkOf(me.address)).toHaveValue("");
-    host.letGo();
-    await savePicture(engines, LINK);
-    await expect.element(removeOf(engines)).toBeVisible();
-    expect(keptPicture(me.address)).toBeNull();
-  });
+      stubPictures();
+      await savePicture(me.address, `${LINK}?next`);
+      await expect.element(removeOf(me.address)).toBeVisible();
+      const next = keptPicture(me.address);
+      host.letGo();
+      await savePicture(engines, LINK);
+      await expect.element(removeOf(engines)).toBeVisible();
+
+      expect([
+        keptPicture(me.address),
+        linkOf(me.address).element().getAttribute("aria-invalid"),
+      ]).toStrictEqual([next, "false"]);
+    }
+  );
 
   it("saves no link offline, and says so", async () => {
     onTestFinished(() => {

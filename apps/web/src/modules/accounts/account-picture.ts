@@ -27,9 +27,15 @@ export const savePicture = (account: string, link: string) =>
     const turn = Symbol(account);
     asked.set(account, turn);
 
-    const copy = yield* pictureFromLink(link);
+    const isDropped = () => asked.get(account) !== turn;
 
-    if (asked.get(account) !== turn) {
+    const copy = yield* pictureFromLink(link).pipe(
+      Effect.catch((error) =>
+        isDropped() ? Effect.succeed(null) : Effect.fail(error)
+      )
+    );
+
+    if (copy === null || isDropped()) {
       return false;
     }
 
