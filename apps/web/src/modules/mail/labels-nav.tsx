@@ -14,7 +14,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@courriel/ui/menu";
 import { toast } from "@courriel/ui/toast";
 
 import { api } from "#/lib/api.ts";
-import { DeleteDialog } from "#/modules/mail/delete-dialog.tsx";
+import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
 import { useOffline } from "#/modules/offline/connection.ts";
@@ -155,7 +155,7 @@ export const LabelsNav = ({
           }
         }}
       />
-      <DeleteDialog
+      <ConfirmDialog
         action={m.mail_label_delete()}
         confirm={confirmDelete}
         description={m.mail_label_delete_description()}

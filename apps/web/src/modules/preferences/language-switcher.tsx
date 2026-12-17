@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
 
-import { m } from "@courriel/i18n/messages";
 import { isLocale, locales } from "@courriel/i18n/runtime";
 import type { Locale } from "@courriel/i18n/runtime";
 import { usePreference } from "@courriel/ui/preferences";
@@ -27,7 +26,6 @@ export const LanguageSwitcher = () => {
 
   return (
     <SegmentedControl
-      aria-label={m.language_label()}
       onValueChange={(next) => {
         if (isLocale(next) && next !== value && language.set(next)) {
           document.documentElement.lang = next;

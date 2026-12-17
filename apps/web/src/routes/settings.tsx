@@ -7,7 +7,7 @@ import { pageTitle } from "#/modules/app/page-title.ts";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
 const Page = () => (
-  <AppLayout>
+  <AppLayout width="wide">
     <SettingsPage />
   </AppLayout>
 );

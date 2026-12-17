@@ -12,7 +12,7 @@ import {
   ResponsiveDialogTitle,
 } from "@courriel/ui/responsive-dialog";
 
-import { ExclusiveKeys } from "#/modules/mail/exclusive-keys.tsx";
+import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
 
 const Shortcuts = () => {
   const formatForDisplay = useFormatForDisplay();

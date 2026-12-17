@@ -1,15 +1,22 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
 import {
+  ACCOUNT,
   CONVERSATIONS,
   message,
   renderMail,
   stubMail,
 } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
+import { keptSignature } from "#/modules/compose/signature.ts";
+import { AccountSetting } from "#/modules/settings/account-setting.tsx";
+import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
+
+const WIDTH = 1440;
+const TALL = 900;
 
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
 const composer = page.getByRole("dialog");
@@ -85,4 +92,78 @@ describe(SettingsPage, () => {
         expect.stringContaining("img-src data: https:;")
       );
   });
+});
+
+const signature = page.getByRole("textbox", { name: "Signature" });
+
+const askToDisconnect = async () => {
+  await page.getByRole("button", { name: "Disconnect" }).click();
+
+  return page.getByRole("alertdialog", { name: "Disconnect this account?" });
+};
+
+describe(AccountSetting, () => {
+  it("forgets the account and the signature only once confirmed", async () => {
+    const sent = await stubMail();
+    await renderRoutes({ "/": SettingsPage });
+    await userEvent.fill(signature, "Ada");
+
+    const refused = await askToDisconnect();
+    await refused.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(refused).not.toBeInTheDocument();
+
+    expect(sent).toStrictEqual([]);
+    expect(keptSignature()).toBe("Ada");
+
+    const confirmed = await askToDisconnect();
+    await confirmed.getByRole("button", { name: "Disconnect" }).click();
+
+    await expect.element(signature).toHaveValue("");
+    expect(sent.map(({ path }) => path)).toStrictEqual([ACCOUNT]);
+    expect(keptSignature()).toBe("");
+  });
+});
+
+const groups = page.getByRole("navigation", { name: "Groups of settings" });
+
+const markedGroup = () =>
+  groups.element().querySelector("[aria-current=true]")?.textContent;
+
+const follow = async (name: string) => {
+  groups.getByRole("link", { name }).element().focus();
+  await userEvent.keyboard("{Enter}");
+};
+
+describe(SettingsNav, () => {
+  it.each([
+    "Account",
+    "Appearance",
+    "Reading",
+    "Writing",
+    "Notifications",
+    "Shortcuts",
+  ])(
+    "marks %s once its link is followed, until the page scrolls away",
+    async (name) => {
+      onTestFinished(() => {
+        history.replaceState(history.state, "", location.pathname);
+      });
+      await stubMail();
+      await page.viewport(WIDTH, TALL);
+      await renderRoutes({ "/": SettingsPage });
+
+      await follow(name);
+      await expect.poll(markedGroup).toBe(name);
+
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      window.scrollTo(0, 0);
+      await expect.poll(markedGroup).toBe("Account");
+
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await expect.poll(markedGroup).toBe("Shortcuts");
+
+      await follow(name);
+      await expect.poll(markedGroup).toBe(name);
+    }
+  );
 });

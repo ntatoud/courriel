@@ -22,6 +22,7 @@ export interface QueryMessages {
 }
 
 interface LoadingProps {
+  readonly inRow?: boolean;
   readonly isRetrying: boolean;
   readonly offline: boolean;
   readonly messages: QueryMessages;
@@ -51,6 +52,7 @@ interface ListProps<Item> {
 }
 
 const loadingCases = ({
+  inRow = false,
   isRetrying,
   messages,
   offline,
@@ -59,6 +61,7 @@ const loadingCases = ({
 }: LoadingProps) => ({
   Error: () => (
     <RetryAlert
+      inRow={inRow}
       isRetrying={isRetrying}
       message={messages.loadFailed()}
       onRetry={async () => {
@@ -68,7 +71,11 @@ const loadingCases = ({
   ),
   Pending: () =>
     offline ? (
-      <NotAvailableOffline isRetrying={isRetrying} onRetry={onRetry} />
+      <NotAvailableOffline
+        inRow={inRow}
+        isRetrying={isRetrying}
+        onRetry={onRetry}
+      />
     ) : (
       <div className="flex flex-col gap-4">
         <output className="sr-only">{messages.loading()}</output>
@@ -101,17 +108,21 @@ const Refreshed = ({
 export const QueryStates = <Fetched, Failure, Loaded, Key extends QueryKey>({
   children,
   className,
+  inRow = false,
   messages,
   options,
   skeleton,
 }: QueryProps<Fetched, Failure, Loaded, Key> & {
   readonly children: (data: Loaded) => ReactElement;
+  /** In a row of a card: its offline state takes one line, not a page. */
+  readonly inRow?: boolean;
 }) => {
   const query = useQuery(options);
   const offline = useOffline();
 
   return matchQuery(query, {
     ...loadingCases({
+      inRow,
       isRetrying: query.isFetching,
       messages,
       offline,
