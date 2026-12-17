@@ -11,6 +11,7 @@
     "./agents": "./src/agents.ts",
     "./api": "./src/api.ts",
     "./mail/*": "./src/mail/*.ts",
+    "./signature": "./src/signature.ts",
     "./system/health-status": "./src/system/health-status.ts",
     "./validation-message": "./src/validation-message.ts"
   },
