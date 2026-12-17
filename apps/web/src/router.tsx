@@ -7,11 +7,14 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 
 import { NotFoundPage } from "#/modules/app/not-found-page.tsx";
 import { isDesktop } from "#/modules/desktop/is-desktop.ts";
+import { keepMail } from "#/modules/offline/kept-mail.ts";
 import { defineLinkLanguageStrategy } from "#/modules/preferences/link-language.ts";
 import { routeTree } from "#/routeTree.gen.ts";
 
 export interface RouterContext {
   readonly queryClient: QueryClient;
+  /** Settles once the mail this device kept is drawn, or the device took too long to give it. */
+  readonly restoring?: Promise<void>;
 }
 
 export const getRouter = () => {
@@ -32,7 +35,10 @@ export const getRouter = () => {
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
-    context: { queryClient } satisfies RouterContext,
+    context: {
+      queryClient,
+      restoring: keepMail(queryClient),
+    } satisfies RouterContext,
     defaultNotFoundComponent: NotFoundPage,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
