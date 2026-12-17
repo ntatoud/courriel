@@ -1,4 +1,5 @@
 import { BrowserWindow, nativeTheme, shell } from "electron";
+import type { BrowserWindowConstructorOptions } from "electron";
 
 import { BACKGROUND_COLOR } from "@courriel/brand/background-color";
 
@@ -15,6 +16,18 @@ const openOutside = (url: string) => {
   }
 };
 
+const PAGE_HEADER_HEIGHT = 56;
+
+const FRAME: BrowserWindowConstructorOptions =
+  process.platform === "darwin"
+    ? {
+        minWidth: 440,
+        titleBarOverlay: { height: PAGE_HEADER_HEIGHT },
+        titleBarStyle: "hidden",
+        trafficLightPosition: { x: 12, y: 21 },
+      }
+    : { minWidth: 360 };
+
 interface WindowOptions {
   readonly hidden: boolean;
   readonly language: Parameters<typeof askToLeave>[1];
@@ -26,10 +39,10 @@ export const openWindow = async (
   { hidden, language }: WindowOptions
 ) => {
   const window = new BrowserWindow({
+    ...FRAME,
     backgroundColor: backgroundColor(),
     height: 800,
     minHeight: 480,
-    minWidth: 360,
     name: "main",
     show: false,
     width: 1200,

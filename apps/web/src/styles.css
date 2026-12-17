@@ -41,6 +41,27 @@ body,
   padding-left: calc(var(--safe-left) + --spacing(--value(number)));
 }
 
+/* The left padding of a centered row as wide as a container: it clears the window's buttons once the margin does not. */
+@utility pl-window-buttons-in-* {
+  padding-left: max(
+    calc(var(--safe-left) + --spacing(6)),
+    calc(
+      var(--window-buttons-width) -
+        max(0px, (100% - --value(--container-*)) / 2)
+    )
+  );
+}
+
+/* Beside the collapsed sidebar: the window's buttons and the button that expands it run past its icons. */
+@utility ml-window-buttons-collapsed {
+  margin-left: max(0px, calc(var(--window-buttons-width) - --spacing(5)));
+}
+
+/* The list beside a conversation: its header keeps room for the actions on a selection next to the window's buttons. */
+@utility w-list {
+  width: max(--spacing(80), calc(var(--window-buttons-width) + --spacing(68)));
+}
+
 /* A row of a long list costs nothing to draw until it comes into view. */
 @utility contain-row {
   content-visibility: auto;

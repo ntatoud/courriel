@@ -54,6 +54,40 @@
   }
 }
 
+/* On macOS the desktop app has no title bar: the headers of the page take its place, with the window's buttons in them.
+   Electron gives the room they take, whatever the zoom; it is none in full screen, and anywhere else. */
+:root {
+  --window-buttons-width: env(titlebar-area-x, 0px);
+  --title-bar-height: env(titlebar-area-height, 0px);
+}
+
+/* Moves the window, except from its controls, or from anywhere while a modal covers it. */
+@utility window-drag {
+  app-region: drag;
+
+  & :is(a, button, input),
+  & :is(a, button, input)::after {
+    app-region: no-drag;
+  }
+
+  :root:has([aria-modal="true"][data-open]) & {
+    app-region: no-drag;
+  }
+}
+
+@utility h-title-bar {
+  height: var(--title-bar-height);
+}
+
+@utility pt-title-bar {
+  padding-top: var(--title-bar-height);
+}
+
+/* A spacing step, or the room of the window's buttons when they are there. */
+@utility pl-window-buttons-* {
+  padding-left: max(--spacing(--value(number)), var(--window-buttons-width));
+}
+
 @theme inline {
   --font-heading: var(--font-logo);
   --color-chart-5: var(--chart-5);
@@ -138,6 +172,12 @@
 @layer base {
   [data-slot="card"] {
     --surface: var(--card);
+  }
+  /* A popup over a header keeps its clicks, which would move the window. */
+  [role="dialog"],
+  [role="alertdialog"],
+  [role="menu"] {
+    app-region: no-drag;
   }
   * {
     @apply border-border outline-ring/50;

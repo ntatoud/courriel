@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
+import { useSidebar } from "@courriel/ui/sidebar";
 
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListResultStates } from "#/modules/app/query-states.tsx";
@@ -101,6 +102,7 @@ export const ConversationList = ({
   readonly search: typeof MailSearch.Type;
 }) => {
   const { query: gmailQuery, select, selected } = useTriage();
+  const { state: sidebar } = useSidebar();
   const query = useInfiniteQuery(conversationsQuery(folder, gmailQuery));
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
 
@@ -117,7 +119,9 @@ export const ConversationList = ({
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-2 lg:pl-4">
+      <header
+        className={`window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center gap-1 pr-2 lg:pl-4 ${sidebar === "collapsed" ? "lg:ml-window-buttons-collapsed" : ""}`}
+      >
         {selected.size > 0 && query.data !== undefined ? (
           <SelectionBar conversations={query.data} />
         ) : (

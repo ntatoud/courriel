@@ -67,7 +67,7 @@ export const MailShell = ({
         >
           <MailShortcuts openId={openId} />
           <section
-            className={`relative w-full min-w-0 shrink-0 flex-col border-r md:flex md:w-80 xl:w-96 ${isReading ? "hidden" : "flex"}`}
+            className={`md:w-list relative w-full min-w-0 shrink-0 flex-col border-r md:flex xl:w-96 ${isReading ? "hidden" : "flex"}`}
           >
             <OfflineBanner />
             <ConversationList

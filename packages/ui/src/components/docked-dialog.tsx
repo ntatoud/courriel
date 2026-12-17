@@ -47,7 +47,7 @@ function DockedDialogHeader({
   closeLabel: string;
 }) {
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
+    <div className="max-md:window-drag max-md:pl-window-buttons-4 flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
       <DialogTitlePrimitive className="truncate text-sm font-medium">
         {children}
       </DialogTitlePrimitive>
