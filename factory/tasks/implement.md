@@ -41,7 +41,7 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 4. Run the checks as in Build step 4.
 5. Commit the fixes (`fix: <finding IDs> (#ISSUE)`) and push.
 6. When you pushed, or a finding asks for a change to the PR body, bring the body up to date with the code: rewrite its Evidence (`pull_request_update` with `body`), starting from the current body (`gh pr view <pr> --json body`) so the attached captures keep their links. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and [attach it](#attach-captures) in place of the old one. The `<!-- factory:thread … -->` line stays last.
-7. Ask for the next round in the Review thread, with a fresh context: `t3_thread_send` to its id and `environmentId` with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing, having only contested findings or edited the body. With no Review thread named, or its machine out of reach from this one, add the label instead: `pull_request_update` with `addLabels: ["factory:review"]`.
+7. Ask for the next round in the Review thread: `t3_thread_send` to its id and `environmentId` with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing. With no Review thread named, or the send refused, add the label instead, as in Build step 8: its run resumes that thread.
 
 End with one line: the IDs you fixed and the IDs you contested.
 

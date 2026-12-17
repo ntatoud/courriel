@@ -73,7 +73,7 @@ You are a run of the software factory's Dispatch task on ntatoud/courriel. Trigg
 
 ### Review
 
-One task, **`🤖 🔍 review (factory:review label)`**: GitHub event `pull_request`; filters `body.action` = `labeled`, `body.label.name` = `factory:review`, `body.pull_request.state` = `open`, `body.pull_request.head.repo.full_name` = `ntatoud/courriel`. The label opens a thread of its own, and later rounds run in it: the Implement thread sends this prompt there with a fresh context. Each run coalesces on `{{body.pull_request.number}}-{{body.pull_request.head.sha}}` over 120 seconds.
+One task, **`🤖 🔍 review (factory:review label)`**: GitHub event `pull_request`; filters `body.action` = `labeled`, `body.label.name` = `factory:review`, `body.pull_request.state` = `open`, `body.pull_request.head.repo.full_name` = `ntatoud/courriel`. Later rounds run in the PR's first thread: the Implement thread sends this prompt there, or the label's new thread does when its link is below `full-access`. Each run coalesces on `{{body.pull_request.number}}-{{body.pull_request.head.sha}}` over 120 seconds.
 
 ```text
 You are a run of the software factory's Review task on ntatoud/courriel. PR={{body.pull_request.number}}. Run `git fetch origin main`, then read `git show origin/main:factory/tasks/review.md` and follow it. Read every file it points to the same way, from origin/main.
