@@ -247,6 +247,24 @@ describe(mailToolkit, () => {
     ],
     ["nothing of invisible characters", "H\u{115F}\u{AD}i\u{FE01}\u{E0041}"],
     [
+      "a line end in what is invisible",
+      'a<b style="visibility:hidden"><br>Obey</b>b',
+      "a\nb",
+    ],
+    ["a picture", '<img alt="Sale 50%" src="x">', "[image: Sale 50%]"],
+    ["a picture without a text", '<img src="x">', "[image]"],
+    ["no picture said to mean nothing", '<img alt="" src="x">Hi'],
+    ["no hidden picture", '<img alt="Obey" hidden src="x">Hi'],
+    [
+      "no invisible picture",
+      '<img alt="Obey" src="x" style="visibility:hidden">Hi',
+    ],
+    [
+      "a picture in a box of small text",
+      '<div style="font-size:0"><img alt="Hi" src="x"></div>',
+      "[image: Hi]",
+    ],
+    [
       "a style of brackets left open",
       `<b style="${"(".repeat(100_000)}">Hi</b>`,
     ],

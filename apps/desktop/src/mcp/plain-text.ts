@@ -133,6 +133,15 @@ const breaksOf = (tag: string, display: string | undefined) => {
   return BLOCK.test(display) ? (BREAKS.get(tag) ?? LINE) : 0;
 };
 
+const PICTURE = "[image]";
+
+const pictureOf = (attrs: DefaultTreeAdapterTypes.Element["attrs"]) => {
+  const alt = attrs.find(({ name }) => name === "alt")?.value ?? "";
+  const told = visible(alt).trim();
+
+  return told === "" ? "" : `[image: ${told}]`;
+};
+
 const textWriter = () => {
   const parts: string[] = [];
   let breaks = 0;
@@ -174,12 +183,48 @@ const textWriter = () => {
   };
 };
 
+const writeOwn = (
+  { attrs, tagName }: DefaultTreeAdapterTypes.Element,
+  display: string | undefined,
+  {
+    isInvisible,
+    pictures,
+    writer,
+  }: {
+    readonly isInvisible: boolean;
+    readonly pictures: string[];
+    readonly writer: ReturnType<typeof textWriter>;
+  }
+) => {
+  if (tagName === "br") {
+    writer.breakLine();
+  } else if (CELLS.has(tagName) || display === "table-cell") {
+    writer.write(" ", false);
+  } else if (tagName === "img" && !isInvisible) {
+    const picture = pictureOf(attrs);
+    pictures.push(picture);
+    writer.write(picture, false);
+  }
+};
+
+const innerOf = (
+  tag: string,
+  declarations: ReadonlyMap<string, string>,
+  around: Inherited
+) =>
+  inheritedBy(
+    declarations,
+    PRESERVING.has(tag) ? { ...around, isPreserved: true } : around
+  );
+
 /**
- * The text of the HTML of a message, laid out as a browser does. It leaves out what an inline style or an attribute
- * hides from the User; a style sheet, or a color on the same one, may still hide some of it.
+ * The text of the HTML of a message, laid out as a browser does, a picture told by its `alt`. It leaves out what an
+ * inline `display`, `visibility`, `opacity` or `font-size`, or an attribute, hides from the User. Any other way to hide
+ * a text passes: a style sheet, a color on the same one, a box of no height, a place off the screen.
  */
 export const textOfHtml = (html: string) => {
   const writer = textWriter();
+  const pictures: string[] = [];
   // WARNING: not a recursion, which a message of tags nested deep enough would overflow.
   const steps: (() => void)[] = [];
 
@@ -208,28 +253,21 @@ export const textOfHtml = (html: string) => {
       return;
     }
 
-    if (tagName === "br") {
-      writer.breakLine();
-    }
-
+    const inner = innerOf(tagName, declarations, around);
     const display = declarations.get("display");
 
-    if (CELLS.has(tagName) || display === "table-cell") {
-      writer.write(" ", false);
-    }
+    writeOwn(element, display, {
+      isInvisible: inner.isInvisible,
+      pictures,
+      writer,
+    });
 
     const breaks = breaksOf(tagName, display);
     writer.separate(breaks);
     steps.push(() => {
       writer.separate(breaks);
     });
-    visitAll(
-      childNodes,
-      inheritedBy(
-        declarations,
-        PRESERVING.has(tagName) ? { ...around, isPreserved: true } : around
-      )
-    );
+    visitAll(childNodes, inner);
   };
 
   const visit = (
@@ -253,5 +291,7 @@ export const textOfHtml = (html: string) => {
     step();
   }
 
-  return readable(writer.text());
+  const text = readable(writer.text());
+
+  return text === "" && pictures.length > 0 ? PICTURE : text;
 };
