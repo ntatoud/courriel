@@ -13,6 +13,8 @@ import { api } from "#/lib/api.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
+import { TriageBar } from "#/modules/mail/triage-bar.tsx";
+import { useReadOnOpen } from "#/modules/mail/use-read-on-open.ts";
 
 const ConversationSkeleton = () => (
   <div aria-hidden="true" className="flex flex-col gap-4">
@@ -22,45 +24,58 @@ const ConversationSkeleton = () => (
 );
 
 const Messages = ({
-  conversation: { folders, messages, subject },
+  conversation,
   email,
   folder,
 }: {
   readonly conversation: Conversation;
   readonly email: string;
   readonly folder: string;
-}) => (
-  <article className="flex flex-col gap-4">
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h1 className="font-heading text-xl font-semibold text-balance break-words">
-        {subject || m.mail_no_subject()}
-      </h1>
-      {folders.map((id) => {
-        const label = labelOf(id);
+}) => {
+  useReadOnOpen(summaryOf(conversation));
 
-        return label === null ? null : (
-          <Badge key={id} variant="secondary">
-            {label}
-          </Badge>
-        );
-      })}
-    </header>
-    <ol className="flex flex-col gap-3">
-      {messages.map((message, index) => (
-        <li key={message.uid}>
-          <MessageCard
-            email={email}
-            folder={folder}
-            defaultOpen={
-              index === messages.length - 1 || message.unread || message.draft
-            }
-            message={message}
-          />
-        </li>
-      ))}
-    </ol>
-  </article>
-);
+  const { folders, messages, subject } = conversation;
+
+  return (
+    <article className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="font-heading text-xl font-semibold text-balance break-words">
+          {subject || m.mail_no_subject()}
+        </h1>
+        {folders.map((id) => {
+          const label = labelOf(id);
+
+          return label === null ? null : (
+            <Badge key={id} variant="secondary">
+              {label}
+            </Badge>
+          );
+        })}
+      </header>
+      <ol className="flex flex-col gap-3">
+        {messages.map((message, index) => (
+          <li key={message.uid}>
+            <MessageCard
+              email={email}
+              folder={folder}
+              defaultOpen={
+                index === messages.length - 1 || message.unread || message.draft
+              }
+              message={message}
+            />
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
+};
+
+const summaryOf = ({ folders, id, messages }: Conversation) => ({
+  folders,
+  id,
+  starred: messages.some(({ starred }) => starred),
+  unread: messages.some(({ unread }) => unread),
+});
 
 export const ConversationPage = ({
   folder,
@@ -71,18 +86,24 @@ export const ConversationPage = ({
 }) => {
   const account = useQuery(api.mail.account.queryOptions());
   const email = account.data?.email ?? "";
+  const { data: conversation } = useQuery(conversationQuery(folder, id));
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-1 border-b px-2 md:hidden">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-1 border-b px-2 md:px-6">
         <Link
           aria-label={m.mail_back()}
-          className={buttonVariants({ size: "icon", variant: "ghost" })}
+          className={`${buttonVariants({ size: "icon", variant: "ghost" })} md:hidden`}
           params={{ folder }}
           to="/mail/$folder"
         >
           <RiArrowLeftLine aria-hidden />
         </Link>
+        {conversation === undefined ? (
+          <Skeleton aria-hidden="true" className="h-8 w-44" />
+        ) : (
+          <TriageBar conversations={[summaryOf(conversation)]} />
+        )}
       </div>
       <div
         className="pb-safe-8 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 md:px-8"
@@ -97,12 +118,8 @@ export const ConversationPage = ({
             options={conversationQuery(folder, id)}
             skeleton={<ConversationSkeleton />}
           >
-            {(conversation) => (
-              <Messages
-                conversation={conversation}
-                email={email}
-                folder={folder}
-              />
+            {(loaded) => (
+              <Messages conversation={loaded} email={email} folder={folder} />
             )}
           </QueryStates>
         </div>

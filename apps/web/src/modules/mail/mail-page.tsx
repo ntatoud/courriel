@@ -12,11 +12,11 @@ import { MailShell } from "#/modules/mail/mail-shell.tsx";
 export const MailPage = ({
   children,
   folder,
-  isReading,
+  openId,
 }: {
   readonly children: ReactNode;
   readonly folder: string;
-  readonly isReading: boolean;
+  readonly openId: string | null;
 }) => (
   <QueryStates
     messages={{
@@ -32,7 +32,7 @@ export const MailPage = ({
           <ConnectAccount />
         </AppLayout>
       ) : (
-        <MailShell email={email} folder={folder} isReading={isReading}>
+        <MailShell email={email} folder={folder} openId={openId}>
           {children}
         </MailShell>
       )

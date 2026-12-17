@@ -165,7 +165,7 @@ export const renderRoutes = async (
   await render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
-      {toasts ? <Toaster /> : null}
+      {toasts ? <Toaster side="bottom" /> : null}
     </QueryClientProvider>
   );
 

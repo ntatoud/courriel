@@ -1,0 +1,73 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { m } from "@courriel/i18n/messages";
+import {
+  MenuCheckboxItem,
+  MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from "@courriel/ui/menu";
+
+import { folderName } from "#/modules/mail/folder-look.tsx";
+import type { Target } from "#/modules/mail/mail-act.ts";
+import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { useTriage } from "#/modules/mail/triage-context.ts";
+
+/** The labels of the User in a menu: to move conversations to one, or to put them under several. */
+export const LabelItems = ({
+  targets,
+}: {
+  readonly targets: readonly Target[];
+}) => {
+  const { act, folder } = useTriage();
+  const { data: folders = [] } = useQuery(foldersQuery());
+
+  const labels = folders.flatMap(({ id, role }) => (role === null ? [id] : []));
+
+  if (labels.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <MenuSub>
+        <MenuSubTrigger>{m.mail_move_to()}</MenuSubTrigger>
+        <MenuSubContent>
+          {labels.map((label) =>
+            label === folder ? null : (
+              <MenuItem
+                key={label}
+                onSelect={async () => {
+                  await act({ _tag: "Move", to: label }, targets);
+                }}
+              >
+                {folderName(label)}
+              </MenuItem>
+            )
+          )}
+        </MenuSubContent>
+      </MenuSub>
+      <MenuSub>
+        <MenuSubTrigger>{m.mail_labels()}</MenuSubTrigger>
+        <MenuSubContent>
+          {labels.map((label) => (
+            <MenuCheckboxItem
+              checked={targets.every(({ folders: held }) =>
+                held.includes(label)
+              )}
+              indicator="checkbox"
+              key={label}
+              onCheckedChange={(isOn) => {
+                void act({ _tag: "Label", folder: label, isOn }, targets);
+              }}
+              value={label}
+            >
+              {folderName(label)}
+            </MenuCheckboxItem>
+          ))}
+        </MenuSubContent>
+      </MenuSub>
+    </>
+  );
+};

@@ -11,6 +11,8 @@ import { Badge } from "@courriel/ui/badge";
 
 import { namesOf } from "#/modules/mail/correspondents.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
+import { RowActions } from "#/modules/mail/row-actions.tsx";
+import { RowCheckbox } from "#/modules/mail/row-checkbox.tsx";
 
 const Labels = ({
   folders,
@@ -67,12 +69,18 @@ export const ConversationRow = ({
   conversation,
   email,
   folder,
+  isSelected,
+  isSelecting,
   now,
+  onToggle,
 }: {
   readonly conversation: ConversationSummary;
   readonly email: string;
   readonly folder: string;
+  readonly isSelected: boolean;
+  readonly isSelecting: boolean;
   readonly now: Date;
+  readonly onToggle: (id: string, isRange: boolean) => void;
 }) => {
   const queryClient = useQueryClient();
 
@@ -92,16 +100,18 @@ export const ConversationRow = ({
   };
 
   return (
-    <li className="contain-row">
+    <li className="group/row contain-row relative">
       <Link
-        className={`hover:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex flex-col gap-0.5 border-b py-2.5 pr-4 pl-6 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""}`}
+        className={`hover:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex flex-col gap-0.5 border-b py-2.5 pr-4 pl-9 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""} ${isSelected ? "bg-row-selected" : ""}`}
         onFocus={readAhead}
         onPointerEnter={readAhead}
         params={{ conversation: id, folder }}
         to="/mail/$folder/$conversation"
       >
         {unread ? (
-          <span className="bg-primary absolute top-4 left-2.5 size-2 rounded-full">
+          <span
+            className={`bg-primary absolute top-4.5 left-4 size-2 rounded-full ${isSelecting ? "opacity-0" : "pointer-fine:group-hover/row:opacity-0"}`}
+          >
             <span className="sr-only">{m.mail_unread()}</span>
           </span>
         ) : null}
@@ -140,6 +150,16 @@ export const ConversationRow = ({
           <Labels folders={folders} shown={folder} />
         </span>
       </Link>
+      <RowCheckbox
+        isSelected={isSelected}
+        isSelecting={isSelecting}
+        onToggle={(isRange) => {
+          onToggle(id, isRange);
+        }}
+      />
+      {isSelecting ? null : (
+        <RowActions conversation={conversation} folder={folder} />
+      )}
     </li>
   );
 };

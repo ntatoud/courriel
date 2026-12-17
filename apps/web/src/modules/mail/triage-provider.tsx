@@ -1,0 +1,110 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Match } from "effect";
+import { useState } from "react";
+import type { ReactNode } from "react";
+
+import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
+import { m } from "@courriel/i18n/messages";
+import { useConfirm } from "@courriel/ui/alert-dialog";
+import { toast } from "@courriel/ui/toast";
+
+import { DeleteDialog } from "#/modules/mail/delete-dialog.tsx";
+import { folderName } from "#/modules/mail/folder-look.tsx";
+import { changeFor } from "#/modules/mail/mail-act.ts";
+import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
+import { knownConversations } from "#/modules/mail/mail-cache.ts";
+import { TriageContext } from "#/modules/mail/triage-context.ts";
+import { useLeaveOpen } from "#/modules/mail/use-leave-open.ts";
+import { useSendChanges } from "#/modules/mail/use-send-changes.ts";
+import { useOffline } from "#/modules/offline/connection.ts";
+
+const saidOf = (act: Act) =>
+  Match.valueTags(act, {
+    Archive: m.mail_archived,
+    Delete: m.mail_deleted,
+    Label: () => null,
+    MarkRead: () => null,
+    Move: ({ to }) => m.mail_moved({ name: folderName(to) }),
+    Spam: m.mail_spammed,
+    Star: () => null,
+    Trash: m.mail_trashed,
+  });
+
+const NOTHING: ReadonlySet<string> = new Set();
+
+export const TriageProvider = ({
+  children,
+  folder,
+  openId,
+}: {
+  readonly children: ReactNode;
+  readonly folder: string;
+  readonly openId: string | null;
+}) => {
+  const queryClient = useQueryClient();
+  const leaveOpen = useLeaveOpen(folder, openId);
+  const isOffline = useOffline();
+  const confirmDelete = useConfirm<null>();
+  const sendChanges = useSendChanges();
+  const [selected, setSelected] = useState(NOTHING);
+
+  const send = async (...sent: Parameters<typeof sendChanges>) => {
+    if (!(await sendChanges(...sent))) {
+      toast.error(m.mail_change_failed());
+    }
+  };
+
+  const announce = (
+    asked: Act,
+    undo: readonly Change[],
+    known: readonly ConversationSummary[]
+  ) => {
+    const said = saidOf(asked);
+
+    const action = {
+      label: m.common_undo(),
+      onAction: () => {
+        void send(undo, known);
+      },
+    };
+
+    if (said !== null) {
+      toast(said, undo.length > 0 ? { action } : {});
+    }
+  };
+
+  const act = async (asked: Act, targets: readonly Target[]) => {
+    if (isOffline || targets.length === 0) {
+      return;
+    }
+
+    if (asked._tag === "Delete" && !(await confirmDelete(null))) {
+      return;
+    }
+
+    const { change, undo } = changeFor(asked, folder, targets);
+    const known = knownConversations(queryClient, change.ids);
+
+    setSelected(NOTHING);
+    await leaveOpen(asked, change, targets);
+    announce(asked, undo, known);
+    await send([change], known);
+  };
+
+  return (
+    <TriageContext
+      value={{
+        act,
+        folder,
+        isOffline,
+        select: (ids) => {
+          setSelected(new Set(ids));
+        },
+        selected,
+      }}
+    >
+      {children}
+      <DeleteDialog confirm={confirmDelete} />
+    </TriageContext>
+  );
+};
