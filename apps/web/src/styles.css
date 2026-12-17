@@ -57,9 +57,19 @@ body,
   margin-left: max(0px, calc(var(--window-buttons-width) - --spacing(5)));
 }
 
-/* The list beside a conversation: its header keeps room for the actions on a selection next to the window's buttons. */
+/* The list beside a conversation, at the width the User chose: its header keeps room for the actions on a selection next
+   to the window's buttons. */
 @utility w-list {
-  width: max(--spacing(80), calc(var(--window-buttons-width) + --spacing(68)));
+  --list-width: --spacing(80);
+  width: var(--panel-width, var(--list-width));
+  min-width: max(
+    --spacing(80),
+    calc(var(--window-buttons-width) + --spacing(68))
+  );
+
+  @media (width >= 80rem) {
+    --list-width: --spacing(96);
+  }
 }
 
 /* A row of a long list costs nothing to draw until it comes into view. */
