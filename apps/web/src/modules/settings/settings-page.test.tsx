@@ -15,6 +15,7 @@ import {
 } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { keptSignature } from "#/modules/compose/signature.ts";
+import { setLabelColor } from "#/modules/mail/label-colors.ts";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
@@ -140,8 +141,11 @@ const askToDisconnect = async () => {
 };
 
 describe(AccountSetting, () => {
-  it("forgets one account and its signature, once confirmed, and leaves the other", async () => {
+  it("forgets one account, its signature and its label colors, once confirmed, and leaves the other", async () => {
     const sent = await stubAccounts();
+    setLabelColor(engines, "Work", "blue");
+    const colorsElsewhere = localStorage.getItem("label-colors");
+    setLabelColor(me.address, "Work", "red");
     const router = await renderMail("/settings");
     await userEvent.fill(
       page.getByRole("textbox", { name: `Signature of ${me.address}` }),
@@ -168,6 +172,7 @@ describe(AccountSetting, () => {
       { path: ACCOUNTS, query: { account: me.address } },
     ]);
     expect(keptSignature(me.address)).toBe("");
+    expect(localStorage.getItem("label-colors")).toBe(colorsElsewhere);
 
     await router.navigate({
       params: { account: me.address, folder: "inbox" },

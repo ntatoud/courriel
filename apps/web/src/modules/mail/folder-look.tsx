@@ -5,7 +5,6 @@ import {
   RiDraftLine,
   RiFlagLine,
   RiInboxLine,
-  RiPriceTag3Line,
   RiSendPlaneLine,
   RiStarLine,
 } from "@remixicon/react";
@@ -14,6 +13,8 @@ import type { ReactElement } from "react";
 import type { FolderRole } from "@courriel/contracts/mail/folder";
 import { FOLDER_ROLES, labelOf } from "@courriel/contracts/mail/folder";
 import { m } from "@courriel/i18n/messages";
+
+import { LabelIcon } from "#/modules/mail/label-icon.tsx";
 
 const LOOKS: Readonly<
   Record<
@@ -40,7 +41,7 @@ export const folderIcon = (id: string) => {
   const role = roleOf(id);
 
   return role === undefined ? (
-    <RiPriceTag3Line aria-hidden />
+    <LabelIcon label={labelOf(id) ?? id} />
   ) : (
     LOOKS[role].icon
   );

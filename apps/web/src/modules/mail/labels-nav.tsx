@@ -24,6 +24,8 @@ import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { FolderLink } from "#/modules/mail/folder-link.tsx";
+import { LabelColorItems } from "#/modules/mail/label-color-items.tsx";
+import { setLabelColor } from "#/modules/mail/label-colors.ts";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
 import { LabelsMenu } from "#/modules/mail/labels-menu.tsx";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
@@ -48,6 +50,7 @@ const LabelMenu = ({
     </MenuTrigger>
     <MenuContent>
       <MenuItem onSelect={onRename}>{m.mail_label_rename()}</MenuItem>
+      <LabelColorItems label={name} />
       <MenuItem destructive disabled={isOffline} onSelect={onDelete}>
         {m.mail_label_delete()}
       </MenuItem>
@@ -103,6 +106,8 @@ export const LabelsNav = ({
 
       return;
     }
+
+    setLabelColor(account, name, null);
 
     if (folder === labelFolder(name)) {
       await goTo("inbox");

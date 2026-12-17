@@ -1,16 +1,26 @@
+import { onlineManager } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import { cleanup } from "vitest-browser-react";
 
-import { Folder } from "@courriel/contracts/mail/folder";
+import { Folder, labelFolder } from "@courriel/contracts/mail/folder";
 import { SidebarProvider } from "@courriel/ui/sidebar";
 
 import { bills, MAILBOX, me, stubMail } from "#/lib/test-mail.tsx";
-import { renderRoutes } from "#/lib/test-utils.tsx";
+import { renderRoutes, stubApi, unreachable } from "#/lib/test-utils.tsx";
 import { AccountContext } from "#/modules/accounts/account-context.ts";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 
-const LABELS = [new Folder(bills)];
+const named = (path: string) =>
+  new Folder({ ...bills, id: labelFolder(path), name: path });
+
+const LABELS = [
+  named("Office"),
+  named("Office/Bills"),
+  named("Work"),
+  named(bills.name),
+];
 
 const Labels = () => {
   const { folder = "inbox" } = useParams({ strict: false });
@@ -32,10 +42,55 @@ const renderLabels = async (folder = "inbox") =>
 
 const name = page.getByRole("textbox", { name: "Name" });
 
-const openMenu = async () => {
+const openMenu = async (label = bills.name) => {
   await userEvent.click(
-    page.getByRole("button", { name: `Actions for ${bills.name}` })
+    page.getByRole("button", { exact: true, name: `Actions for ${label}` })
   );
+};
+
+const choice = (color: string) =>
+  page.getByRole("menuitemradio", { exact: true, name: color });
+
+const openColors = async (label: string) => {
+  await openMenu(label);
+  await userEvent.click(page.getByRole("menuitem", { name: "Color" }));
+};
+
+const color = async (label: string, chosen: string) => {
+  await openColors(label);
+  await userEvent.click(choice(chosen));
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+};
+
+const colorOf = async (label: string) => {
+  await openColors(label);
+
+  const checked = page.getByRole("menuitemradio", { checked: true });
+  await expect.element(checked).toBeVisible();
+  const { textContent } = checked.element();
+
+  await userEvent.keyboard("{Escape}{Escape}");
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+
+  return textContent;
+};
+
+const iconOf = (label: string) => {
+  const icon = page
+    .getByRole("button", { exact: true, name: `Actions for ${label}` })
+    .element()
+    .closest("li")
+    ?.querySelector("a svg");
+
+  return icon ? getComputedStyle(icon).fill : null;
+};
+
+const rename = async (from: string, to: string) => {
+  await openMenu(from);
+  await userEvent.click(page.getByRole("menuitem", { name: "Rename" }));
+  await userEvent.fill(name, to);
+  await userEvent.click(page.getByRole("button", { name: "Rename" }));
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 };
 
 describe("labels", () => {
@@ -101,5 +156,108 @@ describe("labels", () => {
     expect(sent).toMatchObject([
       { body: { name: bills.name }, path: "/api/mail/labels/delete" },
     ]);
+  });
+});
+
+describe("label colors", () => {
+  it("takes one with no server to reach, keeps it over a reload, and gives it back", async () => {
+    stubApi(() => unreachable);
+    await renderLabels();
+    const plain = iconOf("Work");
+
+    await color("Work", "Red");
+    expect(iconOf("Work")).not.toBe(plain);
+
+    await cleanup();
+    await renderLabels();
+    await expect(colorOf("Work")).resolves.toBe("Red");
+
+    await color("Work", "No color");
+    expect(iconOf("Work")).toBe(plain);
+  });
+
+  it("colors the labels under a label, but those with their own", async () => {
+    await stubMail();
+    await renderLabels();
+
+    await color("Work", "Red");
+    expect(iconOf("Work/Bills")).toBe(iconOf("Work"));
+    expect(iconOf("Office/Bills")).not.toBe(iconOf("Work"));
+
+    await color("Work/Bills", "Blue");
+    expect(iconOf("Work/Bills")).not.toBe(iconOf("Work"));
+
+    await color("Work/Bills", "Same as Work");
+    expect(iconOf("Work/Bills")).toBe(iconOf("Work"));
+  });
+
+  it("keeps those of a label and of the ones under it when it is renamed", async () => {
+    await stubMail();
+    await renderLabels();
+    await color("Work", "Red");
+    await color("Work/Bills", "Blue");
+
+    await rename("Work", "Office");
+
+    await expect(colorOf("Office")).resolves.toBe("Red");
+    await expect(colorOf("Office/Bills")).resolves.toBe("Blue");
+    await expect(colorOf("Work")).resolves.toBe("No color");
+    await expect(colorOf("Work/Bills")).resolves.toBe("No color");
+  });
+
+  it("forgets the one of a label deleted, not of those under it", async () => {
+    await stubMail();
+    await renderLabels();
+    await color("Work", "Red");
+    await color("Work/Bills", "Blue");
+
+    await openMenu("Work");
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Delete the label" })
+    );
+    await userEvent.click(
+      page.getByRole("button", { name: "Delete the label" })
+    );
+
+    await expect.poll(() => iconOf("Work")).toBe(iconOf("Office"));
+    await expect(colorOf("Work/Bills")).resolves.toBe("Blue");
+  });
+
+  it("chooses the one of a new label with its name", async () => {
+    await stubMail();
+    await renderLabels();
+
+    await userEvent.click(page.getByRole("button", { name: "New label" }));
+    await userEvent.fill(name, "Office");
+    await userEvent.click(page.getByRole("combobox", { name: "Color" }));
+    await userEvent.click(page.getByRole("option", { name: "Green" }));
+    await userEvent.click(page.getByRole("button", { name: "Create" }));
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+    await expect(colorOf("Office")).resolves.toBe("Green");
+  });
+
+  it("changes in the dialog offline, as long as the name stays", async () => {
+    stubApi(() => unreachable);
+    await renderLabels();
+    onlineManager.setOnline(false);
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+
+    await openMenu("Work");
+    await userEvent.click(page.getByRole("menuitem", { name: "Rename" }));
+    await userEvent.fill(name, "Office");
+    await expect
+      .element(page.getByText(/Connect to the internet/u).first())
+      .toBeVisible();
+
+    await userEvent.fill(name, "Work");
+    await userEvent.click(page.getByRole("combobox", { name: "Color" }));
+    await userEvent.click(page.getByRole("option", { name: "Green" }));
+    await userEvent.click(page.getByRole("button", { name: "Rename" }));
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+    await expect(colorOf("Work")).resolves.toBe("Green");
   });
 });

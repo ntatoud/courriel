@@ -4,15 +4,14 @@ import { Link } from "@tanstack/react-router";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
-import { labelOf } from "@courriel/contracts/mail/folder";
 import { m } from "@courriel/i18n/messages";
-import { Badge } from "@courriel/ui/badge";
 import { buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
+import { LabelBadge } from "#/modules/mail/label-badge.tsx";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
@@ -42,15 +41,9 @@ const Messages = ({
         <h1 className="font-heading text-xl font-semibold text-balance break-words">
           {subject || m.mail_no_subject()}
         </h1>
-        {folders.map((id) => {
-          const label = labelOf(id);
-
-          return label === null ? null : (
-            <Badge key={id} variant="secondary">
-              {label}
-            </Badge>
-          );
-        })}
+        {folders.map((id) => (
+          <LabelBadge id={id} key={id} />
+        ))}
       </header>
       <ol className="flex flex-col gap-3">
         {messages.map((message, index) => (
