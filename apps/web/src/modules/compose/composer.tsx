@@ -8,7 +8,7 @@ import {
   DockedDialogHeader,
 } from "@courriel/ui/docked-dialog";
 
-import { api } from "#/lib/api.ts";
+import { accountsQuery } from "#/modules/accounts/accounts-query.ts";
 import { AttachedFiles } from "#/modules/compose/attached-files.tsx";
 import { ComposerActions } from "#/modules/compose/composer-actions.tsx";
 import { ComposerFields } from "#/modules/compose/composer-fields.tsx";
@@ -44,8 +44,7 @@ export const Composer = ({
   const [isInside, setIsInside] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const isOffline = useOffline();
-  const account = useQuery(api.mail.account.queryOptions());
-  const email = account.data?.email ?? "";
+  const { data: accounts = [] } = useQuery(accountsQuery());
   const holdsKeys = isInside && isOpen;
   const isAnswer = initial.to.length > 0;
   const scope = useId();
@@ -55,10 +54,7 @@ export const Composer = ({
     setDraft(next);
     setRefusal(null);
     onChange(next);
-
-    if (email !== "") {
-      keepDraft(email, next);
-    }
+    keepDraft(next);
   };
 
   const attach = (added: readonly File[]) => {
@@ -102,7 +98,11 @@ export const Composer = ({
         <DockedDialogHeader closeLabel={m.compose_close()}>
           {draft.subject.trim() || m.compose_title()}
         </DockedDialogHeader>
-        <ComposerFields draft={draft} onChange={change} />
+        <ComposerFields
+          draft={draft}
+          hasSender={accounts.length > 1}
+          onChange={change}
+        />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-3">
           <Suspense fallback={<div className="min-h-32 flex-1" />}>
             <LazyEditor

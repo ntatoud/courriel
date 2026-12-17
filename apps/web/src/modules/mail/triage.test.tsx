@@ -2,7 +2,7 @@ import { Deferred, Effect } from "effect";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { renderMail, stubMail } from "#/lib/test-mail.tsx";
+import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 
 const FAILED = { status: 500 } as const;
@@ -31,7 +31,7 @@ describe(TriageProvider, () => {
   it("marks a conversation read once it is open", async () => {
     const sent = await stubMail();
 
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
 
     await expect
       .poll(() => sent.map(({ body }) => body))
@@ -46,13 +46,13 @@ describe(TriageProvider, () => {
 
   it("archives the open conversation before Gmail answers, and opens the next", async () => {
     await stubMail(held().answer);
-    const router = await renderMail("/mail/inbox/1");
+    const router = await renderMail(`${MAILBOX}/inbox/1`);
     await expect.element(row(/Invoice/u)).toBeVisible();
 
     await userEvent.click(inMain("Archive"));
 
     await expect.element(row(/Invoice/u)).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/mail/inbox/2");
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox/2`);
   });
 
   it("brings an archived conversation back on Undo", async () => {
@@ -133,7 +133,7 @@ describe(TriageProvider, () => {
 
   it("asks before it deletes for good", async () => {
     const sent = await stubMail();
-    await renderMail("/mail/trash");
+    await renderMail(`${MAILBOX}/trash`);
 
     await userEvent.hover(row(/Lunch/u));
     await userEvent.click(

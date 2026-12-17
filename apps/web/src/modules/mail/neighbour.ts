@@ -8,11 +8,13 @@ import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 export const neighbourOf = (
   queryClient: QueryClient,
   {
+    account,
     folder,
     openId,
     query,
     targets,
   }: {
+    readonly account: string;
     readonly folder: string;
     readonly openId: string;
     readonly query: string;
@@ -22,8 +24,9 @@ export const neighbourOf = (
   const gone = new Set(targets.map(({ id }) => id));
 
   const ids = (
-    queryClient.getQueryData(conversationsQuery(folder, query).queryKey)
-      ?.pages ?? []
+    queryClient.getQueryData(
+      conversationsQuery(account, folder, query).queryKey
+    )?.pages ?? []
   ).flatMap(({ conversations }) => conversations.map(({ id }) => id));
 
   const at = ids.indexOf(openId);

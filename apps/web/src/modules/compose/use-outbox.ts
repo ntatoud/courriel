@@ -9,14 +9,9 @@ import { api } from "#/lib/api.ts";
 import type { Draft } from "#/modules/compose/draft.ts";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
 import { outgoingOf } from "#/modules/compose/outgoing.ts";
+import { refreshMail } from "#/modules/mail/mail-queries.ts";
 
-const CHANGED = [
-  api.mail.conversations.key({ type: "query" }),
-  api.mail.conversation.key({ type: "query" }),
-  api.mail.folders.key({ type: "query" }),
-];
-
-/** Hands messages over to Gmail; `reopen` gives back one it did not take. */
+/** Hands messages over to the account of Gmail each is written in; `reopen` gives back one it did not take. */
 export const useOutbox = (reopen: (draft: Draft) => void) => {
   const queryClient = useQueryClient();
   const { mutate: send } = useMutation(api.mail.send.mutationOptions());
@@ -26,18 +21,18 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
     api.mail.discardDraft.mutationOptions()
   );
 
-  const show = async (said: string, isLast: () => boolean) => {
+  const show = async (
+    said: string,
+    { account }: Draft,
+    isLast: () => boolean
+  ) => {
     toast.success(said);
 
     if (isLast()) {
-      forgetKept();
+      forgetKept(account);
     }
 
-    await Promise.all(
-      CHANGED.map(async (queryKey) => {
-        await queryClient.invalidateQueries({ queryKey });
-      })
-    );
+    await refreshMail(queryClient, account);
   };
 
   const giveBack = (draft: Draft, said: string) => {
@@ -47,14 +42,14 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
 
   return {
     discard: async (draft: Draft) => {
-      const { replaces: messageId } = draft;
+      const { account, replaces: messageId } = draft;
 
       if (messageId === null) {
         return;
       }
 
       await Effect.runPromise(
-        discard({ payload: { messageId } }).pipe(
+        discard({ payload: { messageId }, query: { account } }).pipe(
           Effect.match({
             onFailure: () => {
               toast.error(m.compose_discard_failed());
@@ -63,23 +58,19 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
           })
         )
       );
-      await Promise.all(
-        CHANGED.map(async (queryKey) => {
-          await queryClient.invalidateQueries({ queryKey });
-        })
-      );
+      await refreshMail(queryClient, account);
     },
     save: async (draft: Draft, isLast: () => boolean) => {
       const payload = await outgoingOf(draft);
 
       const isSaved = await Effect.runPromise(
-        save({ payload }).pipe(
+        save({ payload, query: { account: draft.account } }).pipe(
           Effect.match({ onFailure: () => false, onSuccess: () => true })
         )
       );
 
       if (isSaved) {
-        await show(m.compose_saved(), isLast);
+        await show(m.compose_saved(), draft, isLast);
       } else {
         giveBack(draft, m.compose_save_failed());
       }
@@ -88,7 +79,7 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
       const payload = await outgoingOf(draft);
 
       const refusal = await Effect.runPromise(
-        send({ payload }).pipe(
+        send({ payload, query: { account: draft.account } }).pipe(
           Effect.match({
             onFailure: ({ _tag }) =>
               _tag === "MessageRefused"
@@ -100,7 +91,7 @@ export const useOutbox = (reopen: (draft: Draft) => void) => {
       );
 
       if (refusal === null) {
-        await show(m.compose_sent(), isLast);
+        await show(m.compose_sent(), draft, isLast);
       } else {
         giveBack(draft, refusal);
       }

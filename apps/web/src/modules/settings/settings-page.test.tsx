@@ -3,10 +3,14 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
 import {
-  ACCOUNT,
+  MAILBOX,
+  ACCOUNTS,
   CONVERSATIONS,
+  engines,
+  me,
   message,
   renderMail,
+  stubAccounts,
   stubMail,
 } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
@@ -35,7 +39,7 @@ describe(SettingsPage, () => {
   it("signs a new message and a reply, and keeps no draft of a signature alone", async () => {
     const sent = await stubMail();
     await sign();
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
 
     await expect
       .element(page.getByRole("button", { exact: true, name: "Reply" }))
@@ -78,7 +82,7 @@ describe(SettingsPage, () => {
       page.getByRole("switch", { name: "Images in messages" })
     );
     await cleanup();
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
 
     const frame = page.getByTitle("Content of the message");
     await expect
@@ -129,33 +133,49 @@ describe(LookSettings, () => {
   });
 });
 
-const signature = page.getByRole("textbox", { name: "Signature" });
-
 const askToDisconnect = async () => {
-  await page.getByRole("button", { name: "Disconnect" }).click();
+  await page.getByRole("button", { name: `Disconnect ${me.address}` }).click();
 
-  return page.getByRole("alertdialog", { name: "Disconnect this account?" });
+  return page.getByRole("alertdialog", { name: `Disconnect ${me.address}?` });
 };
 
 describe(AccountSetting, () => {
-  it("forgets the account and the signature only once confirmed", async () => {
-    const sent = await stubMail();
-    await renderRoutes({ "/": SettingsPage });
-    await userEvent.fill(signature, "Ada");
+  it("forgets one account and its signature, once confirmed, and leaves the other", async () => {
+    const sent = await stubAccounts();
+    const router = await renderMail("/settings");
+    await userEvent.fill(
+      page.getByRole("textbox", { name: `Signature of ${me.address}` }),
+      "Ada"
+    );
+    await userEvent.fill(
+      page.getByRole("textbox", { name: `Signature of ${engines}` }),
+      "Engines"
+    );
 
     const refused = await askToDisconnect();
     await refused.getByRole("button", { name: "Cancel" }).click();
     await expect.element(refused).not.toBeInTheDocument();
-
     expect(sent).toStrictEqual([]);
-    expect(keptSignature()).toBe("Ada");
+    expect(keptSignature(me.address)).toBe("Ada");
 
     const confirmed = await askToDisconnect();
     await confirmed.getByRole("button", { name: "Disconnect" }).click();
 
-    await expect.element(signature).toHaveValue("");
-    expect(sent.map(({ path }) => path)).toStrictEqual([ACCOUNT]);
-    expect(keptSignature()).toBe("");
+    await expect
+      .element(page.getByRole("textbox", { exact: true, name: "Signature" }))
+      .toHaveValue("Engines");
+    expect(sent).toMatchObject([
+      { path: ACCOUNTS, query: { account: me.address } },
+    ]);
+    expect(keptSignature(me.address)).toBe("");
+
+    await router.navigate({
+      params: { account: me.address, folder: "inbox" },
+      to: "/mail/u/$account/$folder",
+    });
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`/mail/u/${engines}/inbox`);
   });
 });
 
@@ -171,7 +191,7 @@ const follow = async (name: string) => {
 
 describe(SettingsNav, () => {
   it.each([
-    "Account",
+    "Accounts",
     "Appearance",
     "Reading",
     "Writing",
@@ -192,7 +212,7 @@ describe(SettingsNav, () => {
 
       window.scrollTo(0, document.documentElement.scrollHeight);
       window.scrollTo(0, 0);
-      await expect.poll(markedGroup).toBe("Account");
+      await expect.poll(markedGroup).toBe("Accounts");
 
       window.scrollTo(0, document.documentElement.scrollHeight);
       await expect.poll(markedGroup).toBe("Shortcuts");

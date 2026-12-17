@@ -10,7 +10,7 @@ import { Badge } from "@courriel/ui/badge";
 import { buttonVariants } from "@courriel/ui/button";
 import { Skeleton } from "@courriel/ui/skeleton";
 
-import { api } from "#/lib/api.ts";
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
@@ -27,11 +27,9 @@ const ConversationSkeleton = () => (
 
 const Messages = ({
   conversation,
-  email,
   folder,
 }: {
   readonly conversation: Conversation;
-  readonly email: string;
   readonly folder: string;
 }) => {
   useReadOnOpen(summaryOf(conversation));
@@ -58,7 +56,6 @@ const Messages = ({
         {messages.map((message, index) => (
           <li key={message.uid}>
             <MessageCard
-              email={email}
               folder={folder}
               defaultOpen={
                 index === messages.length - 1 || message.unread || message.draft
@@ -93,9 +90,11 @@ export const ConversationPage = ({
   readonly folder: string;
   readonly id: string;
 }) => {
-  const account = useQuery(api.mail.account.queryOptions());
-  const email = account.data?.email ?? "";
-  const { data: conversation } = useQuery(conversationQuery(folder, id));
+  const account = useAccount();
+
+  const { data: conversation } = useQuery(
+    conversationQuery(account, folder, id)
+  );
 
   const last = conversation && lastSentOf(conversation);
 
@@ -105,9 +104,9 @@ export const ConversationPage = ({
         <Link
           aria-label={m.mail_back()}
           className={`${buttonVariants({ size: "icon", variant: "ghost" })} md:hidden`}
-          params={{ folder }}
+          params={{ account, folder }}
           search
-          to="/mail/$folder"
+          to="/mail/u/$account/$folder"
         >
           <RiArrowLeftLine aria-hidden />
         </Link>
@@ -117,7 +116,7 @@ export const ConversationPage = ({
           <TriageBar conversations={[summaryOf(conversation)]} />
         )}
         {last === undefined ? null : (
-          <ReplyBar email={email} folder={folder} message={last} />
+          <ReplyBar folder={folder} message={last} />
         )}
       </div>
       <div
@@ -130,12 +129,10 @@ export const ConversationPage = ({
               loadFailed: m.mail_message_failed,
               loading: m.mail_message_loading,
             }}
-            options={conversationQuery(folder, id)}
+            options={conversationQuery(account, folder, id)}
             skeleton={<ConversationSkeleton />}
           >
-            {(loaded) => (
-              <Messages conversation={loaded} email={email} folder={folder} />
-            )}
+            {(loaded) => <Messages conversation={loaded} folder={folder} />}
           </QueryStates>
         </div>
       </div>

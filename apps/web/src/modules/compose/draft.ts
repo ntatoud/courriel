@@ -39,6 +39,7 @@ interface NewFile {
 }
 
 export interface Draft extends Readonly<typeof DraftWords.Type> {
+  readonly account: string;
   readonly files: readonly NewFile[];
 }
 
@@ -49,8 +50,9 @@ const newId = () => crypto.randomUUID();
 export const filesOf = (files: readonly File[]) =>
   files.map((file) => ({ file, id: newId() }));
 
-export const blankDraft = () =>
+export const blankDraft = (account: string) =>
   ({
+    account,
     bcc: [],
     cc: [],
     files: [],
@@ -119,7 +121,7 @@ export const replyDraft = (
   { isToAll }: { readonly isToAll: boolean }
 ) =>
   ({
-    ...blankDraft(),
+    ...blankDraft(email),
     ...threadOf(message),
     cc: isToAll ? othersOf(message, email) : [],
     quote: quoteOf(
@@ -145,9 +147,17 @@ const carried = ({ attachments, uid }: ConversationMessage, folder: string) =>
     uid,
   }));
 
-export const forwardDraft = (message: ConversationMessage, folder: string) =>
+interface Origin {
+  readonly account: string;
+  readonly folder: string;
+}
+
+export const forwardDraft = (
+  message: ConversationMessage,
+  { account, folder }: Origin
+) =>
   ({
-    ...blankDraft(),
+    ...blankDraft(account),
     ...threadOf(message),
     forwarded: carried(message, folder),
     quote: quoteOf(
@@ -167,11 +177,14 @@ export const forwardDraft = (message: ConversationMessage, folder: string) =>
   }) satisfies Draft;
 
 /** A draft Gmail keeps, to write on: the one that takes its place carries its files over. */
-export const reopenedDraft = (message: ConversationMessage, folder: string) => {
+export const reopenedDraft = (
+  message: ConversationMessage,
+  { account, folder }: Origin
+) => {
   const { own, quote } = splitQuote(message);
 
   return {
-    ...blankDraft(),
+    ...blankDraft(account),
     bcc: message.bcc,
     cc: message.cc,
     forwarded: carried(message, folder),
@@ -187,7 +200,7 @@ export const reopenedDraft = (message: ConversationMessage, folder: string) => {
 
 /** Nothing the User would miss: no words, no recipient, no file. */
 export const isBlank = (draft: Draft) =>
-  isUnwritten(draft.html) &&
+  isUnwritten(draft.html, draft.account) &&
   [
     draft.to,
     draft.cc,

@@ -3,6 +3,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
 import {
+  MAILBOX,
   CONVERSATIONS,
   grace,
   me,
@@ -98,7 +99,7 @@ describe("writing a message", () => {
 
   it("gives back a message Gmail refuses", async () => {
     await stubMail(() => ({ status: 502 }));
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     await reply();
     await userEvent.keyboard("Thanks");
     await userEvent.click(button("Send"));
@@ -135,7 +136,7 @@ describe("writing a message", () => {
       ])
     );
 
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     await userEvent.click(button("Actions for the message from Grace Hopper"));
     await userEvent.click(page.getByRole("menuitem", { name: "Reply to all" }));
     await expect.element(body).toHaveFocus();
@@ -159,7 +160,7 @@ describe("writing a message", () => {
 
   it("never sorts the mail behind with a key pressed in it", async () => {
     await stubMail();
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     await reply();
     button("Attach files").element().focus();
     await userEvent.keyboard("e");
@@ -180,7 +181,7 @@ describe("a message left", () => {
   });
 
   it("goes to Gmail's drafts, unless nothing was written", async () => {
-    await renderMail("/mail/inbox/1");
+    await renderMail(`${MAILBOX}/inbox/1`);
     await reply();
     await userEvent.keyboard("{Escape}");
     await expect.element(composer).not.toBeInTheDocument();
@@ -229,7 +230,7 @@ describe("a draft of Gmail", () => {
       ])
     );
 
-    await renderMail("/mail/drafts/1");
+    await renderMail(`${MAILBOX}/drafts/1`);
     await userEvent.click(button("Continue writing"));
     await expect.element(body).toHaveTextContent("Half");
     await expect.element(composer.getByText("invoice.pdf")).toBeVisible();

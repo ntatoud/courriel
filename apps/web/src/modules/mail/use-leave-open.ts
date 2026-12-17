@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
 import { leaves } from "#/modules/mail/mail-cache.ts";
 import { neighbourOf } from "#/modules/mail/neighbour.ts";
@@ -19,6 +20,7 @@ export const useLeaveOpen = (
   query: string,
   openId: string | null
 ) => {
+  const account = useAccount();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -35,16 +37,26 @@ export const useLeaveOpen = (
 
     const next =
       !isUnreading(act) && window.matchMedia(WIDE).matches
-        ? neighbourOf(queryClient, { folder, openId, query, targets })
+        ? neighbourOf(queryClient, {
+            account,
+            folder,
+            openId,
+            query,
+            targets,
+          })
         : null;
 
     await (next === null
-      ? navigate({ params: { folder }, search: true, to: "/mail/$folder" })
+      ? navigate({
+          params: { account, folder },
+          search: true,
+          to: "/mail/u/$account/$folder",
+        })
       : navigate({
-          params: { conversation: next, folder },
+          params: { account, conversation: next, folder },
           replace: true,
           search: true,
-          to: "/mail/$folder/$conversation",
+          to: "/mail/u/$account/$folder/$conversation",
         }));
   };
 };

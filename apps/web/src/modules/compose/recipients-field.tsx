@@ -14,14 +14,13 @@ import {
   ComboboxList,
 } from "@courriel/ui/combobox";
 
-import { api } from "#/lib/api.ts";
 import {
   endsRecipient,
   peopleIn,
   suggestionsFor,
 } from "#/modules/compose/recipients.ts";
 import { isAddress } from "#/modules/compose/sendable.ts";
-import { retryRead } from "#/modules/mail/retry-read.ts";
+import { contactsQuery } from "#/modules/mail/mail-queries.ts";
 
 type Person = typeof Correspondent.Type;
 
@@ -29,12 +28,14 @@ const addressOf = ({ address }: Person) => address;
 const nameOf = ({ address, name }: Person) => name || address;
 
 export const RecipientsField = ({
+  account,
   aside,
   hasFocus = false,
   label,
   onChange,
   people,
 }: {
+  readonly account: string;
   readonly aside?: ReactNode;
   readonly hasFocus?: boolean;
   readonly label: string;
@@ -45,9 +46,7 @@ export const RecipientsField = ({
   const [isOpen, setIsOpen] = useState(false);
   const input = useId();
 
-  const { data: contacts = [] } = useQuery(
-    api.mail.contacts.queryOptions({ retry: retryRead, staleTime: Infinity })
-  );
+  const { data: contacts = [] } = useQuery(contactsQuery(account));
 
   const suggestions =
     query.trim() === "" ? [] : suggestionsFor(contacts, query.trim(), people);

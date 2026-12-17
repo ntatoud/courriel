@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
-import { renderMail, stubMail } from "#/lib/test-mail.tsx";
+import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { useRowGestures } from "#/modules/mail/use-row-gestures.ts";
 
 const lunch = () => page.getByRole("link", { name: /Lunch/u });
@@ -61,7 +61,7 @@ describe(useRowGestures, () => {
 
     await expect.element(lunch()).toBeVisible();
     expect(sent).toStrictEqual([]);
-    expect(router.state.location.pathname).toBe("/mail/inbox");
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox`);
   });
 
   it("selects the row held down", async () => {
@@ -76,6 +76,6 @@ describe(useRowGestures, () => {
       .toBeVisible();
     finger("pointerup", 0);
     tap();
-    expect(router.state.location.pathname).toBe("/mail/inbox");
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox`);
   });
 });

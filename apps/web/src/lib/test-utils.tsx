@@ -151,6 +151,7 @@ export const renderRoutes = async (
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [at] }),
+    pathParamsAllowedCharacters: ["@"],
     routeTree: root.addChildren(
       Object.entries(routes).map(([path, component]) =>
         createRoute({ component, getParentRoute: () => root, path })

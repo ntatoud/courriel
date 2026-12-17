@@ -9,6 +9,7 @@ import {
   MenuSubTrigger,
 } from "@courriel/ui/menu";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import type { Target } from "#/modules/mail/mail-act.ts";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
@@ -21,7 +22,7 @@ export const LabelItems = ({
   readonly targets: readonly Target[];
 }) => {
   const { act, folder } = useTriage();
-  const { data: folders = [] } = useQuery(foldersQuery());
+  const { data: folders = [] } = useQuery(foldersQuery(useAccount()));
 
   const labels = folders.flatMap(({ id, role }) => (role === null ? [id] : []));
 

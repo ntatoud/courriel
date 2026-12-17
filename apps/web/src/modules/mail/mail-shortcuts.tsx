@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { m } from "@courriel/i18n/messages";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { useCompose } from "#/modules/compose/compose-context.ts";
 import { blankDraft } from "#/modules/compose/draft.ts";
 import { shortcutOf } from "#/modules/mail/act-shortcut.ts";
@@ -17,10 +18,11 @@ import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 const GO_TO = ["inbox", "starred", "sent", "drafts", "all"] as const;
 
 const useActShortcuts = (openId: string | null) => {
+  const account = useAccount();
   const { act, folder, isOffline, query, selected } = useTriage();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(folder, query)
+    conversationsQuery(account, folder, query)
   );
 
   const targets = conversations.filter(({ id }) =>
@@ -63,11 +65,12 @@ const useActShortcuts = (openId: string | null) => {
 };
 
 const useMoveShortcuts = (openId: string | null) => {
+  const account = useAccount();
   const { folder, query, select, selected, undoLast } = useTriage();
   const navigate = useNavigate();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(folder, query)
+    conversationsQuery(account, folder, query)
   );
 
   const at = conversations.findIndex(({ id }) => id === openId);
@@ -75,10 +78,10 @@ const useMoveShortcuts = (openId: string | null) => {
   const open = (conversation: string | undefined) => {
     if (conversation !== undefined) {
       void navigate({
-        params: { conversation, folder },
+        params: { account, conversation, folder },
         replace: openId !== null,
         search: true,
-        to: "/mail/$folder/$conversation",
+        to: "/mail/u/$account/$folder/$conversation",
       });
     }
   };
@@ -93,9 +96,9 @@ const useMoveShortcuts = (openId: string | null) => {
     {
       callback: () => {
         void navigate({
-          params: { folder },
+          params: { account, folder },
           search: true,
-          to: "/mail/$folder",
+          to: "/mail/u/$account/$folder",
         });
       },
       hotkey: appHotkeys["mail.back"],
@@ -127,7 +130,10 @@ const useMoveShortcuts = (openId: string | null) => {
       (to) =>
         ({
           callback: () => {
-            void navigate({ params: { folder: to }, to: "/mail/$folder" });
+            void navigate({
+              params: { account, folder: to },
+              to: "/mail/u/$account/$folder",
+            });
           },
           hotkey: appHotkeys[`mail.go-to-${to}`],
         }) satisfies UseHotkeyDefinition
@@ -141,12 +147,13 @@ export const MailShortcuts = ({
 }: {
   readonly openId: string | null;
 }) => {
+  const account = useAccount();
   const { write } = useCompose();
   useActShortcuts(openId);
   useMoveShortcuts(openId);
 
   useHotkey(appHotkeys["compose.new"], () => {
-    write(blankDraft());
+    write(blankDraft(account));
   });
 
   return null;

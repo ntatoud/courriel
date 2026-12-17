@@ -183,13 +183,17 @@ const markMessages = (conversation: Conversation, action: Action) => {
 
 export const knownConversations = (
   queryClient: QueryClient,
+  account: string,
   ids: readonly string[]
 ) => {
   const asked = new Set(ids);
   const found = new Map<string, ConversationSummary>();
 
   for (const [, pages] of queryClient.getQueriesData<Pages>({
-    queryKey: api.mail.conversations.key({ type: "query" }),
+    queryKey: api.mail.conversations.key({
+      input: { query: { account } },
+      type: "query",
+    }),
   })) {
     for (const { conversations } of pages?.pages ?? []) {
       for (const conversation of conversations) {
@@ -204,15 +208,16 @@ export const knownConversations = (
 };
 
 /**
- * Shows `change` as done in every list, count and conversation on this device, before Gmail answers. `known` are the
+ * Shows `change` as done in every list, count and conversation of `account` on this device, before Gmail answers. `known` are the
  * conversations as they were: one that comes back to a list is drawn from there.
  */
 export const showChange = (
   queryClient: QueryClient,
+  account: string,
   change: Change,
   known: readonly ConversationSummary[]
 ) => {
-  const { queryKey } = foldersQuery();
+  const { queryKey } = foldersQuery(account);
 
   const folders = new Set<string>([
     ...FOLDER_ROLES,
@@ -221,7 +226,7 @@ export const showChange = (
 
   for (const folder of folders) {
     queryClient.setQueriesData<Pages>(
-      { queryKey: conversationsKey(folder) },
+      { queryKey: conversationsKey(account, folder) },
       (pages) => pages && changePages(pages, folder, change, known)
     );
   }
@@ -241,7 +246,10 @@ export const showChange = (
       {
         predicate: ({ state }) =>
           state.data instanceof Conversation && state.data.id === id,
-        queryKey: api.mail.conversation.key({ type: "query" }),
+        queryKey: api.mail.conversation.key({
+          input: { query: { account } },
+          type: "query",
+        }),
       },
       (conversation) =>
         conversation && markMessages(conversation, change.action)

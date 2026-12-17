@@ -12,6 +12,7 @@ import {
 } from "@courriel/ui/menu";
 import { SidebarMenuButton } from "@courriel/ui/sidebar";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { FolderBadge } from "#/modules/mail/folder-badge.tsx";
 import { folderCount } from "#/modules/mail/folder-count.ts";
 import { folderIcon } from "#/modules/mail/folder-look.tsx";
@@ -27,6 +28,7 @@ export const LabelsMenu = ({
   readonly labels: readonly Folder[];
   readonly onNew: () => void;
 }) => {
+  const account = useAccount();
   const isUnread = labels.some((label) => folderCount(label).isUnread);
 
   return (
@@ -51,7 +53,12 @@ export const LabelsMenu = ({
           <MenuItem
             className="data-[status=active]:bg-accent max-w-80"
             key={label.id}
-            render={<Link params={{ folder: label.id }} to="/mail/$folder" />}
+            render={
+              <Link
+                params={{ account, folder: label.id }}
+                to="/mail/u/$account/$folder"
+              />
+            }
           >
             {folderIcon(label.id)}
             <span className="min-w-0 flex-1 truncate">{label.name}</span>

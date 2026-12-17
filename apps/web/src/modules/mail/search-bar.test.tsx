@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import {
+  MAILBOX,
   answers,
   CONVERSATIONS,
   renderMail,
@@ -36,7 +37,7 @@ const chip = (name: string) => page.getByRole("button", { name });
 describe(SearchBar, () => {
   it("searches all the mail, narrows to the folder it started in, and goes back there", async () => {
     stubSearch();
-    await renderMail("/mail/label:Work%2FBills");
+    await renderMail(`${MAILBOX}/label:Work%2FBills`);
     await expect.element(list("", "label:Work/Bills")).toBeVisible();
 
     await userEvent.keyboard("/");

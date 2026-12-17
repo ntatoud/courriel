@@ -1,17 +1,31 @@
 import { textOf } from "#/modules/compose/message-html.ts";
 
-const KEY = "signature";
+const LONE_KEY = "signature";
+
+const keyOf = (account: string) => `${LONE_KEY}:${account}`;
 
 const EMPTY_LINE = "<p></p>";
 
-/** What the User signs with, plain text this device keeps. */
-export const keptSignature = () => localStorage.getItem(KEY) ?? "";
+/** What the User signs with in an account, plain text this device keeps. */
+export const keptSignature = (account: string) =>
+  localStorage.getItem(keyOf(account)) ?? "";
 
-export const keepSignature = (text: string) => {
+/** Gives `account` the signature of before each had its own. */
+export const adoptSignature = (account: string) => {
+  const lone = localStorage.getItem(LONE_KEY);
+
+  if (lone !== null && keptSignature(account) === "") {
+    keepSignature(account, lone);
+  }
+
+  localStorage.removeItem(LONE_KEY);
+};
+
+export const keepSignature = (account: string, text: string) => {
   if (text.trim() === "") {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(keyOf(account));
   } else {
-    localStorage.setItem(KEY, text);
+    localStorage.setItem(keyOf(account), text);
   }
 };
 
@@ -23,16 +37,16 @@ const paragraphOf = (line: string) => {
 };
 
 /** The words a new message starts with: the signature, under two empty lines to write on. */
-export const signedHtml = () => {
-  const signature = keptSignature().trimEnd();
+export const signedHtml = (account: string) => {
+  const signature = keptSignature(account).trimEnd();
 
   return signature === ""
     ? ""
     : `${EMPTY_LINE}${EMPTY_LINE}${signature.split("\n").map(paragraphOf).join("")}`;
 };
 
-export const isUnwritten = (html: string) => {
+export const isUnwritten = (html: string, account: string) => {
   const text = textOf(html);
 
-  return text === "" || text === keptSignature().trim();
+  return text === "" || text === keptSignature(account).trim();
 };

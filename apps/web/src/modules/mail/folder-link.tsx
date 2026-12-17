@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { SidebarMenuButton, useSidebar } from "@courriel/ui/sidebar";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { FolderBadge } from "#/modules/mail/folder-badge.tsx";
 import { folderCount } from "#/modules/mail/folder-count.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
@@ -11,6 +12,7 @@ import { UnreadDot } from "#/modules/mail/unread-dot.tsx";
 const NESTED = ["pl-3", "pl-7", "pl-11"] as const;
 
 export const FolderLink = ({ folder }: { readonly folder: Folder }) => {
+  const account = useAccount();
   const { setOpenMobile, state } = useSidebar();
   const name = folderName(folder.id);
   const path = name.split("/");
@@ -35,7 +37,12 @@ export const FolderLink = ({ folder }: { readonly folder: Folder }) => {
       onClick={() => {
         setOpenMobile(false);
       }}
-      render={<Link params={{ folder: folder.id }} to="/mail/$folder" />}
+      render={
+        <Link
+          params={{ account, folder: folder.id }}
+          to="/mail/u/$account/$folder"
+        />
+      }
       tooltip={
         folder.role === null ? undefined : (
           <>

@@ -7,6 +7,7 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { useSidebar } from "@courriel/ui/sidebar";
 
+import { useAccount } from "#/modules/accounts/account-context.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListResultStates } from "#/modules/app/query-states.tsx";
 import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skeleton.tsx";
@@ -44,14 +45,12 @@ const NoMatch = () => (
 
 const Days = ({
   conversations,
-  email,
   folder,
   now,
   onToggle,
   selected,
 }: {
   readonly conversations: readonly ConversationSummary[];
-  readonly email: string;
   readonly folder: string;
   readonly now: Date;
   readonly onToggle: (id: string, isRange: boolean) => void;
@@ -66,7 +65,7 @@ const Days = ({
         {items.map((conversation) => (
           <ConversationRow
             conversation={conversation}
-            email={email}
+
             folder={folder}
             key={conversation.id}
             isSelected={selected.has(conversation.id)}
@@ -91,19 +90,22 @@ const between = (ids: readonly string[], one: string, other: string) => {
 };
 
 export const ConversationList = ({
-  email,
   folder,
   menu,
   search,
 }: {
-  readonly email: string;
   readonly folder: string;
   readonly menu: ReactNode;
   readonly search: typeof MailSearch.Type;
 }) => {
+  const account = useAccount();
   const { query: gmailQuery, select, selected } = useTriage();
   const { state: sidebar } = useSidebar();
-  const query = useInfiniteQuery(conversationsQuery(folder, gmailQuery));
+
+  const query = useInfiniteQuery(
+    conversationsQuery(account, folder, gmailQuery)
+  );
+
   const isRefreshing = query.isFetching && !query.isFetchingNextPage;
 
   const toggle = (id: string, isRange: boolean) => {
@@ -171,7 +173,7 @@ export const ConversationList = ({
             <>
               <Days
                 conversations={conversations}
-                email={email}
+
                 folder={folder}
                 now={new Date(query.dataUpdatedAt)}
                 onToggle={toggle}
