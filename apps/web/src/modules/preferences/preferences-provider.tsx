@@ -6,6 +6,10 @@ import { Preferences, usePreference } from "@courriel/ui/preferences";
 
 import { createColorSchemePreference } from "#/modules/preferences/color-scheme-preference.ts";
 import { createLanguagePreference } from "#/modules/preferences/language-preference.ts";
+import {
+  createAccentPreference,
+  createCornersPreference,
+} from "#/modules/preferences/look-preferences.ts";
 import { createShortcutsPreference } from "#/modules/preferences/shortcuts-preference.ts";
 import {
   createNotificationsPreference,
@@ -14,7 +18,9 @@ import {
 } from "#/modules/preferences/switch-preferences.ts";
 
 const createAppPreferences = (cookie: string | null) => ({
+  accent: createAccentPreference(cookie),
   colorScheme: createColorSchemePreference(cookie),
+  corners: createCornersPreference(cookie),
   language: createLanguagePreference(getLocale()),
   notifications: createNotificationsPreference(cookie),
   remoteImages: createRemoteImagesPreference(cookie),

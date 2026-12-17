@@ -12,6 +12,7 @@ import {
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { keptSignature } from "#/modules/compose/signature.ts";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
+import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
@@ -91,6 +92,40 @@ describe(SettingsPage, () => {
         "srcdoc",
         expect.stringContaining("img-src data: https:;")
       );
+  });
+});
+
+const choice = (name: string) => page.getByRole("radio", { name });
+
+const reset = page.getByRole("button", { name: "Back to the default look" });
+
+const shownLook = () => {
+  const { accent, corners } = document.documentElement.dataset;
+
+  return { accent, corners };
+};
+
+describe(LookSettings, () => {
+  it("keeps the look chosen until the User goes back to the default", async () => {
+    await stubMail();
+    await renderRoutes({ "/": SettingsPage });
+    await expect.element(choice("Neutral")).toBeChecked();
+    await expect.element(reset).not.toBeInTheDocument();
+
+    await choice("Violet").click();
+    await choice("Rounded").click();
+    expect(shownLook()).toStrictEqual({ accent: "violet", corners: "rounded" });
+
+    await cleanup();
+    await renderRoutes({ "/": SettingsPage });
+    await expect.element(choice("Violet")).toBeChecked();
+    await expect.element(choice("Rounded")).toBeChecked();
+
+    await reset.click();
+    expect(shownLook()).toStrictEqual({ accent: "neutral", corners: "square" });
+    await expect.element(choice("Neutral")).toHaveFocus();
+    await expect.element(choice("Square")).toBeChecked();
+    await expect.element(reset).not.toBeInTheDocument();
   });
 });
 

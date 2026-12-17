@@ -13,6 +13,7 @@ import { RemoteImagesSwitch } from "#/modules/preferences/remote-images-switch.t
 import { ShortcutsSwitch } from "#/modules/preferences/shortcuts-switch.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
+import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { SettingsGroup } from "#/modules/settings/settings-group.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
@@ -49,17 +50,18 @@ export const SettingsPage = () => {
           </SettingsGroup>
           <SettingsGroup id="appearance">
             <SettingsRow
-              description={m.color_scheme_description()}
-              label={m.color_scheme_label()}
-            >
-              <ColorSchemeSwitcher />
-            </SettingsRow>
-            <SettingsRow
               description={m.language_description()}
               label={m.language_label()}
             >
               <LanguageSwitcher />
             </SettingsRow>
+            <SettingsRow
+              description={m.color_scheme_description()}
+              label={m.color_scheme_label()}
+            >
+              <ColorSchemeSwitcher />
+            </SettingsRow>
+            <LookSettings />
           </SettingsGroup>
           <SettingsGroup id="reading">
             <SettingsRow
