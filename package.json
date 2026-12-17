@@ -10,6 +10,8 @@
     "dev:web": "vp run web#dev",
     "start:desktop": "vp run @courriel/desktop#start",
     "dist:desktop": "vp run @courriel/desktop#dist",
+    "dist:mac": "node scripts/require-os.ts darwin && vp run dist:desktop",
+    "dist:linux": "node scripts/require-os.ts linux && vp run dist:desktop",
     "build": "vp run -r build",
     "test": "vp run --no-cache -r --parallel test --changed origin/main",
     "test:all": "vp run -r --parallel test",

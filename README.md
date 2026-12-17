@@ -23,6 +23,8 @@ vpr dev           # start the Electron app on a dev server of its own
 vpr dev:web       # start the web app alone, through portless (see below)
 vpr start:desktop # build, then start the Electron app as it ships
 vpr dist:desktop  # package it for this machine, in apps/desktop/release
+vpr dist:mac      # the same, on a Mac only: a dmg and a zip
+vpr dist:linux    # the same, on Linux only: an AppImage
 vp check          # format check, lint (with Effect rules), type-aware lint
 vpr typecheck     # tsrs type check in every workspace
 vpr test:all      # tests in every workspace

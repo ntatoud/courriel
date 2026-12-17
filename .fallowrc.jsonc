@@ -8,6 +8,8 @@
     "scripts/check-tolerated.ts",
     // `vpr agent-context` runs it, in `static`: `agent-context.json` against the agent text it measures.
     "scripts/agent-context.ts",
+    // `vpr dist:mac` and `vpr dist:linux` run it: each builds on its own system only.
+    "scripts/require-os.ts",
     // `vp run @courriel/server#demo-gmail` runs it: a mailbox to try the app with, without a Gmail account.
     "apps/server/scripts/demo-gmail.ts",
     // `vp run @courriel/desktop#dev` runs it.
