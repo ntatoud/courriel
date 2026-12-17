@@ -30,7 +30,7 @@ function SheetContent({
       <SheetBackdropPrimitive className="fixed inset-0 size-full bg-black/30 supports-backdrop-filter:backdrop-blur-sm" />
       <SheetContentPrimitive
         className={cn(
-          "bg-popover text-popover-foreground flex flex-col gap-4 bg-clip-padding pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-sm shadow-xl data-[side=bottom]:h-auto data-[side=bottom]:w-full data-[side=bottom]:border-t data-[side=bottom]:pt-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:pl-[env(safe-area-inset-left)] data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:pr-[env(safe-area-inset-right)] data-[side=top]:h-auto data-[side=top]:w-full data-[side=top]:border-b data-[side=top]:pb-0 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+          "bg-popover text-popover-foreground flex flex-col gap-4 bg-clip-padding pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-sm shadow-2xl data-[side=bottom]:h-auto data-[side=bottom]:w-full data-[side=bottom]:border-t data-[side=bottom]:pt-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:rounded-r-4xl data-[side=left]:pl-[env(safe-area-inset-left)] data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:rounded-l-4xl data-[side=right]:pr-[env(safe-area-inset-right)] data-[side=top]:h-auto data-[side=top]:w-full data-[side=top]:border-b data-[side=top]:pb-0 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
           className
         )}
         {...props}
@@ -62,7 +62,7 @@ function SheetTitle({
   return (
     <SheetTitlePrimitive
       className={cn(
-        "font-heading text-foreground text-base font-medium",
+        "font-heading text-foreground text-lg leading-6 font-semibold",
         className
       )}
       {...props}

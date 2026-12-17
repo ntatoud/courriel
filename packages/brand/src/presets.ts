@@ -9,4 +9,4 @@ export const ACCENTS = [
 ] as const;
 
 /** The corner styles of `theme.css`, the default first. */
-export const CORNERS = ["square", "rounded"] as const;
+export const CORNERS = ["rounded", "square"] as const;

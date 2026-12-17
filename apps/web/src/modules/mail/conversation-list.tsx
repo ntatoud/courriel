@@ -10,6 +10,7 @@ import { useSidebar } from "@courriel/ui/sidebar";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { EmptyState } from "#/modules/app/empty-state.tsx";
 import { ListResultStates } from "#/modules/app/query-states.tsx";
+import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skeleton.tsx";
 import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
 import { byDay, dayName } from "#/modules/mail/day.ts";
@@ -26,6 +27,7 @@ import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
 import { SearchBar } from "#/modules/mail/search-bar.tsx";
 import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const EmptyFolder = ({ folder }: { readonly folder: string }) => (
@@ -88,7 +90,7 @@ const Days = ({
 
   return byDay(entries, now).map(({ day, items }) => (
     <section key={day}>
-      <h2 className="bg-background/90 text-muted-foreground sticky top-0 z-10 px-4 py-1.5 text-xs font-medium backdrop-blur-sm">
+      <h2 className="text-muted-foreground scroll-edge scroll-edge-fade-2 top-list-chrome sticky z-10 px-4 pt-1.5 pb-2 text-xs font-semibold">
         {dayName(day)}
       </h2>
       <ul>
@@ -158,12 +160,10 @@ export const ConversationList = ({
   };
 
   return (
-    <>
-      <div
-        className={`h-14 shrink-0 ${isCollapsed ? "lg:mb-2 lg:border-b" : ""}`}
-      >
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="h-list-chrome scroll-edge absolute inset-x-0 top-0 z-10">
         <header
-          className={`window-drag pl-window-buttons-2 flex h-full items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
+          className={`window-drag pl-window-buttons-2 flex h-14 items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
         >
           {selected.size > 0 && query.data !== undefined ? (
             <SelectionBar conversations={conversationsOf(query.data)} />
@@ -174,6 +174,7 @@ export const ConversationList = ({
               <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
                 {folderName(folder)}
               </h1>
+              <OfflineBanner />
               <Button
                 aria-label={m.mail_refresh()}
                 disabled={isRefreshing}
@@ -192,13 +193,14 @@ export const ConversationList = ({
             </>
           )}
         </header>
+        <SearchBar folder={folder} search={search} />
       </div>
-      <SearchBar folder={folder} search={search} />
       <section
         key={`${folder} ${gmailQuery}`}
         aria-label={m.mail_conversations()}
-        className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain *:[p]:px-4"
+        className="pb-safe isolate min-h-0 flex-1 scroll-pt-40 overflow-y-auto overscroll-contain *:[p]:px-4"
       >
+        <div aria-hidden className="h-list-chrome" />
         <ListResultStates
           className="flex flex-col *:[p]:px-4 *:[p]:pb-2"
           empty={
@@ -234,6 +236,9 @@ export const ConversationList = ({
           )}
         </ListResultStates>
       </section>
-    </>
+      {selected.size > 0 ? null : (
+        <ComposeButton className="bottom-safe-4 absolute right-4 z-20 h-12 px-5 shadow-xl lg:hidden" />
+      )}
+    </div>
   );
 };

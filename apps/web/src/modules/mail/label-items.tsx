@@ -1,3 +1,4 @@
+import { RiFolderTransferLine, RiPriceTag3Line } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { m } from "@courriel/i18n/messages";
@@ -48,7 +49,10 @@ export const LabelItems = ({
   return (
     <>
       <MenuSub>
-        <MenuSubTrigger disabled={isOffline}>{m.mail_move_to()}</MenuSubTrigger>
+        <MenuSubTrigger disabled={isOffline}>
+          <RiFolderTransferLine aria-hidden />
+          {m.mail_move_to()}
+        </MenuSubTrigger>
         <MenuSubContent>
           {labels.map((label) =>
             label === folder ? null : (
@@ -65,7 +69,10 @@ export const LabelItems = ({
         </MenuSubContent>
       </MenuSub>
       <MenuSub>
-        <MenuSubTrigger disabled={isOffline}>{m.mail_labels()}</MenuSubTrigger>
+        <MenuSubTrigger disabled={isOffline}>
+          <RiPriceTag3Line aria-hidden />
+          {m.mail_labels()}
+        </MenuSubTrigger>
         <MenuSubContent>
           {labels.map((label) => (
             <MenuCheckboxItem

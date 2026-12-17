@@ -26,7 +26,7 @@ export const MessageCard = ({
   const { attachments, draft, html, text } = message;
 
   return (
-    <div className="bg-card overflow-hidden rounded-lg border">
+    <div className="bg-card overflow-hidden rounded-2xl border">
       <MessageHeader
         folder={folder}
         isDetailed={isDetailed}

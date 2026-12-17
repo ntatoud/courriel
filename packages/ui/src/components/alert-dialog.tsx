@@ -74,7 +74,7 @@ function AlertDialogTitle({
 }) {
   return (
     <AlertDialogTitlePrimitive
-      className={cn("font-heading text-lg font-medium", className)}
+      className={cn("font-heading text-lg font-semibold", className)}
       {...props}
     />
   );

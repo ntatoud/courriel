@@ -24,7 +24,7 @@ export const SettingsPanes = ({ place }: { readonly place: SettingsPlace }) => {
 
   return (
     <>
-      <div className="window-drag-in-modal max-md:pl-window-buttons-4 flex h-14 shrink-0 items-center gap-2 border-b pr-3 md:pl-6">
+      <div className="window-drag-in-modal max-md:pl-window-buttons-4 flex h-14 shrink-0 items-center gap-3 pr-4 md:pl-6">
         {isGroupAlone ? (
           <SettingsLink
             aria-label={m.settings_back_to_groups()}
@@ -39,26 +39,24 @@ export const SettingsPanes = ({ place }: { readonly place: SettingsPlace }) => {
           </SettingsLink>
         ) : null}
         <div className="min-w-0 flex-1 truncate">
-          <DialogTitle size="lg">{m.settings_title()}</DialogTitle>
+          <DialogTitle>{m.settings_title()}</DialogTitle>
         </div>
+        <OfflineBanner />
         {isGroupAlone ? null : <InstallAppButton />}
         <DialogClose
           aria-label={m.ui_close()}
-          render={<Button size="icon" variant="ghost" />}
+          render={<Button size="icon-sm" variant="secondary" />}
         >
           <RiCloseLine aria-hidden />
         </DialogClose>
       </div>
       <div className="flex min-h-0 flex-1" ref={panes}>
         {isGroupAlone ? null : (
-          <div className="bg-sidebar text-sidebar-foreground border-sidebar-border shrink-0 overflow-y-auto p-2 max-md:flex-1 md:w-52 md:border-r">
+          <div className="md:bg-sidebar text-sidebar-foreground shrink-0 overflow-y-auto p-2 max-md:flex-1 md:mb-2 md:ml-2 md:w-52 md:rounded-2xl">
             <SettingsNav open={open} />
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col" hidden={open === null}>
-          <div className="-mb-4 flex flex-col pt-4 empty:hidden">
-            <OfflineBanner />
-          </div>
           {shownGroups().map((id) => (
             <SettingsGroup id={id} isOpen={id === open} key={id}>
               <GroupSettingsPart id={id} />

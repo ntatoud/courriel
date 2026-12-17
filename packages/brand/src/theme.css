@@ -1,14 +1,15 @@
 /* `@courriel/ui` draws every component with these: an app rebrands here, not in its components.
-   The default look: grays without a tint, near-black for what acts (near-white in dark), and nearly
-   square corners, so color is left to what reports a state (destructive, warning, success) and to
-   the labels the User colors. The User may give it an accent, which tints the grays, and round the
+   The default look: grays without a tint, near-black for what acts (near-white in dark), and round
+   corners, so color is left to what reports a state (destructive, warning, success) and to
+   the labels the User colors. The User may give it an accent, which tints the grays, and square the
    corners: the presets at the end. */
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/nunito";
 
 @theme {
-  --font-sans: "Inter Variable", sans-serif;
-  /* The letters of the logo and of the titles. */
+  /* Apple's own, drawn for each size, where there is one; Inter, its kin, elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", sans-serif;
+  /* The letters of the logo. */
   --font-logo: "Nunito Variable", sans-serif;
 }
 
@@ -162,10 +163,22 @@
 
 /* The corner styles of `presets.ts`: every radius of the ui components is a multiple of this one. */
 :root,
+[data-corners="rounded"] {
+  --radius: 0.5rem;
+}
+
 [data-corners="square"] {
   --radius: 0.125rem;
 }
 
-[data-corners="rounded"] {
-  --radius: 0.375rem;
+/* Asked of the system: lines and secondary text that stand out, whatever the accent. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-color-scheme],
+  [data-accent]:not([data-accent="neutral"]),
+  [data-accent]:not([data-accent="neutral"]) [data-color-scheme] {
+    --muted-foreground: light-dark(oklch(0.35 0 0), oklch(0.87 0 0));
+    --border: light-dark(oklch(0.55 0 0), oklch(0.68 0 0));
+    --input: light-dark(oklch(0.55 0 0), oklch(0.68 0 0));
+  }
 }

@@ -45,14 +45,15 @@ export const SubscriptionsPanel = () => {
   };
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col">
+    <main className="relative flex min-w-0 flex-1 flex-col">
       <header
-        className={`window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center gap-1 border-b pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
+        className={`window-drag pl-window-buttons-2 scroll-edge scroll-edge-fade-7 scroll-edge-overhang-4 absolute inset-x-0 top-0 z-10 flex h-14 items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
       >
         <FoldersButton />
         <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
           {m.subscriptions_title()}
         </h1>
+        <OfflineBanner />
         <Button
           aria-label={m.mail_refresh()}
           disabled={isFetching}
@@ -70,11 +71,8 @@ export const SubscriptionsPanel = () => {
       <section
         aria-label={m.subscriptions_title()}
         tabIndex={-1}
-        className="pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none *:[p]:p-4"
+        className="pb-safe min-h-0 flex-1 scroll-pt-14 overflow-y-auto overscroll-contain pt-14 outline-none *:[p]:p-4"
       >
-        <div className="flex justify-center pt-4 empty:hidden">
-          <OfflineBanner />
-        </div>
         <QueryStates
           className="flex flex-col *:[p]:px-4 *:[p]:py-2"
           messages={{

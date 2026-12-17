@@ -1,3 +1,4 @@
+import { RiMailCloseLine } from "@remixicon/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -16,11 +17,13 @@ import {
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { AnswerItems, NoAnswerItems } from "#/modules/compose/answer-items.tsx";
+import { shortcutOf } from "#/modules/mail/act-shortcut.ts";
 import { FilingItems } from "#/modules/mail/filing-items.tsx";
 import { lastSentOf, lastToLeave } from "#/modules/mail/last-sent.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
 import { useTriageActs } from "#/modules/mail/use-triage-acts.tsx";
+import { MenuKey } from "#/modules/shortcuts/menu-key.tsx";
 
 const useRead = (id: string) => {
   const { folder } = useTriage();
@@ -65,7 +68,6 @@ const UnsubscribeItem = ({ id, keepsPlaces }: ReadItem) => {
 
   return isOffered || keepsPlaces ? (
     <MenuItem
-      className={isOffered ? undefined : "invisible"}
       disabled={isOffline || message === undefined}
       onSelect={async () => {
         if (message !== undefined) {
@@ -73,6 +75,7 @@ const UnsubscribeItem = ({ id, keepsPlaces }: ReadItem) => {
         }
       }}
     >
+      <RiMailCloseLine aria-hidden />
       {m.mail_unsubscribe()}
     </MenuItem>
   ) : null;
@@ -108,6 +111,7 @@ const Items = ({
         >
           {icon}
           {label}
+          <MenuKey id={shortcutOf(act)} />
         </MenuItem>
       ))}
       <MenuSeparator />

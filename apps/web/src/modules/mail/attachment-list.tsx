@@ -46,7 +46,7 @@ export const AttachmentList = ({
               <li className="max-w-full" key={id}>
                 <a
                   aria-label={m.mail_attachment_download({ name })}
-                  className="hover:bg-row-hover focus-visible:ring-ring/50 group flex max-w-72 items-center gap-2.5 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3"
+                  className="hover:bg-row-hover focus-visible:ring-ring/50 group flex max-w-72 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm outline-none focus-visible:ring-3"
                   download={name}
                   href={source}
                 >

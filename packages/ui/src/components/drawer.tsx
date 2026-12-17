@@ -82,7 +82,7 @@ function DrawerContent<Payload = unknown>({
             >
               <div
                 aria-hidden
-                className="bg-input mx-auto h-1.5 w-12 shrink-0 rounded-full"
+                className="bg-input mx-auto h-1 w-9 shrink-0 rounded-full"
               />
               <div
                 data-slot="drawer-body"
@@ -131,10 +131,7 @@ function DrawerTitle({
 }) {
   return (
     <DrawerTitlePrimitive
-      className={cn(
-        "font-heading text-base leading-none font-medium",
-        className
-      )}
+      className={cn("font-heading text-lg leading-6 font-semibold", className)}
       {...props}
     />
   );

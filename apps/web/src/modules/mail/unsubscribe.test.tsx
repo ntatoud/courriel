@@ -203,7 +203,10 @@ describe(UnsubscribeButton, () => {
     const spam = page.getByRole("menuitem", { name: "Report as spam" });
     const before = spam.element().getBoundingClientRect();
     gmail.letGo();
-    await expect.element(item).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("menuitem", { exact: true, name: "Reply" }))
+      .toBeEnabled();
+    await expect.element(item).toBeDisabled();
 
     expect(spam.element().getBoundingClientRect()).toStrictEqual(before);
   });

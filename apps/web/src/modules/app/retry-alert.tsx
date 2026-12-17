@@ -1,3 +1,5 @@
+import { RiErrorWarningLine } from "@remixicon/react";
+
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 
@@ -17,7 +19,7 @@ export const RetryAlert = ({
 }: {
   /** For a load that asking again cannot mend. */
   readonly action?: string;
-  /** In a row of a card: the offline state takes one line. */
+  /** In a row of a card: the failure takes one line. */
   readonly inRow?: boolean;
   readonly isRetrying: boolean;
   readonly message: string;
@@ -36,14 +38,26 @@ export const RetryAlert = ({
   }
 
   return (
-    <p
-      className="text-destructive flex items-center gap-2 text-sm"
+    <div
+      className={
+        inRow
+          ? "flex flex-wrap items-center gap-x-4 gap-y-2"
+          : "flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center text-balance"
+      }
       role="alert"
     >
-      <span>{message}</span>
-      <Button disabled={isRetrying} onClick={onRetry} size="sm" variant="link">
+      {inRow ? null : (
+        <RiErrorWarningLine aria-hidden className="text-destructive size-8" />
+      )}
+      <p className="text-muted-foreground max-w-sm text-sm">{message}</p>
+      <Button
+        disabled={isRetrying}
+        onClick={onRetry}
+        size="sm"
+        variant="outline"
+      >
         {action}
       </Button>
-    </p>
+    </div>
   );
 };

@@ -66,9 +66,7 @@ export const MailFrame = ({
           <RestoreDraft email={email} />
           {isLocked ? (
             <main className="flex min-w-0 flex-1 flex-col">
-              <div
-                className={`window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center pr-2 ${value === "collapsed" ? "lg:border-b" : ""}`}
-              >
+              <div className="window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center pr-2">
                 <FoldersButton />
               </div>
               <AccountRefused />

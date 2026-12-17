@@ -63,6 +63,69 @@ body,
   }
 }
 
+/* A page pushed over the one before comes from the right on a phone, and that one comes back from the left. */
+@theme {
+  --animate-push: push 350ms var(--ease-drawer);
+  --animate-pop: pop 350ms var(--ease-drawer);
+
+  @keyframes push {
+    from {
+      opacity: 0;
+      translate: 30% 0;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      translate: -15% 0;
+    }
+  }
+}
+
+/* The room the header and the search take over the list: the list starts, and its days stick, below them. */
+:root {
+  --list-chrome: --spacing(33);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --list-chrome: --spacing(35);
+  }
+}
+
+@utility h-list-chrome {
+  height: var(--list-chrome);
+}
+
+@utility top-list-chrome {
+  top: var(--list-chrome);
+}
+
+/* A line between two rows, from where their text starts; the open one stands apart without it. */
+@utility row-separator {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto --spacing(4) 0 var(--separator-start, --spacing(9));
+    height: 1px;
+    background: var(--border);
+    pointer-events: none;
+  }
+
+  &:last-child::after,
+  &:is([data-selected], [data-swiping], :has([data-status="active"]))::after,
+  &:has(
+      + :is([data-selected], [data-swiping], :has([data-status="active"]))
+    )::after {
+    opacity: 0;
+  }
+}
+
+@utility row-separator-from-* {
+  --separator-start: --spacing(--value(number));
+}
+
 /* A row of a long list costs nothing to draw until it comes into view. */
 @utility contain-row {
   content-visibility: auto;

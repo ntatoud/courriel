@@ -27,7 +27,7 @@ export const ComposerActions = ({
   const { hotkey } = useAppHotkeys()["compose.send"];
 
   return (
-    <footer className="flex shrink-0 items-center gap-1 border-t px-4 py-2.5">
+    <footer className="flex shrink-0 items-center gap-1 px-4 py-2.5">
       <Tooltip disabled={!isOffline && hotkey === null}>
         <TooltipTrigger
           render={

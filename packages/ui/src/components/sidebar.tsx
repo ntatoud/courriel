@@ -127,7 +127,7 @@ function SidebarContent({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="sidebar-content"
       className={cn(
-        "min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-4",
+        "min-h-0 flex-1 overflow-x-hidden overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-2 pb-6",
         className
       )}
       {...props}
@@ -139,10 +139,7 @@ function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
-      className={cn(
-        "border-sidebar-border flex shrink-0 overflow-hidden border-t",
-        className
-      )}
+      className={cn("flex shrink-0 overflow-hidden", className)}
       {...props}
     />
   );
@@ -214,7 +211,7 @@ function SidebarMenuButton({
   const own = mergeProps(
     {
       className: cn(
-        "text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:ring-sidebar-ring/50 aria-[current]:bg-sidebar-accent aria-[current]:text-sidebar-accent-foreground relative flex h-8 w-full items-center gap-2.5 rounded-md px-3 text-sm outline-none select-none focus-visible:ring-3 pointer-coarse:h-11 pointer-coarse:group-has-data-[slot=sidebar-menu-action]/menu-item:pr-12 [&_svg]:size-4 [&_svg]:shrink-0",
+        "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 active:bg-sidebar-accent focus-visible:ring-sidebar-ring/50 aria-[current]:bg-sidebar-accent aria-[current]:text-sidebar-accent-foreground aria-[current]:[&_svg]:text-sidebar-primary relative flex h-8 w-full items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-100 outline-none select-none focus-visible:ring-3 pointer-coarse:h-11 pointer-coarse:group-has-data-[slot=sidebar-menu-action]/menu-item:pr-12 [&_svg]:size-4 [&_svg]:shrink-0",
         className
       ),
       "data-slot": "sidebar-menu-button",

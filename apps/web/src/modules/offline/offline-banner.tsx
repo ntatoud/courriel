@@ -4,7 +4,14 @@ import { m } from "@courriel/i18n/messages";
 
 import { useOffline } from "#/modules/offline/connection.ts";
 
-export const OfflineBanner = () => {
+/** Says the network is gone. `isCompact` keeps the icon alone, where the words have no room. */
+export const OfflineBanner = ({
+  className = "",
+  isCompact = false,
+}: {
+  readonly className?: string;
+  readonly isCompact?: boolean;
+}) => {
   const offline = useOffline();
 
   if (!offline) {
@@ -12,9 +19,11 @@ export const OfflineBanner = () => {
   }
 
   return (
-    <output className="bg-muted text-muted-foreground mb-4 flex items-center justify-center gap-2 self-center rounded-2xl px-3 py-1.5 text-xs">
+    <output
+      className={`bg-muted text-muted-foreground flex shrink-0 items-center justify-center gap-1.5 rounded-4xl px-2.5 py-1 text-xs font-medium ${className}`}
+    >
       <RiWifiOffLine aria-hidden className="size-3.5" />
-      {m.offline_banner()}
+      <span className={isCompact ? "sr-only" : ""}>{m.offline_banner()}</span>
     </output>
   );
 };

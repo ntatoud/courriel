@@ -29,7 +29,7 @@ function DockedDialogContent({
   return (
     <DialogContentPrimitive
       className={cn(
-        "bg-popover text-popover-foreground fixed inset-0 z-40 m-0 flex size-full max-h-none max-w-none flex-col overflow-hidden border-0 p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-sm transition-[opacity,translate] duration-200 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:translate-y-4 motion-safe:data-starting-style:translate-y-4 md:inset-auto md:right-6 md:bottom-6 md:h-[min(40rem,calc(100dvh-3rem))] md:w-[min(38rem,calc(100vw-3rem))] md:rounded-2xl md:border md:pt-0 md:pb-0 md:shadow-xl",
+        "bg-popover text-popover-foreground ease-drawer fixed inset-0 z-40 m-0 flex size-full max-h-none max-w-none origin-bottom-right flex-col overflow-hidden border-0 p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-sm transition-[opacity,translate,scale] duration-300 outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:opacity-0 motion-safe:max-md:data-ending-style:translate-y-full motion-safe:max-md:data-starting-style:translate-y-full md:inset-auto md:right-6 md:bottom-6 md:h-[min(40rem,calc(100dvh-3rem))] md:w-[min(38rem,calc(100vw-3rem))] md:rounded-4xl md:border md:pt-0 md:pb-0 md:shadow-2xl motion-safe:md:data-ending-style:translate-y-4 motion-safe:md:data-ending-style:scale-95 motion-safe:md:data-starting-style:translate-y-4 motion-safe:md:data-starting-style:scale-95",
         className
       )}
       {...props}
@@ -47,13 +47,13 @@ function DockedDialogHeader({
   closeLabel: string;
 }) {
   return (
-    <div className="max-md:window-drag max-md:pl-window-buttons-4 flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
-      <DialogTitlePrimitive className="truncate text-sm font-medium">
+    <div className="max-md:window-drag max-md:pl-window-buttons-4 flex h-14 shrink-0 items-center justify-between gap-2 px-4">
+      <DialogTitlePrimitive className="font-heading truncate text-lg font-semibold">
         {children}
       </DialogTitlePrimitive>
       <DialogClose
         aria-label={closeLabel}
-        render={<Button size="icon-sm" variant="ghost" />}
+        render={<Button size="icon-sm" variant="secondary" />}
       >
         <RiCloseLine aria-hidden="true" />
       </DialogClose>

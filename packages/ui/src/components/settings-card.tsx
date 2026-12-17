@@ -15,7 +15,7 @@ export function SettingsCard({ className, ...props }: ComponentProps<"div">) {
         render={<div {...props} />}
         className={cn(
           "*:data-[slot=field]:grid *:data-[slot=field]:gap-x-8 *:data-[slot=field]:gap-y-2 *:data-[slot=field]:px-5 *:data-[slot=field]:py-4",
-          "@xl:*:data-[slot=field]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] @xl:*:data-[slot=field]:items-center",
+          "@xl:*:data-[slot=field]:grid-cols-[minmax(0,1fr)_fit-content(20rem)] @xl:*:data-[slot=field]:items-center",
           className
         )}
       />

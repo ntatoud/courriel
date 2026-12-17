@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
@@ -33,6 +33,21 @@ describe(MailSidebar, () => {
     await expect
       .element(page.getByRole("link", { name: "Bills" }))
       .toBeVisible();
+  });
+
+  it("expands again from beside the buttons of the window, over the list", async () => {
+    const { style } = document.documentElement;
+    style.setProperty("--window-buttons-width", "76px");
+    onTestFinished(() => {
+      style.removeProperty("--window-buttons-width");
+    });
+    await stubMail();
+    await renderMail();
+
+    await userEvent.click(collapse);
+    await userEvent.click(expand);
+
+    await expect.element(collapse).toBeVisible();
   });
 
   it("opens a label from the menu that stands for them when collapsed", async () => {

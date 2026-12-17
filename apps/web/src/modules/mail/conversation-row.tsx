@@ -39,7 +39,7 @@ const useReadAhead = (id: string, folder: string) => {
 
 const Unread = ({ isSelecting }: { readonly isSelecting: boolean }) => (
   <span
-    className={`bg-primary absolute top-4.5 left-4 size-2 rounded-full ${isSelecting ? "opacity-0" : "pointer-fine:group-hover/row:opacity-0"}`}
+    className={`bg-primary absolute top-4.5 left-2 size-2 rounded-full ${isSelecting ? "opacity-0" : "pointer-fine:group-hover/row:opacity-0"}`}
   >
     <span className="sr-only">{m.mail_unread()}</span>
   </span>
@@ -88,7 +88,8 @@ export const ConversationRow = ({
     <ConversationMenu
       row={
         <li
-          className="group/row contain-row relative touch-pan-y"
+          className="group/row contain-row row-separator relative touch-pan-y px-2 py-px"
+          data-selected={isSelected || undefined}
           {...gestures}
         />
       }
@@ -96,7 +97,7 @@ export const ConversationRow = ({
     >
       {sides.length === 0 ? null : <SwipeHint />}
       <Link
-        className={`group-data-swiping/row:bg-background touch-callout-none hover:bg-row-hover group-data-open/row:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex translate-x-(--swipe) flex-col gap-0.5 border-b py-2.5 pr-4 pl-9 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""} ${isSelected ? "bg-row-selected" : ""}`}
+        className={`group-data-swiping/row:bg-background touch-callout-none hover:bg-row-hover active:bg-row-hover group-data-open/row:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex translate-x-(--swipe) flex-col gap-0.5 rounded-xl py-2.5 pr-2 pl-7 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""} ${isSelected ? "bg-row-selected" : ""}`}
         onClick={(event) => {
           if (isSelecting && window.matchMedia(TOUCH).matches) {
             event.preventDefault();

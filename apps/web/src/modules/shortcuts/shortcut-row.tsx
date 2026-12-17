@@ -114,6 +114,7 @@ export const ShortcutRow = ({
           {hotkey === null ? null : (
             <Button
               aria-label={m.shortcuts_remove({ name })}
+              className="text-muted-foreground"
               onClick={remove}
               size="icon-sm"
               variant="ghost"
