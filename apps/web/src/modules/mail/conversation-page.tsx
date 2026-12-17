@@ -38,12 +38,6 @@ const Messages = ({
 
   const { folders, messages, subject } = conversation;
 
-  const last = pipe(
-    messages,
-    Arr.findLast(({ draft }) => !draft),
-    Option.getOrUndefined
-  );
-
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -74,9 +68,6 @@ const Messages = ({
           </li>
         ))}
       </ol>
-      {last === undefined ? null : (
-        <ReplyBar email={email} folder={folder} message={last} />
-      )}
     </article>
   );
 };
@@ -88,6 +79,13 @@ const summaryOf = ({ folders, id, messages }: Conversation) => ({
   unread: messages.some(({ unread }) => unread),
 });
 
+const lastSentOf = ({ messages }: Conversation) =>
+  pipe(
+    messages,
+    Arr.findLast(({ draft }) => !draft),
+    Option.getOrUndefined
+  );
+
 export const ConversationPage = ({
   folder,
   id,
@@ -98,6 +96,8 @@ export const ConversationPage = ({
   const account = useQuery(api.mail.account.queryOptions());
   const email = account.data?.email ?? "";
   const { data: conversation } = useQuery(conversationQuery(folder, id));
+
+  const last = conversation && lastSentOf(conversation);
 
   return (
     <>
@@ -115,6 +115,9 @@ export const ConversationPage = ({
           <Skeleton aria-hidden="true" className="h-8 w-44" />
         ) : (
           <TriageBar conversations={[summaryOf(conversation)]} />
+        )}
+        {last === undefined ? null : (
+          <ReplyBar email={email} folder={folder} message={last} />
         )}
       </div>
       <div

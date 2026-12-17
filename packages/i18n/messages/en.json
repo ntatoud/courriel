@@ -120,6 +120,7 @@
   "mail_bcc_details": "Bcc {names}",
   "mail_message_expand": "Show the message from {name}",
   "mail_message_collapse": "Hide the message from {name}",
+  "mail_message_actions": "Actions for the message from {name}",
   "mail_quote": "Show quoted text",
   "mail_attachment_download": "Download {name}",
   "mail_unsubscribe": "Unsubscribe",
