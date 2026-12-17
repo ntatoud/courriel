@@ -6,7 +6,6 @@ import {
   ComboboxChipRemove,
   ComboboxChips as ComboboxChipsPrimitive,
   ComboboxContent as ComboboxContentPrimitive,
-  ComboboxEmpty as ComboboxEmptyPrimitive,
   ComboboxInput as ComboboxInputPrimitive,
   ComboboxItem as ComboboxItemPrimitive,
   ComboboxItemIndicator,
@@ -14,39 +13,6 @@ import {
 } from "@ui-sdk/react/combobox";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
-
-import { InputGroup, inputGroupInputClassName } from "@courriel/ui/input-group";
-
-import { ComboboxInputButtons } from "#/lib/combobox-input-buttons.tsx";
-
-function ComboboxInput({
-  className,
-  disabled = false,
-  showTrigger = true,
-  showClear = false,
-  size = "md",
-  ...props
-}: Omit<ComponentProps<typeof ComboboxInputPrimitive>, "className" | "size"> & {
-  className?: string | undefined;
-  showTrigger?: boolean;
-  showClear?: boolean;
-  size?: NonNullable<ComponentProps<typeof InputGroup>["size"]>;
-}) {
-  return (
-    <InputGroup size={size} className={cn("w-auto", className)}>
-      <ComboboxInputPrimitive
-        className={inputGroupInputClassName}
-        disabled={disabled}
-        {...props}
-      />
-      <ComboboxInputButtons
-        disabled={disabled}
-        showClear={showClear}
-        showTrigger={showTrigger}
-      />
-    </InputGroup>
-  );
-}
 
 /** With `multiple`: the chosen values, each a `ComboboxChip`, then a `ComboboxChipsInput`, on as many lines as they need. */
 function ComboboxChips({
@@ -160,22 +126,7 @@ function ComboboxItem<Value = string>({
   );
 }
 
-function ComboboxEmpty({
-  className,
-  ...props
-}: WithClassName<ComponentProps<typeof ComboboxEmptyPrimitive>>) {
-  return (
-    <ComboboxEmptyPrimitive
-      className={cn(
-        "text-muted-foreground w-full justify-center text-center text-sm data-empty:flex data-empty:py-2",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-export type WithClassName<Props> = Omit<Props, "className" | "children"> & {
+type WithClassName<Props> = Omit<Props, "className" | "children"> & {
   className?: string | undefined;
   children?: ReactNode;
 };
@@ -185,8 +136,6 @@ export {
   ComboboxChips,
   ComboboxChipsInput,
   ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
   ComboboxItem,
   ComboboxList,
 };

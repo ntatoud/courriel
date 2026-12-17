@@ -12,7 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@courriel/ui/dialog";
 import {
   Drawer,
@@ -21,7 +20,6 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-  DrawerTrigger,
   useDrawerController,
 } from "@courriel/ui/drawer";
 import type { DrawerController } from "@courriel/ui/drawer";
@@ -177,25 +175,6 @@ function ResponsiveDialogDescription(props: PartProps) {
   );
 }
 
-/**
- * Opens the dialog of `controller` with `payload`. Placed inside another
- * dialog, it stacks the new one on top, so closing it goes back to the first.
- */
-function ResponsiveDialogTrigger<Payload>({
-  children,
-  ...options
-}: {
-  className: string;
-  children?: ReactNode;
-  controller: ResponsiveDialogController<Payload>;
-  disabled?: boolean;
-  payload?: Payload;
-}) {
-  const Trigger = useIsMobile() ? DrawerTrigger : DialogTrigger;
-
-  return <Trigger {...options}>{children}</Trigger>;
-}
-
 /** A drawer's controller, which a dialog takes too: the one the dialog is created with keeps working across sizes. */
 const useResponsiveDialogController = useDrawerController;
 
@@ -208,8 +187,5 @@ export {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
   useResponsiveDialogController,
 };
-
-export type { ResponsiveDialogController };

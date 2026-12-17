@@ -5,12 +5,11 @@ import { fieldErrorClassName } from "@courriel/ui/field";
 
 import { textsOf } from "#/messages.ts";
 import type { Message } from "#/messages.ts";
-import { textSize } from "#/size.ts";
 import type { useFieldControl } from "#/use-field-control.ts";
 
 type Control = Pick<
   ReturnType<typeof useFieldControl>,
-  "errorId" | "invalid" | "size" | "errors"
+  "errorId" | "invalid" | "errors"
 >;
 
 /** One message as text, several as a list, in the current Language; the same message twice is said once. */
@@ -37,26 +36,25 @@ export function ErrorMessages({
  * focus does not move. The live region of a `FieldError` would say it a second time.
  */
 export function ErrorText({
-  className,
   children,
   id,
-}: Pick<ComponentProps<"div">, "className" | "children" | "id">) {
+}: Pick<ComponentProps<"div">, "children" | "id">) {
   return (
-    <div id={id} className={cn(fieldErrorClassName, className)}>
+    <div id={id} className={cn(fieldErrorClassName, "text-sm")}>
       {children}
     </div>
   );
 }
 
 export function FieldControlError({ control }: Readonly<{ control: Control }>) {
-  const { errorId, invalid, size, errors } = control;
+  const { errorId, invalid, errors } = control;
 
   if (!invalid) {
     return null;
   }
 
   return (
-    <ErrorText id={errorId} className={textSize[size]}>
+    <ErrorText id={errorId}>
       <ErrorMessages errors={errors} />
     </ErrorText>
   );

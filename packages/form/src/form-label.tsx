@@ -4,7 +4,6 @@ import type { ComponentProps } from "react";
 import { FieldLabel } from "@courriel/ui/field";
 
 import { useRequiredFieldLayout } from "#/form-field.tsx";
-import { textSize } from "#/size.ts";
 
 export function FormLabel({
   className,
@@ -13,11 +12,7 @@ export function FormLabel({
   const layout = useRequiredFieldLayout("field.Label");
 
   return (
-    // oxlint-disable-next-line shadcn/require-static-classes -- the linter reads no import; textSize is a map of static classes
-    <FieldLabel
-      htmlFor={layout.id}
-      className={cn(textSize[layout.size], className)}
-    >
+    <FieldLabel htmlFor={layout.id} className={cn("text-sm", className)}>
       {children}
     </FieldLabel>
   );

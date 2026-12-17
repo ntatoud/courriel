@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  createAlertDialogController,
   createConfirm,
   AlertDialogBackdrop as AlertDialogBackdropPrimitive,
   AlertDialogClose,
@@ -69,19 +68,6 @@ function AlertDialogFooter({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-function AlertDialogMedia({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "bg-muted mb-2 inline-flex size-16 items-center justify-center rounded-2xl sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 /** @systomic-allow className layout */
 function AlertDialogTitle({
   className,
@@ -115,11 +101,6 @@ function AlertDialogDescription({
       {...props}
     />
   );
-}
-
-/** Not a Close part: the caller decides when the dialog closes, such as once a request has succeeded. */
-function AlertDialogAction({ ...props }: ComponentProps<typeof Button>) {
-  return <Button data-slot="alert-dialog-action" {...props} />;
 }
 
 /** The Close part that answers yes to a `useConfirm` question: its `value` is `confirm`. With an `href`, it is a link that also opens it in a new tab. */
@@ -170,24 +151,14 @@ function AlertDialogCancel({
 }
 
 export {
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogConfirm,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogTitle,
 };
-
-/** The controller of an alert dialog its component creates once: open it from a menu item or any code (ui-sdk controllers). */
-function useAlertDialogController() {
-  return useState(createAlertDialogController)[0];
-}
-
-/** What `useAlertDialogController` gives: pass it to `AlertDialog` and call its `open()`. */
-type AlertDialogController = ReturnType<typeof createAlertDialogController>;
 
 /**
  * A question its component creates once: `await confirm(payload)` opens the alert dialog given `confirm.controller`,
@@ -199,8 +170,8 @@ function useConfirm<Payload>() {
 
 type Confirm<Payload> = ReturnType<typeof createConfirm<Payload>>;
 
-export { useAlertDialogController, useConfirm };
+export { useConfirm };
 
-export type { AlertDialogController, Confirm };
+export type { Confirm };
 
 export { AlertDialog, AlertDialogTrigger } from "@ui-sdk/react/alert-dialog";

@@ -9,7 +9,6 @@ import {
   MenuItem as MenuItemPrimitive,
   MenuRadioItem as MenuRadioItemPrimitive,
   MenuSeparator as MenuSeparatorPrimitive,
-  MenuShortcut as MenuShortcutPrimitive,
   MenuSubContent as MenuSubContentPrimitive,
   MenuSubTrigger as MenuSubTriggerPrimitive,
 } from "@ui-sdk/react/menu";
@@ -171,22 +170,7 @@ function MenuSeparator({
   );
 }
 
-function MenuShortcut({
-  className,
-  ...props
-}: WithClassName<ComponentProps<typeof MenuShortcutPrimitive>>) {
-  return (
-    <MenuShortcutPrimitive
-      className={cn(
-        "text-muted-foreground group-data-highlighted/menu-item:text-accent-foreground ml-auto text-xs tracking-widest",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-export type WithClassName<Props> = Omit<Props, "className" | "children"> & {
+type WithClassName<Props> = Omit<Props, "className" | "children"> & {
   className?: string | undefined;
   children?: ReactNode;
 };
@@ -199,7 +183,6 @@ export {
   MenuItem,
   MenuRadioItem,
   MenuSeparator,
-  MenuShortcut,
   MenuSubContent,
   MenuSubTrigger,
 };

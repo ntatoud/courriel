@@ -1,73 +1,14 @@
 import {
   Field as FieldPrimitive,
   FieldDescription as FieldDescriptionPrimitive,
-  FieldError as FieldErrorPrimitive,
-  FieldGroup as FieldGroupPrimitive,
   FieldLabel as FieldLabelPrimitive,
-  FieldLegend as FieldLegendPrimitive,
-  FieldSet as FieldSetPrimitive,
 } from "@ui-sdk/react/field";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 import { labelClassName } from "@courriel/ui/label";
-import { Separator } from "@courriel/ui/separator";
-
-function FieldSet({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof FieldSetPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <FieldSetPrimitive
-      className={cn(
-        "flex flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function FieldLegend({
-  className,
-  variant = "legend",
-  ...props
-}: Omit<ComponentProps<typeof FieldLegendPrimitive>, "className"> & {
-  className?: string | undefined;
-  variant?: "legend" | "label";
-}) {
-  return (
-    <FieldLegendPrimitive
-      data-variant={variant}
-      className={cn(
-        "mb-3 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function FieldGroup({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof FieldGroupPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <FieldGroupPrimitive
-      className={cn(
-        "group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
-        className
-      )}
-      {...props}
-    />
-  );
-}
 
 const fieldVariants = cva(
   "group/field data-invalid:text-destructive flex w-full gap-3",
@@ -99,19 +40,6 @@ function Field({
     <FieldPrimitive
       data-orientation={orientation}
       className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
-  );
-}
-
-function FieldContent({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="field-content"
-      className={cn(
-        "group/field-content flex flex-1 flex-col gap-1 leading-snug",
-        className
-      )}
       {...props}
     />
   );
@@ -168,64 +96,6 @@ function FieldDescription({
   );
 }
 
-function FieldSeparator({
-  children,
-  className,
-  ...props
-}: ComponentProps<"div"> & {
-  children?: ReactNode;
-}) {
-  const hasContent = Boolean(children);
-
-  return (
-    <div
-      data-slot="field-separator"
-      data-content={hasContent}
-      className={cn(
-        "relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2",
-        className
-      )}
-      {...props}
-    >
-      <Separator className="absolute inset-0 top-1/2" />
-      {hasContent && (
-        <span
-          className="bg-background text-muted-foreground relative mx-auto block w-fit px-2"
-          data-slot="field-separator-content"
-        >
-          {children}
-        </span>
-      )}
-    </div>
-  );
-}
-
 const fieldErrorClassName = "text-sm font-normal text-destructive";
 
-function FieldError({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof FieldErrorPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <FieldErrorPrimitive
-      className={cn(fieldErrorClassName, className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  fieldErrorClassName,
-  Field,
-  FieldLabel,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-  FieldContent,
-  FieldTitle,
-};
+export { fieldErrorClassName, Field, FieldLabel, FieldDescription, FieldTitle };

@@ -5,7 +5,6 @@ import { useFieldContext } from "#/context.ts";
 import { useFormFieldLayout } from "#/form-field.tsx";
 import { toMessage } from "#/messages.ts";
 import type { Message } from "#/messages.ts";
-import type { Size } from "#/size.ts";
 
 function describedByOf(ids: readonly (string | false)[]) {
   const shown = ids.filter((id) => id !== false);
@@ -21,12 +20,11 @@ interface FieldControl<Value> {
   readonly field: ReturnType<typeof useFieldContext<Value>>;
   readonly id: string;
   readonly invalid: boolean;
-  readonly size: Size;
 }
 
 /**
- * What a field component wires to its control: the field of its `form.AppField`, the id and size of its `field.Root`
- * (its own id and `md` on its own), and its errors, shown once the field is touched; a submit touches every field.
+ * What a field component wires to its control: the field of its `form.AppField`, the id of its `field.Root`
+ * (its own without one), and its errors, shown once the field is touched; a submit touches every field.
  * `describedBy` names its `field.Description`, or its errors while they show, which take the description's place.
  */
 export function useFieldControl<Value = string>() {
@@ -35,7 +33,6 @@ export function useFieldControl<Value = string>() {
   const ownId = useId();
   const layout = useFormFieldLayout();
   const id = layout?.id ?? ownId;
-  const size = layout?.size ?? "md";
   const errorId = `${id}-error`;
   const invalid = meta.isTouched && !meta.isValid;
 
@@ -58,6 +55,5 @@ export function useFieldControl<Value = string>() {
     field,
     id,
     invalid,
-    size,
   } satisfies FieldControl<Value>;
 }

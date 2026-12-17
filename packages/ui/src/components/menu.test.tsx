@@ -12,7 +12,6 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
-  MenuShortcut,
   MenuSub,
   MenuSubContent,
   MenuSubTrigger,
@@ -20,12 +19,7 @@ import {
 } from "@courriel/ui/menu";
 
 async function setup(onRename: () => void = vi.fn<() => void>()) {
-  const renameItem = (
-    <MenuItem onSelect={onRename}>
-      Rename
-      <MenuShortcut>F2</MenuShortcut>
-    </MenuItem>
-  );
+  const renameItem = <MenuItem onSelect={onRename}>Rename</MenuItem>;
 
   const sortGroup = (
     <MenuRadioGroup defaultValue="asc">

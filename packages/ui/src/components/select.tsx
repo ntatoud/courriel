@@ -3,10 +3,8 @@
 import { RiArrowDownSLine, RiCheckLine } from "@remixicon/react";
 import {
   SelectContent as SelectContentPrimitive,
-  SelectGroupLabel as SelectGroupLabelPrimitive,
   SelectItem as SelectItemPrimitive,
   SelectItemIndicator,
-  SelectSeparator as SelectSeparatorPrimitive,
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue as SelectValuePrimitive,
 } from "@ui-sdk/react/select";
@@ -86,18 +84,6 @@ function SelectContent({
   );
 }
 
-function SelectGroupLabel({
-  className,
-  ...props
-}: WithClassName<ComponentProps<typeof SelectGroupLabelPrimitive>>) {
-  return (
-    <SelectGroupLabelPrimitive
-      className={cn("text-muted-foreground px-3 py-2.5 text-xs", className)}
-      {...props}
-    />
-  );
-}
-
 function SelectItem<Value = string>({
   className,
   children,
@@ -123,32 +109,10 @@ function SelectItem<Value = string>({
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: WithClassName<ComponentProps<typeof SelectSeparatorPrimitive>>) {
-  return (
-    <SelectSeparatorPrimitive
-      className={cn(
-        "bg-border pointer-events-none -mx-1.5 my-1.5 h-px",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-export type WithClassName<Props> = Omit<Props, "className"> & {
+type WithClassName<Props> = Omit<Props, "className"> & {
   className?: string | undefined;
 };
 
-export {
-  SelectContent,
-  SelectGroupLabel,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-};
+export { SelectContent, SelectItem, SelectTrigger, SelectValue };
 
 export { Select, SelectGroup } from "@ui-sdk/react/select";

@@ -1,12 +1,22 @@
-import { cn } from "cn";
+import type { ReactNode } from "react";
 
-import { Select, SelectTrigger, SelectValue } from "@courriel/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@courriel/ui/select";
 
 import { FieldControlError } from "#/field-control-error.tsx";
-import type { SelectOption } from "#/field-option.ts";
-import { FormSelectOptions } from "#/form-select-options.tsx";
-import { textSize } from "#/size.ts";
 import { useFieldControl } from "#/use-field-control.ts";
+
+interface SelectOption {
+  readonly value: string;
+  readonly label: string;
+  /** Drawn before the label, in the list and once chosen. */
+  readonly icon?: ReactNode;
+}
 
 const selectedValue = <SelectValue />;
 
@@ -39,7 +49,7 @@ export function FormSelectField({
   noneLabel?: string;
 }>) {
   const control = useFieldControl();
-  const { field, id, size, invalid, describedBy } = control;
+  const { field, id, invalid, describedBy } = control;
 
   const items = itemsOf(options, noneLabel);
   const chosen = items.find(({ value }) => value === field.state.value);
@@ -62,16 +72,21 @@ export function FormSelectField({
       >
         <SelectTrigger
           id={id}
-          size={size}
-          // oxlint-disable-next-line shadcn/require-static-classes -- the linter reads no import; textSize is a map of static classes
-          className={cn("w-full", textSize[size], "pointer-coarse:text-base")}
+          className="w-full text-sm pointer-coarse:text-base"
           aria-invalid={invalid}
           aria-describedby={describedBy}
         >
           {chosen?.icon}
           {selectedValue}
         </SelectTrigger>
-        <FormSelectOptions options={items} />
+        <SelectContent>
+          {items.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.icon}
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
       <FieldControlError control={control} />
     </>

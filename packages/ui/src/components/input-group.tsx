@@ -6,7 +6,6 @@ import type { ComponentProps } from "react";
 
 import { Button } from "@courriel/ui/button";
 import { Input, inputVariants } from "@courriel/ui/input";
-import { Textarea } from "@courriel/ui/textarea";
 
 const inputGroupVariants = cva("", {
   defaultVariants: { size: "md" },
@@ -122,18 +121,6 @@ function InputGroupButton({
   );
 }
 
-function InputGroupText({ className, ...props }: ComponentProps<"span">) {
-  return (
-    <span
-      className={cn(
-        "text-muted-foreground flex items-center gap-2 text-sm group-data-[size=sm]/input-group:text-[0.8rem] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 const controlClassName =
   "h-full flex-1 rounded-none md:group-data-[size=sm]/input-group:text-[0.8rem] border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent";
 
@@ -147,27 +134,10 @@ function InputGroupInput({
   return <Input className={cn(controlClassName, className)} {...props} />;
 }
 
-function InputGroupTextarea({
-  className,
-  ...props
-}: ComponentProps<typeof Textarea>) {
-  return (
-    <Textarea
-      className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2.5 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 md:group-data-[size=sm]/input-group:text-[0.8rem] dark:bg-transparent dark:disabled:bg-transparent",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 export {
   inputGroupInputClassName,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupText,
   InputGroupInput,
-  InputGroupTextarea,
 };

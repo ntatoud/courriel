@@ -98,26 +98,18 @@ function useAnnouncer(form: FormApi) {
 
 type Announce = ReturnType<typeof useAnnouncer>["announce"];
 
-/**
- * Shows `error` on its field, as a refused submit does, for a request the form sends outside `onSubmit`.
- * It is a server error set on the field itself, which an edit of that field clears (`useFieldControl`).
- * Not through the form's `setErrorMap`: the form clears its own server errors when any field blurs,
- * as the field the submit came from does when the focus moves to the refused one.
- */
-export function showFieldRefused(form: AnyFormApi, error: FieldRefusedError) {
-  form.setFieldMeta(error.field, (meta) => ({
-    ...meta,
-    errorMap: { ...meta.errorMap, onServer: error.message },
-  }));
-}
-
 function refuseField(
   form: FormApi,
   announce: Announce,
   element: HTMLFormElement,
   error: FieldRefusedError
 ) {
-  showFieldRefused(form, error);
+  // WARNING: not `form.setErrorMap`: the form clears its own server errors when any field blurs, this one too.
+  const anyForm: AnyFormApi = form;
+  anyForm.setFieldMeta(error.field, (meta) => ({
+    ...meta,
+    errorMap: { ...meta.errorMap, onServer: error.message },
+  }));
   requestAnimationFrame(() => {
     const control = element.querySelector<HTMLElement>(
       `[name="${CSS.escape(error.field)}"]`

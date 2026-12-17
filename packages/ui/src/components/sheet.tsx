@@ -3,7 +3,6 @@
 import {
   DrawerBackdrop as SheetBackdropPrimitive,
   DrawerContent as SheetContentPrimitive,
-  DrawerDescription as SheetDescriptionPrimitive,
   DrawerTitle as SheetTitlePrimitive,
 } from "@ui-sdk/react/drawer";
 import { cn } from "cn";
@@ -42,26 +41,6 @@ function SheetContent({
   );
 }
 
-function SheetHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-6", className)}
-      {...props}
-    />
-  );
-}
-
-function SheetFooter({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-6", className)}
-      {...props}
-    />
-  );
-}
-
 function SheetTitle({
   className,
   ...props
@@ -79,21 +58,7 @@ function SheetTitle({
   );
 }
 
-function SheetDescription({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof SheetDescriptionPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <SheetDescriptionPrimitive
-      className={cn("text-muted-foreground text-sm", className)}
-      {...props}
-    />
-  );
-}
-
-export { SheetContent, SheetHeader, SheetFooter, SheetTitle, SheetDescription };
+export { SheetContent, SheetTitle };
 
 export {
   Drawer as Sheet,

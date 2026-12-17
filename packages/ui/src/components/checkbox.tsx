@@ -1,7 +1,6 @@
 import { RiCheckLine, RiSubtractLine } from "@remixicon/react";
 import {
   Checkbox as CheckboxPrimitive,
-  CheckboxGroup as CheckboxGroupPrimitive,
   CheckboxIndicator,
 } from "@ui-sdk/react/checkbox";
 import { cn } from "cn";
@@ -36,18 +35,4 @@ function Checkbox({
   );
 }
 
-function CheckboxGroup({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof CheckboxGroupPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <CheckboxGroupPrimitive
-      className={cn("flex flex-col gap-3", className)}
-      {...props}
-    />
-  );
-}
-
-export { Checkbox, CheckboxGroup };
+export { Checkbox };

@@ -6,12 +6,10 @@ import type { ComponentProps } from "react";
 import { Field } from "@courriel/ui/field";
 
 import { useFieldContext } from "#/context.ts";
-import type { Size } from "#/size.ts";
 
 interface FieldLayout {
   id: string;
   invalid: boolean;
-  size: Size;
   descriptionId: string;
   hasDescription: boolean;
   setHasDescription: (has: boolean) => void;
@@ -35,13 +33,9 @@ export function useRequiredFieldLayout(part: string) {
 }
 
 export function FormField({
-  size = "md",
   className,
   children,
-}: { size?: Size } & Pick<
-  ComponentProps<typeof Field>,
-  "className" | "children"
->) {
+}: Pick<ComponentProps<typeof Field>, "className" | "children">) {
   const field = useFieldContext();
 
   const invalid = useSelector(
@@ -58,7 +52,6 @@ export function FormField({
     id,
     invalid,
     setHasDescription,
-    size,
   };
 
   return (

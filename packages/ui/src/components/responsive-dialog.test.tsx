@@ -4,6 +4,8 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { Button } from "@courriel/ui/button";
+import { DialogTrigger } from "@courriel/ui/dialog";
+import { DrawerTrigger } from "@courriel/ui/drawer";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -11,9 +13,9 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
   useResponsiveDialogController,
 } from "@courriel/ui/responsive-dialog";
+import { useIsMobile } from "@courriel/ui/use-mobile";
 
 const onOpenChange = vi.fn<(open: boolean) => void>();
 
@@ -183,6 +185,7 @@ describe("the ResponsiveDialog, opened with a payload", () => {
 function Stacked() {
   const [open, setOpen] = useState(false);
   const child = useResponsiveDialogController();
+  const Trigger = useIsMobile() ? DrawerTrigger : DialogTrigger;
 
   return (
     <>
@@ -198,9 +201,7 @@ function Stacked() {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Details</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
-          <ResponsiveDialogTrigger className="" controller={child}>
-            Edit
-          </ResponsiveDialogTrigger>
+          <Trigger controller={child}>Edit</Trigger>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
       <ResponsiveDialog controller={child}>

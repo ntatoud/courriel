@@ -2,7 +2,6 @@
 
 import {
   PopoverContent as PopoverContentPrimitive,
-  PopoverDescription as PopoverDescriptionPrimitive,
   PopoverTitle as PopoverTitlePrimitive,
 } from "@ui-sdk/react/popover";
 import { cn } from "cn";
@@ -25,16 +24,6 @@ function PopoverContent({
   );
 }
 
-function PopoverHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="popover-header"
-      className={cn("flex flex-col gap-1 text-sm", className)}
-      {...props}
-    />
-  );
-}
-
 function PopoverTitle({
   className,
   ...props
@@ -49,20 +38,6 @@ function PopoverTitle({
   );
 }
 
-function PopoverDescription({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof PopoverDescriptionPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <PopoverDescriptionPrimitive
-      className={cn("text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
-export { PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle };
+export { PopoverContent, PopoverTitle };
 
 export { Popover, PopoverClose, PopoverTrigger } from "@ui-sdk/react/popover";

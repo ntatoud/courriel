@@ -6,7 +6,6 @@ import { render } from "vitest-browser-react";
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogConfirm,
   AlertDialogContent,
@@ -37,16 +36,16 @@ function DeleteUser(props: Readonly<{ onDelete: () => void }>) {
     return (
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" onClick={props.onDelete}>
+        <Button variant="destructive" onClick={props.onDelete}>
           Delete
-        </AlertDialogAction>
-        <AlertDialogAction
+        </Button>
+        <Button
           onClick={() => {
             setOpen(false);
           }}
         >
           Done
-        </AlertDialogAction>
+        </Button>
       </AlertDialogFooter>
     );
   }
