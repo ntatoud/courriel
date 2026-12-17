@@ -10,6 +10,7 @@ import {
   withFewer,
 } from "#/modules/mail/hidden-drafts.ts";
 import type { DraftHome } from "#/modules/mail/hidden-drafts.ts";
+import { isReadDue } from "#/modules/mail/mail-queries.ts";
 import { conversationKey, redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 interface Discarded {
@@ -32,14 +33,11 @@ export const conversationOf = (
           messages.some(({ messageId }) => messageId === replaces)
         ) ?? null);
 
-const isReadAgain = ({ state }: Query) =>
-  state.data !== undefined && state.fetchStatus !== "idle";
-
 // WARNING: a list being read keeps the pages it had when it started, and writes them back over what is drawn meanwhile.
 const redrawListsAnew = (queryClient: QueryClient, account: string) => {
   const reads = new Set(
     queryClient.getQueryCache().findAll({
-      predicate: isReadAgain,
+      predicate: isReadDue,
       queryKey: api.mail.conversations.key({
         input: { query: { account } },
         type: "query",

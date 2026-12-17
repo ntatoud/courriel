@@ -3,7 +3,7 @@ import {
   keepPreviousData,
   queryOptions,
 } from "@tanstack/react-query";
-import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { InfiniteData, Query, QueryClient } from "@tanstack/react-query";
 
 import type { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
@@ -34,6 +34,13 @@ const reading = {
     !isRefused(state.error),
   retry: retryRead,
 };
+
+export const isLoaded = ({ state }: Query) => state.data !== undefined;
+
+/** Whether what is shown is being read again, or is to be: drawing a change in it makes TanStack Query forget that. */
+export const isReadDue = (query: Query) =>
+  isLoaded(query) &&
+  (query.state.isInvalidated || query.state.fetchStatus !== "idle");
 
 export const foldersQuery = (account: string) => {
   const input = { query: { account } };

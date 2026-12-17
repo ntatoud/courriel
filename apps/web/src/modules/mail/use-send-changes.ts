@@ -8,16 +8,14 @@ import { useMutation } from "@courriel/effect-query/use-mutation";
 import { api } from "#/lib/api.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { showChange } from "#/modules/mail/mail-cache.ts";
-import { foldersQuery } from "#/modules/mail/mail-queries.ts";
+import {
+  foldersQuery,
+  isLoaded,
+  isReadDue,
+} from "#/modules/mail/mail-queries.ts";
 
 const isExact = ({ _tag }: Change["action"]) =>
   _tag === "MarkRead" || _tag === "Star";
-
-const isLoaded = ({ state }: Query) => state.data !== undefined;
-
-const isReadDue = (query: Query) =>
-  isLoaded(query) &&
-  (query.state.isInvalidated || query.state.fetchStatus !== "idle");
 
 // WARNING: TanStack Query forgets that a list is outdated once a change shows in it: the lists to read again are kept here.
 const outdated = new WeakSet<Query>();
