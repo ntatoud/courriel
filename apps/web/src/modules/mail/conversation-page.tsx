@@ -49,7 +49,7 @@ const Messages = ({
       </header>
       <ol className="flex flex-col gap-3">
         {draftsThenNewest(conversation).map((message) => (
-          <li data-draft={message.draft || undefined} key={message.uid}>
+          <li key={message.uid}>
             <MessageCard
               folder={folder}
               defaultOpen={

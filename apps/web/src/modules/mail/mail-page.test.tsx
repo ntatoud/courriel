@@ -1,3 +1,4 @@
+import { Deferred, Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -7,6 +8,7 @@ import {
   answers,
   bills,
   CONVERSATIONS,
+  grace,
   me,
   message,
   renderMail,
@@ -41,13 +43,48 @@ const openMessage = async (parts: {
 const SHORT = 200;
 const TALL = 600;
 
-const bodyOf = (height: number) =>
-  `<p style="height:${String(height)}px">Booked</p>`;
+const DESKTOP = [1280, 800] as const;
 
-const frameHeights = () =>
-  [...document.querySelectorAll("article iframe")].map(
-    ({ clientHeight }) => clientHeight
+const linus = { address: "linus@example.com", name: "Linus" };
+
+const sized = (
+  from: typeof me,
+  height: number,
+  { draft = false, uid }: { readonly draft?: boolean; readonly uid: number }
+) => ({
+  ...message,
+  attachments: [],
+  draft,
+  from,
+  html: `<p style="height:${String(height)}px">Booked</p>`,
+  uid,
+  unread: false,
+});
+
+const fittedHeights = () =>
+  [...document.querySelectorAll<HTMLIFrameElement>("article iframe")].map(
+    ({ clientHeight, contentDocument }) =>
+      contentDocument?.documentElement.scrollHeight === clientHeight
+        ? contentDocument.querySelector("p")?.clientHeight
+        : undefined
   );
+
+const names = () =>
+  page
+    .getByRole("button", { name: /^(?:Hide|Show) the message from/u })
+    .elements()
+    .map(({ ariaLabel }) => ariaLabel?.replace(" the message from", ""));
+
+const scrollToEnd = async () => {
+  const scrolled = Effect.runSync(Deferred.make<undefined>());
+  const scroller = document.querySelector("[data-slot=conversation]");
+
+  scroller?.addEventListener("scroll", () => {
+    Effect.runSync(Deferred.succeed(scrolled, undefined));
+  });
+  scroller?.scrollTo({ top: scroller.scrollHeight });
+  await Effect.runPromise(Deferred.await(scrolled));
+};
 
 const submit = async (password: string) => {
   await userEvent.fill(page.getByLabelText("Gmail address"), me.address);
@@ -296,35 +333,90 @@ describe(ConversationPage, () => {
   });
 
   it.each([
-    { drafts: [], title: "the newest message" },
     {
-      drafts: [
-        {
-          ...message,
-          draft: true,
-          from: me,
-          html: bodyOf(SHORT),
-          uid: 902,
-        },
+      after: [sized(grace, 200, { uid: 901 }), sized(linus, 600, { uid: 902 })],
+      before: [sized(grace, 200, { uid: 901 })],
+      heights: [600, 200],
+      read: "Grace Hopper",
+      shown: ["Hide Linus", "Hide Grace Hopper", "Show Linus"],
+      title: "the newest message as another arrives",
+    },
+    {
+      after: [
+        sized(grace, 600, { uid: 901 }),
+        sized(me, 60, { draft: true, uid: 902 }),
+        sized(linus, 600, { uid: 903 }),
       ],
-      title: "a message under a draft",
+      before: [
+        sized(grace, 600, { uid: 901 }),
+        sized(me, 60, { draft: true, uid: 902 }),
+      ],
+      heights: [60, 600, 600],
+      read: "Grace Hopper",
+      shown: ["Hide me", "Hide Linus", "Hide Grace Hopper", "Show Linus"],
+      title: "a message under a short draft as another arrives",
+    },
+    {
+      after: [
+        sized(grace, 200, { uid: 901 }),
+        sized(me, 450, { draft: true, uid: 902 }),
+        sized(linus, 600, { uid: 903 }),
+      ],
+      before: [
+        sized(grace, 200, { uid: 901 }),
+        sized(me, 450, { draft: true, uid: 902 }),
+      ],
+      heights: [450, 600, 200],
+      read: "me",
+      shown: ["Hide me", "Hide Linus", "Hide Grace Hopper", "Show Linus"],
+      title: "a draft that fills the view as a message arrives",
+    },
+    {
+      after: [sized(grace, 900, { uid: 901 }), sized(me, 100, { uid: 903 })],
+      before: [
+        sized(grace, 900, { uid: 901 }),
+        sized(me, 300, { draft: true, uid: 902 }),
+      ],
+      heights: [100, 900],
+      isAtEnd: true,
+      read: "Grace Hopper",
+      shown: ["Hide me", "Hide Grace Hopper", "Show Linus"],
+      title: "the end of a message as a longer draft is sent",
+    },
+    {
+      after: [
+        sized(grace, 900, { uid: 901 }),
+        sized(me, 100, { draft: true, uid: 903 }),
+      ],
+      before: [
+        sized(grace, 900, { uid: 901 }),
+        sized(me, 300, { draft: true, uid: 902 }),
+      ],
+      heights: [100, 900],
+      isAtEnd: true,
+      read: "Grace Hopper",
+      shown: ["Hide me", "Hide Grace Hopper", "Show Linus"],
+      title: "the end of a message as a draft is saved shorter",
+    },
+    {
+      after: [sized(grace, 900, { uid: 901 })],
+      before: [
+        sized(grace, 900, { uid: 901 }),
+        sized(me, 300, { draft: true, uid: 902 }),
+      ],
+      heights: [900],
+      isAtEnd: true,
+      read: "Grace Hopper",
+      shown: ["Hide Grace Hopper", "Show Linus"],
+      title: "the end of a message as a draft is deleted",
     },
   ])(
-    "shows one that arrives above the others, $title staying where it is read",
-    async ({ drafts }) => {
-      const older = [
-        { ...message, from: me, uid: 900, unread: false },
-        { ...message, html: bodyOf(SHORT), uid: 901, unread: false },
-      ];
+    "keeps where it is read $title",
+    async ({ after, before, heights, isAtEnd = false, read, shown }) => {
+      await page.viewport(...DESKTOP);
 
-      const arrived = {
-        ...message,
-        from: { address: "linus@example.com", name: "Linus" },
-        html: bodyOf(TALL),
-        uid: 903,
-      };
-
-      let messages = [...older, ...drafts];
+      const oldest = sized(linus, 100, { uid: 900 });
+      let messages = [oldest, ...before];
 
       stubApi(({ path }) => ({
         body:
@@ -335,38 +427,28 @@ describe(ConversationPage, () => {
       }));
       await renderMail("/mail/inbox/900");
 
-      const names = page.getByRole("button", {
-        name: /^(?:Hide|Show) the message from/u,
-      });
-
-      const read = page.getByRole("button", {
-        name: "Hide the message from Grace Hopper",
+      const card = page.getByRole("button", {
+        name: `Hide the message from ${read}`,
       });
 
       const topOf = () =>
-        Math.round(read.element().getBoundingClientRect().top);
+        Math.round(card.element().getBoundingClientRect().top);
 
-      await expect.element(read).toBeVisible();
-      await expect
-        .poll(() => Math.min(...frameHeights()))
-        .toBeGreaterThan(SHORT);
+      await expect.element(card).toBeInTheDocument();
+      await expect.poll(fittedHeights).not.toContain(undefined);
+
+      if (isAtEnd) {
+        await scrollToEnd();
+      }
 
       const top = topOf();
 
-      messages = [...messages, arrived];
+      messages = [oldest, ...after];
       window.dispatchEvent(new Event("visibilitychange"));
 
-      await expect
-        .poll(() => Math.max(...frameHeights()))
-        .toBeGreaterThan(TALL);
-
-      expect(topOf()).toBe(top);
-      expect(names.elements().map(({ ariaLabel }) => ariaLabel)).toStrictEqual([
-        ...drafts.map(() => "Hide the message from me"),
-        "Hide the message from Linus",
-        "Hide the message from Grace Hopper",
-        "Show the message from me",
-      ]);
+      await expect.poll(fittedHeights).toStrictEqual(heights);
+      expect(names()).toStrictEqual(shown);
+      await expect.poll(topOf).toBe(top);
     }
   );
 

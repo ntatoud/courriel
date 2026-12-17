@@ -1,3 +1,5 @@
+import { Array as Arr, Order } from "effect";
+
 export const SCROLLER = "conversation";
 
 const placesIn = (article: HTMLElement, scroller: HTMLElement) => {
@@ -14,7 +16,16 @@ const placesIn = (article: HTMLElement, scroller: HTMLElement) => {
   );
 };
 
-const isSent = ({ dataset }: HTMLElement) => dataset.draft === undefined;
+const byShown = Arr.sortWith(
+  ({
+    shown,
+  }: {
+    readonly item: HTMLElement;
+    readonly shown: number;
+    readonly y: number;
+  }) => shown,
+  Order.flip(Order.Number)
+);
 
 /**
  * Keeps the message being read where it is on screen when one comes in above it, and while that one then grows to the
@@ -27,71 +38,94 @@ export const keepPlace = (article: HTMLElement) => {
 
   let places = placesIn(article, scroller);
   let held: { readonly item: HTMLElement; readonly y: number } | null = null;
-  let left = scroller.scrollTop;
+  let top = scroller.scrollTop;
+  let height = article.offsetHeight;
   let hasRoom = false;
 
   scroller.style.overflowAnchor = "none";
 
-  const makeRoomToReach = (top: number) => {
+  const makeRoomToReach = (target: number) => {
     const { clientHeight } = scroller;
     article.style.paddingBottom = `${clientHeight}px`;
     const furthest = scroller.scrollHeight - 2 * clientHeight;
-    const room = top > 0 ? Math.max(0, top - furthest) : 0;
+    const room = target > 0 ? Math.max(0, target - furthest) : 0;
     article.style.paddingBottom = `${room}px`;
+    height = article.offsetHeight;
     hasRoom = room > 0;
   };
 
-  const inView = (top: number) =>
-    [...places].flatMap(([item, place]) =>
-      place.bottom > top && place.top < top + scroller.clientHeight
-        ? [{ item, y: place.top - top }]
-        : []
-    );
+  const isCutShort = () =>
+    article.offsetHeight < height &&
+    scroller.scrollTop < top &&
+    scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
 
-  const anchorIn = (next: typeof places, top: number) => {
-    const seen = inView(top);
-    const hasArrival = [...next.keys()].some((item) => !places.has(item));
+  const followScroll = () => {
+    if (scroller.scrollTop === top || isCutShort()) {
+      return;
+    }
 
-    if (top !== left || (held !== null && !next.has(held.item))) {
+    held = null;
+    top = scroller.scrollTop;
+
+    if (hasRoom) {
+      makeRoomToReach(top);
+    }
+  };
+
+  const inView = () => {
+    const end = top + scroller.clientHeight;
+
+    return [...places].flatMap(([item, place]) => {
+      const shown = Math.min(place.bottom, end) - Math.max(place.top, top);
+
+      return shown > 0 ? [{ item, shown, y: place.top - top }] : [];
+    });
+  };
+
+  const anchorIn = (next: typeof places) => {
+    const kept = inView().filter(({ item }) => next.has(item));
+
+    if (held !== null && !next.has(held.item)) {
       held = null;
     }
 
-    if (hasArrival) {
-      held ??= seen.find(({ item }) => isSent(item)) ?? null;
+    if ([...next.keys()].some((item) => !places.has(item))) {
+      held ??= byShown(kept)[0] ?? null;
     }
 
-    return held ?? (top > 0 ? seen[0] : undefined);
+    return held ?? (top > 0 ? kept[0] : undefined);
   };
 
   const settle = () => {
-    const top = scroller.scrollTop;
+    followScroll();
+
     const next = placesIn(article, scroller);
-    const anchor = anchorIn(next, top);
+
+    if ([...places.keys()].every((item) => next.has(item))) {
+      top = scroller.scrollTop;
+    }
+
+    const anchor = anchorIn(next);
     const place = anchor && next.get(anchor.item);
     const target = anchor && place ? Math.max(0, place.top - anchor.y) : top;
 
     places = next;
 
-    if (target !== top || hasRoom) {
+    if (target !== scroller.scrollTop || hasRoom) {
       makeRoomToReach(target);
       scroller.scrollTop = target;
     }
 
-    left = scroller.scrollTop;
-  };
-
-  const releaseRoom = () => {
-    if (hasRoom && scroller.scrollTop !== left) {
-      makeRoomToReach(scroller.scrollTop);
-    }
+    top = scroller.scrollTop;
+    height = article.offsetHeight;
   };
 
   const observer = new ResizeObserver(settle);
   observer.observe(article);
-  scroller.addEventListener("scroll", releaseRoom, { passive: true });
+  scroller.addEventListener("scroll", followScroll, { passive: true });
 
   return () => {
     observer.disconnect();
-    scroller.removeEventListener("scroll", releaseRoom);
+    scroller.removeEventListener("scroll", followScroll);
   };
 };
