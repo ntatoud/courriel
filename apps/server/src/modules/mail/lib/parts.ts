@@ -82,7 +82,7 @@ const decodeQuotedPrintable = (content: Buffer) =>
   Buffer.from(
     content
       .toString("latin1")
-      .replaceAll(/[=][\t ]*(?:\r?\n|\r?$)|[=][\dA-Fa-f]$/gu, "")
+      .replaceAll(/[=][\t ]*\r?\n|=$/gu, "")
       .replaceAll(/[=](?<code>[\dA-Fa-f]{2})/gu, (_match, code: string) =>
         String.fromCodePoint(Number.parseInt(code, HEXADECIMAL))
       ),
@@ -107,9 +107,25 @@ const decoderOf = (charset: string) => {
   }
 };
 
-export const textOf = (part: Part, content: Buffer) =>
+const CUT_ESCAPE = /[=](?:[\t ]*\r?|[\dA-Fa-f])$/u;
+
+const withoutCutEscape = ({ encoding }: Part, content: Buffer) =>
+  encoding === "quoted-printable"
+    ? Buffer.from(content.toString("latin1").replace(CUT_ESCAPE, ""), "latin1")
+    : content;
+
+export const textOf = (
+  part: Part,
+  content: Buffer,
+  maxLength = Number.POSITIVE_INFINITY
+) =>
   decoderOf(part.charset)
-    .decode(decodePart(part, content))
+    .decode(
+      decodePart(
+        part,
+        content.length < maxLength ? content : withoutCutEscape(part, content)
+      )
+    )
     .replaceAll("\r\n", "\n");
 
 interface Wanted {

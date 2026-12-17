@@ -551,6 +551,9 @@ describe.each([
     ["Bonjour = \r\nNo=C3=A9", "Bonjour Noé"],
     ["R=C3=A9gl=\r\n=C3=A9", "Réglé"],
     ["R=C3=A9gl=\n=C3=A9", "Réglé"],
+    ["Facture id=5", "Facture id=5"],
+    ["Facture id=A", "Facture id=A"],
+    ["Total = ", "Total = "],
   ])("shows %j as %j", async (encoded, shown) => {
     const { get, list } = await receivedQuotedPrintable(type, encoded);
     const conversation = await get("conversations/1?folder=inbox");
@@ -559,7 +562,7 @@ describe.each([
       messages: [{ [field]: shown }],
     });
     await expect(list("folder=inbox")).resolves.toMatchObject({
-      conversations: [{ snippet: shown.replace("\t", " ") }],
+      conversations: [{ snippet: shown.replace("\t", " ").trim() }],
     });
   });
 
