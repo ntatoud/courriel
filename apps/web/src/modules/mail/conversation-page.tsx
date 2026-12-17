@@ -101,7 +101,7 @@ export const ConversationPage = ({
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-1 border-b px-2 md:px-6">
+      <div className="window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center justify-between gap-1 border-b pr-2 md:px-6">
         <Link
           aria-label={m.mail_back()}
           className={`${buttonVariants({ size: "icon", variant: "ghost" })} md:hidden`}

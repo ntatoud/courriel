@@ -73,12 +73,18 @@ export const FolderNav = ({
 
   return (
     <>
-      <SidebarHeader>
-        <div className="flex h-14 items-center justify-between pr-2.5 pl-2.5">
-          {isCollapsed ? null : (
-            <Logo className="pl-2.5 text-xl" label={m.common_app_name()} />
-          )}
+      <SidebarHeader
+        className={
+          isCollapsed
+            ? "before:h-title-bar before:bg-background relative z-20 overflow-visible before:absolute before:inset-x-0 before:top-0 before:-mr-px"
+            : ""
+        }
+      >
+        <div className="window-drag pl-window-buttons-2.5 relative flex h-14 w-full min-w-max items-center pr-2.5">
           {isMobile ? null : <SidebarTrigger />}
+          {isCollapsed ? null : (
+            <Logo className="pl-2 text-xl" label={m.common_app_name()} />
+          )}
         </div>
         <div className="px-2.5 pb-3">
           <ComposeButton
