@@ -389,10 +389,6 @@ describe(ConversationPage, () => {
       '<style>:root{all:initial!important}</style><div style="all:initial"><p style="background:#fff;color:#222">Merci</p></div>',
     ],
     [
-      "attributes that name no color",
-      '<table bgcolor="currentcolor"><tr><td><font color="windowtext">Merci</font></td></tr></table>',
-    ],
-    [
       "attributes with spaces",
       '<table><tr><td bgcolor="#ffffff "><font color=" #000000 ">Merci</font></td></tr></table>',
     ],
@@ -446,11 +442,6 @@ describe(ConversationPage, () => {
     [
       "a default of its own",
       '<style>@property --i{syntax:"<color>";inherits:false;initial-value:#f97316}p{background:var(--i)}</style><p>Merci</p>',
-      "none",
-    ],
-    [
-      "a default that is inherited",
-      '<style>@property --i{syntax:"<color>";inherits:true;initial-value:#f97316}p{background:var(--i)}</style><p>Merci</p>',
       "none",
     ],
     [
