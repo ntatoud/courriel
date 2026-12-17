@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { page } from "vite-plus/test/browser";
@@ -138,7 +139,10 @@ const Old = () => {
 
 const Connect = () => <ConnectPage account={null} />;
 
-export const renderMail = async (at = `${MAILBOX}/inbox`) =>
+export const renderMail = async (
+  at = `${MAILBOX}/inbox`,
+  options: { readonly client?: QueryClient } = {}
+) =>
   await renderRoutes(
     {
       "/connect": Connect,
@@ -147,7 +151,7 @@ export const renderMail = async (at = `${MAILBOX}/inbox`) =>
       "/mail/u/$account/$folder/$conversation": Reading,
       "/settings": SettingsPage,
     },
-    { at, toasts: true }
+    { ...options, at, toasts: true }
   );
 
 const WIDTH = 1280;
@@ -165,7 +169,7 @@ const SUBJECTS = new Map([
 
 type Change = typeof ConversationChange.Type;
 
-const readChange = Schema.decodeUnknownSync(ConversationChange);
+export const readChange = Schema.decodeUnknownSync(ConversationChange);
 
 const inboxOf = () => {
   const gone = new Set<string>();
