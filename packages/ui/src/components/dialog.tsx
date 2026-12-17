@@ -22,9 +22,15 @@ const contentSizes = {
   default:
     "top-1/2 left-1/2 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 sm:max-w-md",
   full: "top-[max(var(--edge)+env(safe-area-inset-top),var(--title-bar-height))] right-[calc(var(--edge)+env(safe-area-inset-right))] bottom-[calc(var(--edge)+env(safe-area-inset-bottom))] left-[calc(var(--edge)+env(safe-area-inset-left))] grid-rows-[auto_minmax(0,1fr)] gap-3 p-4 [--edge:--spacing(2)] md:[--edge:--spacing(10)]",
+  panes:
+    "inset-0 flex size-full max-h-none max-w-none flex-col overflow-hidden rounded-none p-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:inset-auto md:top-1/2 md:left-1/2 md:h-[min(44rem,calc(100dvh-2*max(2rem,var(--title-bar-height))))] md:w-[calc(100%-4rem)] md:max-w-4xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-4xl md:p-0",
 };
 
-/** `full` takes the whole window but its edges, for content to look at: its first child is a header, the next one fills the rest. */
+/**
+ * `full` takes the whole window but its edges, for content to look at: its first child is a header, the next one fills
+ * the rest. `panes` keeps one height whatever it shows, and covers a phone: its children lay out their own header, with a
+ * `DialogClose`, and scroll.
+ */
 function DialogContent<Payload = unknown>({
   className,
   children,
@@ -105,19 +111,23 @@ function DialogFooter({
   );
 }
 
+const titleSizes = {
+  default: "text-base leading-none font-medium",
+  lg: "text-lg font-semibold",
+};
+
 /** @systomic-allow className layout */
 function DialogTitle({
   className,
+  size = "default",
   ...props
 }: Omit<ComponentProps<typeof DialogTitlePrimitive>, "className"> & {
   className?: string | undefined;
+  size?: keyof typeof titleSizes;
 }) {
   return (
     <DialogTitlePrimitive
-      className={cn(
-        "font-heading text-base leading-none font-medium",
-        className
-      )}
+      className={cn("font-heading", titleSizes[size], className)}
       {...props}
     />
   );
