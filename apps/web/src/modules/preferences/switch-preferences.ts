@@ -21,6 +21,15 @@ export const createRemoteImagesPreference = (cookie: string | null) =>
     values: ["on", "off"],
   });
 
+/** Off until asked: whoever hosts the picture of a sender learns that someone looked at it. */
+export const createSenderPicturesPreference = (cookie: string | null) =>
+  createPreference({
+    attribute: "data-sender-pictures",
+    defaultValue: "off",
+    storage: createCookieStorage("sender-pictures", { cookie }),
+    values: ["on", "off"],
+  });
+
 export const createSidebarPreference = (cookie: string | null) =>
   createPreference({
     attribute: "data-sidebar",

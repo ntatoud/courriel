@@ -13,8 +13,7 @@ import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
 import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
-import { RemoteImagesSwitch } from "#/modules/preferences/remote-images-switch.tsx";
-import { ShortcutsSwitch } from "#/modules/preferences/shortcuts-switch.tsx";
+import { PreferenceSwitch } from "#/modules/preferences/preference-switch.tsx";
 import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { AccountsSetting } from "#/modules/settings/accounts-setting.tsx";
@@ -89,7 +88,13 @@ export const SettingsPage = () => {
               description={m.images_description()}
               label={m.images_label()}
             >
-              <RemoteImagesSwitch />
+              <PreferenceSwitch name="remoteImages" />
+            </SettingsRow>
+            <SettingsRow
+              description={m.sender_pictures_description()}
+              label={m.sender_pictures_label()}
+            >
+              <PreferenceSwitch name="senderPictures" />
             </SettingsRow>
           </SettingsGroup>
           <SettingsGroup id="writing">
@@ -109,7 +114,7 @@ export const SettingsPage = () => {
               description={m.shortcuts_description()}
               label={m.shortcuts_label()}
             >
-              <ShortcutsSwitch />
+              <PreferenceSwitch name="shortcuts" />
             </SettingsRow>
             <ShortcutsList />
           </SettingsGroup>

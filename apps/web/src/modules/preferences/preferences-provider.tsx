@@ -14,6 +14,7 @@ import { createShortcutsPreference } from "#/modules/preferences/shortcuts-prefe
 import {
   createNotificationsPreference,
   createRemoteImagesPreference,
+  createSenderPicturesPreference,
   createSidebarPreference,
 } from "#/modules/preferences/switch-preferences.ts";
 import { createToastPositionPreference } from "#/modules/preferences/toast-position-preference.ts";
@@ -25,6 +26,7 @@ const createAppPreferences = (cookie: string | null) => ({
   language: createLanguagePreference(getLocale()),
   notifications: createNotificationsPreference(cookie),
   remoteImages: createRemoteImagesPreference(cookie),
+  senderPictures: createSenderPicturesPreference(cookie),
   shortcuts: createShortcutsPreference(cookie),
   sidebar: createSidebarPreference(cookie),
   toastPosition: createToastPositionPreference(cookie),
