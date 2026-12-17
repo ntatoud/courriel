@@ -41,6 +41,13 @@
   --chart-3: light-dark(oklch(0.53 0 0), oklch(0.69 0 0));
   --chart-4: light-dark(oklch(0.66 0 0), oklch(0.56 0 0));
   --chart-5: light-dark(oklch(0.79 0 0), oklch(0.43 0 0));
+  --sidebar: light-dark(oklch(0.975 0 0), oklch(0.187 0 0));
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   --radius: 0.125rem;
   /* The shadow cast over content cut off at the edge of a scroll area. */
   --shade: light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0.6));
