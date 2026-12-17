@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { app, BrowserWindow, net, protocol, session } from "electron";
+import { app, net, protocol, session } from "electron";
 
 import type { Locale } from "@courriel/i18n/runtime";
 
@@ -65,12 +65,6 @@ const start = async () => {
     setMenu(locale);
   });
   await openWindow(origin, options);
-
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      void openWindow(origin, options);
-    }
-  });
 };
 
 if (devServerUrl !== undefined) {
@@ -89,9 +83,7 @@ if (isAgentRun) {
 if (app.requestSingleInstanceLock()) {
   app.on("second-instance", focusWindow);
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-      app.quit();
-    }
+    app.quit();
   });
   // WARNING: never await it at the top level: Electron is ready only once this module has run.
   void app.whenReady().then(start);
