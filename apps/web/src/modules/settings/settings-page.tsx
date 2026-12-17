@@ -19,6 +19,7 @@ import { PreferenceSwitch } from "#/modules/preferences/preference-switch.tsx";
 import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
 import { AccountsSetting } from "#/modules/settings/accounts-setting.tsx";
+import { CategoriesSetting } from "#/modules/settings/categories-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
 import { SettingsGroup } from "#/modules/settings/settings-group.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
@@ -98,6 +99,7 @@ export const SettingsPage = () => {
             >
               <PreferenceSwitch name="senderPictures" />
             </SettingsRow>
+            <CategoriesSetting />
           </SettingsGroup>
           <SettingsGroup id="writing">
             <SignatureSetting />

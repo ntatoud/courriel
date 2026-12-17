@@ -1,5 +1,7 @@
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Effect, Struct } from "effect";
 
+import { categoryOf } from "@courriel/contracts/mail/category";
+import type { Category } from "@courriel/contracts/mail/category";
 import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import {
   Folder,
@@ -10,13 +12,15 @@ import {
 } from "@courriel/contracts/mail/folder";
 import type { FolderRole } from "@courriel/contracts/mail/folder";
 
-import { attempt, roleOf } from "#/modules/mail/lib/connection.ts";
+import { attempt, roleOf, withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
+import { countUnread } from "#/modules/mail/lib/placement.ts";
+import { survey } from "#/modules/mail/lib/scan.ts";
 
 const isRole = (id: string): id is FolderRole =>
   FOLDER_ROLES.some((role) => role === id);
 
-export const listFolders = ({ client }: Connection) =>
+const readFolders = ({ client }: Connection) =>
   attempt(async () => {
     const mailboxes = await client.list({
       statusQuery: { messages: true, unseen: true },
@@ -46,9 +50,43 @@ export const pathOf = Effect.fnUntraced(function* pathOf(
   { paths }: Connection,
   folder: string
 ) {
-  const path = isRole(folder) ? paths[folder] : labelOf(folder);
+  const role = categoryOf(folder) === null ? folder : "inbox";
+  const path = isRole(role) ? paths[role] : labelOf(role);
 
   return path ?? (yield* Effect.fail(FolderNotFound.make({})));
+});
+
+/** Gmail's folders, then the labels; the unread messages of the inbox are those of the conversations it lists with `grouped` set apart. */
+export const listFolders = Effect.fn("listFolders")(function* listFolders(
+  connection: Connection,
+  grouped: readonly Category[] = []
+) {
+  const { client } = connection;
+  const folders = yield* readFolders(connection);
+
+  if (grouped.length === 0) {
+    return folders;
+  }
+
+  const unread = yield* pathOf(connection, "inbox").pipe(
+    Effect.flatMap((path) =>
+      withMailbox(client, path, async () => {
+        const surveyed = await survey(client, { folder: "inbox", grouped });
+        const unreadIn = await countUnread(client, surveyed);
+
+        return unreadIn(null);
+      })
+    ),
+    Effect.catchTag("FolderNotFound", () => Effect.succeed(null))
+  );
+
+  return unread === null
+    ? folders
+    : folders.map((folder) =>
+        folder.role === "inbox"
+          ? Folder.make(Struct.assign(folder, { unread }))
+          : folder
+      );
 });
 
 /**

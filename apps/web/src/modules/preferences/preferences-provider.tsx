@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { getLocale } from "@courriel/i18n/runtime";
 import { Preferences, usePreference } from "@courriel/ui/preferences";
 
+import { createCategoryPreferences } from "#/modules/preferences/category-preferences.ts";
 import { createColorSchemePreference } from "#/modules/preferences/color-scheme-preference.ts";
 import { createLanguagePreference } from "#/modules/preferences/language-preference.ts";
 import {
@@ -23,6 +24,7 @@ import { createToastPositionPreference } from "#/modules/preferences/toast-posit
 const createAppPreferences = (cookie: string | null) => ({
   accent: createAccentPreference(cookie),
   agents: createAgentsPreference(cookie),
+  categories: createCategoryPreferences(cookie),
   colorScheme: createColorSchemePreference(cookie),
   corners: createCornersPreference(cookie),
   language: createLanguagePreference(getLocale()),
@@ -48,12 +50,15 @@ export const PreferencesProvider = ({
 }) => {
   // oxlint-disable-next-line react/hook-use-state -- never set again, so no setter: ui-sdk's way to keep a request's Preferences its own
   const [preferences] = useState(() => createAppPreferences(cookie));
+  const { categories, ...others } = preferences;
   const { value: language } = usePreference(preferences.language);
 
   // WARNING: the key remounts the app on a new Language, messages are read at render time and the Compiler memoizes them.
   return (
     <PreferencesContext value={preferences}>
-      <Preferences preferences={Object.values(preferences)}>
+      <Preferences
+        preferences={[...Object.values(others), ...Object.values(categories)]}
+      >
         <Fragment key={language}>{children}</Fragment>
       </Preferences>
     </PreferencesContext>

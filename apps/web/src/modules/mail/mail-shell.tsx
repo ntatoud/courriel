@@ -27,11 +27,16 @@ import { ShortcutsDialog } from "#/modules/mail/shortcuts-dialog.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 const useIsRefused = (account: string, folder: string, query: string) => {
-  const folders = useQuery(foldersQuery(account));
-  const list = useInfiniteQuery(conversationsQuery(account, folder, query));
+  const grouped = useGrouped();
+  const folders = useQuery(foldersQuery(account, grouped));
+
+  const list = useInfiniteQuery(
+    conversationsQuery(account, folder, query, grouped)
+  );
 
   return isRefused(folders.error) || isRefused(list.error);
 };

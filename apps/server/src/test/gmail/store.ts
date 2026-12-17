@@ -5,6 +5,8 @@ type Place = "all" | "spam" | "trash";
 
 /** A message as a test gives it: `labels` as Gmail names them (`\Inbox`, `Work`), `flags` as IMAP does (`\Seen`). */
 export interface Seed {
+  /** What Gmail sorts it into (`promotions`), without one `primary`. */
+  readonly category?: string | undefined;
   readonly date: string;
   readonly flags?: readonly string[];
   readonly labels?: readonly string[];
@@ -14,7 +16,10 @@ export interface Seed {
   readonly thread?: string;
 }
 
+export type Categories = "ignored" | "refused" | "sorted";
+
 export interface Stored {
+  readonly category: string;
   readonly date: Date;
   readonly entity: Entity;
   readonly flags: Set<string>;
@@ -81,31 +86,36 @@ const FIRST_THREAD = 10_000;
 
 const UIDS_PER_MAILBOX = 1000;
 
-const matches = (message: Stored, term: string) => {
-  const [name = "", value = ""] = term.toLowerCase().split(":");
-  const { headers } = message.entity;
+const headerHolds =
+  (name: string) =>
+  ({ entity }: Stored, value: string) =>
+    (entity.headers.get(name) ?? "").toLowerCase().includes(value);
 
-  switch (term.includes(":") ? name : "") {
-    case "is": {
-      return value === "unread"
-        ? !message.flags.has(String.raw`\Seen`)
-        : message.flags.has(FLAGGED);
-    }
+const OPERATORS = new Map<string, (message: Stored, value: string) => boolean>([
+  ["category", ({ category }, value) => category === value],
+  ["from", headerHolds("from")],
+  ["has", ({ source }) => source.includes("filename=")],
+  [
+    "is",
+    ({ flags }, value) =>
+      value === "unread" ? !flags.has(String.raw`\Seen`) : flags.has(FLAGGED),
+  ],
+  ["subject", headerHolds("subject")],
+  ["to", headerHolds("to")],
+]);
 
-    case "has": {
-      return message.source.includes("filename=");
-    }
-
-    case "from":
-    case "subject":
-    case "to": {
-      return (headers.get(name) ?? "").toLowerCase().includes(value);
-    }
-
-    default: {
-      return message.source.toLowerCase().includes(term.toLowerCase());
-    }
+const matches = (message: Stored, term: string): boolean => {
+  if (term.startsWith("-")) {
+    return !matches(message, term.slice(1));
   }
+
+  const wanted = term.toLowerCase();
+  const [name = "", value] = wanted.split(":");
+  const operator = value === undefined ? undefined : OPERATORS.get(name);
+
+  return operator === undefined
+    ? message.source.toLowerCase().includes(wanted)
+    : operator(message, value ?? "");
 };
 
 /**
@@ -114,7 +124,8 @@ const matches = (message: Stored, term: string) => {
  */
 export const mailStore = (
   seeds: readonly Seed[],
-  initialLabels: readonly string[]
+  initialLabels: readonly string[],
+  categories: Categories = "sorted"
 ) => {
   const labels = new Set(initialLabels);
   let lastId = 0;
@@ -136,6 +147,7 @@ export const mailStore = (
   };
 
   const add = ({
+    category = "primary",
     date,
     flags = [],
     labels: own = [],
@@ -147,6 +159,7 @@ export const mailStore = (
     const entity = readEntity(source);
 
     messages.push({
+      category,
       date: new Date(date),
       entity,
       flags: new Set(flags),
@@ -233,6 +246,8 @@ export const mailStore = (
         message.labels.add(String.raw`\Inbox`);
       }
     },
+    refuses: (query: string) =>
+      categories === "refused" && query.includes("category:"),
     remove: (message: Stored) => {
       messages.splice(messages.indexOf(message), 1);
     },
@@ -241,7 +256,11 @@ export const mailStore = (
     search: (message: Stored, query: string) =>
       query
         .split(" ")
-        .filter((term) => term !== "")
+        .filter(
+          (term) =>
+            term !== "" &&
+            !(categories === "ignored" && term.includes("category:"))
+        )
         .every((term) => matches(message, term)),
   };
 };

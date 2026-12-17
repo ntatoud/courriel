@@ -6,6 +6,7 @@ import {
   OpenApi,
 } from "effect/http-api";
 
+import { CATEGORIES } from "#/mail/category.ts";
 import { ConversationChange } from "#/mail/conversation-change.ts";
 import { ConversationList } from "#/mail/conversation-list.ts";
 import { Conversation } from "#/mail/conversation.ts";
@@ -62,6 +63,17 @@ const PositiveFromString = Schema.FiniteFromString.check(
 
 const ofAccount = { account: EmailAddress };
 
+const grouping = {
+  ...ofAccount,
+  grouped: Schema.optionalKey(Schema.Array(Schema.Literals(CATEGORIES))),
+};
+
+const listing = {
+  ...grouping,
+  folder: Schema.String,
+  search: Schema.optionalKey(Schema.String),
+};
+
 export class MailApi extends HttpApiGroup.make("mail")
   .add(
     HttpApiEndpoint.get("accounts", "/accounts", {
@@ -87,12 +99,12 @@ export class MailApi extends HttpApiGroup.make("mail")
     ),
     HttpApiEndpoint.get("folders", "/folders", {
       error: readErrors,
-      query: ofAccount,
+      query: grouping,
       success: Schema.Array(Folder),
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Gmail's own folders, then the labels of the User, each with how many messages it holds.",
+          "Gmail's own folders, then the labels of the User, each with how many messages it holds. The unread ones of the inbox leave out the `grouped` categories.",
       })
     ),
     HttpApiEndpoint.post("createLabel", "/labels", {
@@ -121,17 +133,31 @@ export class MailApi extends HttpApiGroup.make("mail")
     HttpApiEndpoint.get("conversations", "/conversations", {
       error: folderErrors,
       query: {
-        ...ofAccount,
+        ...listing,
         background: Schema.optionalKey(Schema.Literal("true")),
         before: Schema.optionalKey(PositiveFromString),
-        folder: Schema.String,
-        search: Schema.optionalKey(Schema.String),
       },
       success: ConversationList,
     }).annotateMerge(
       OpenApi.annotations({
         description:
-          "Conversations of a folder, the newest first. `search` takes what Gmail's own search box takes (`from:ada is:unread`), `before` the `next` of the page before. In the `background`, it reads over one connection to Gmail, slower: an account has few.",
+          "Conversations of a folder, the newest first. `search` takes what Gmail's own search box takes (`from:ada is:unread`), `before` the `next` of the page before. In the `background`, it reads over one connection to Gmail, slower: an account has few. A conversation of the inbox whose newest message Gmail sorted in a `grouped` category is left out, and listed by the folder `category:<name>`.",
+      })
+    ),
+    HttpApiEndpoint.get("conversationIds", "/conversation-ids", {
+      error: folderErrors,
+      query: listing,
+      success: Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          messages: Schema.Array(Schema.String),
+          unread: Schema.Array(Schema.String),
+        })
+      ),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Every conversation `conversations` would list, over all its pages, with the messages of each in the folder, and the unread ones wherever they are: what to change to clear it.",
       })
     ),
     HttpApiEndpoint.get("conversation", "/conversations/:id", {

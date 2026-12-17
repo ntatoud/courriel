@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { identity } from "effect";
 
+import { CATEGORIES, categoryFolder } from "@courriel/contracts/mail/category";
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { Folder } from "@courriel/contracts/mail/folder";
 import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
@@ -15,7 +16,7 @@ import {
   withoutHidden,
 } from "#/modules/mail/hidden-drafts.ts";
 import type { Pages } from "#/modules/mail/hidden-drafts.ts";
-import { conversationsKey, foldersQuery } from "#/modules/mail/mail-queries.ts";
+import { conversationsKey, foldersKey } from "#/modules/mail/mail-queries.ts";
 
 export const conversationKey = (account: string) =>
   api.mail.conversation.key({ input: { query: { account } }, type: "query" });
@@ -37,11 +38,14 @@ export const redrawMail = (
     readonly pages?: (whole: Pages, folder: string) => Pages;
   } = {}
 ) => {
-  const { queryKey } = foldersQuery(account);
+  const listed = { queryKey: foldersKey(account) };
 
   const folders = new Set<string>([
     ...FOLDER_ROLES,
-    ...(queryClient.getQueryData(queryKey) ?? []).map(({ id }) => id),
+    ...CATEGORIES.map((category) => categoryFolder(category)),
+    ...queryClient
+      .getQueriesData<readonly Folder[]>(listed)
+      .flatMap(([, shown = []]) => shown.map(({ id }) => id)),
   ]);
 
   for (const folder of folders) {
@@ -57,8 +61,8 @@ export const redrawMail = (
     );
   }
 
-  queryClient.setQueryData(
-    queryKey,
+  queryClient.setQueriesData<readonly Folder[]>(
+    listed,
     (shown) =>
       shown &&
       foldersWithoutHidden(

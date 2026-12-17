@@ -1,6 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { Array as Arr } from "effect";
 
+import type { Category } from "@courriel/contracts/mail/category";
+
 import type { Target } from "#/modules/mail/mail-act.ts";
 import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 
@@ -10,12 +12,14 @@ export const neighbourOf = (
   {
     account,
     folder,
+    grouped,
     openId,
     query,
     targets,
   }: {
     readonly account: string;
     readonly folder: string;
+    readonly grouped: readonly Category[];
     readonly openId: string;
     readonly query: string;
     readonly targets: readonly Pick<Target, "id">[];
@@ -25,7 +29,7 @@ export const neighbourOf = (
 
   const ids = (
     queryClient.getQueryData(
-      conversationsQuery(account, folder, query).queryKey
+      conversationsQuery(account, folder, query, grouped).queryKey
     )?.pages ?? []
   ).flatMap(({ conversations }) => conversations.map(({ id }) => id));
 

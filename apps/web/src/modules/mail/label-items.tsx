@@ -16,6 +16,7 @@ import { LabelSwatch } from "#/modules/mail/label-swatch.tsx";
 import type { Target } from "#/modules/mail/mail-act.ts";
 import { foldersQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
 const LabelName = ({ id }: { readonly id: string }) => {
   const name = folderName(id);
@@ -36,7 +37,10 @@ export const LabelItems = ({
   readonly targets: readonly Target[];
 }) => {
   const { act, folder, isOffline } = useTriage();
-  const { data: folders = [] } = useQuery(foldersQuery(useAccount()));
+
+  const { data: folders = [] } = useQuery(
+    foldersQuery(useAccount(), useGrouped())
+  );
 
   const labels = folders.flatMap(({ id, role }) => (role === null ? [id] : []));
 

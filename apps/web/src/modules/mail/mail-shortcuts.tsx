@@ -13,6 +13,7 @@ import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Act } from "#/modules/mail/mail-act.ts";
 import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 const GO_TO = ["inbox", "starred", "sent", "drafts", "all"] as const;
@@ -22,7 +23,7 @@ const useActShortcuts = (openId: string | null) => {
   const { act, folder, isOffline, query, selected } = useTriage();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(account, folder, query)
+    conversationsQuery(account, folder, query, useGrouped())
   );
 
   const targets = conversations.filter(({ id }) =>
@@ -70,7 +71,7 @@ const useMoveShortcuts = (openId: string | null) => {
   const navigate = useNavigate();
 
   const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(account, folder, query)
+    conversationsQuery(account, folder, query, useGrouped())
   );
 
   const at = conversations.findIndex(({ id }) => id === openId);

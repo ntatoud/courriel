@@ -18,6 +18,7 @@ const PEOPLE = [GRACE, MARIE, LINUS] as const;
 
 interface Letter {
   readonly attachments?: readonly (readonly [name: string, type: string])[];
+  readonly category?: Seed["category"];
   readonly flags?: readonly string[];
   readonly from: string;
   readonly headers?: Readonly<Record<string, string>>;
@@ -180,6 +181,64 @@ const RECENT: readonly Letter[] = [
   },
 ];
 
+const AUTOMATIC: readonly Letter[] = [
+  {
+    category: "promotions",
+    from: "Harbour Books <offers@books.example>",
+    hoursAgo: 1,
+    labels: [INBOX],
+    subject: "Three novels for the price of two",
+    text: "Until Sunday, in every shop and online.",
+    thread: 120,
+  },
+  {
+    category: "social",
+    from: "Chess Circle <notify@chess.example>",
+    hoursAgo: 3,
+    labels: [INBOX],
+    subject: "Grace moved her bishop",
+    text: "It is your turn to play.",
+    thread: 121,
+  },
+  {
+    category: "promotions",
+    from: "Night Trains <news@trains.example>",
+    hoursAgo: 4,
+    labels: [INBOX],
+    subject: "Berlin from 29 euros",
+    text: "The winter timetable is open.",
+    thread: 122,
+  },
+  {
+    category: "promotions",
+    flags: SEEN,
+    from: "Green Grocer <hello@grocer.example>",
+    hoursAgo: 26,
+    labels: [INBOX],
+    subject: "This week's basket",
+    text: "Leeks, pears and a recipe for both.",
+    thread: 123,
+  },
+  {
+    category: "updates",
+    from: "Parcel Post <track@parcels.example>",
+    hoursAgo: 6,
+    labels: [INBOX],
+    subject: "Your parcel arrives tomorrow",
+    text: "Between 9:00 and 12:00.",
+    thread: 124,
+  },
+  {
+    category: "forums",
+    from: "Analysts List <analysts@lists.example>",
+    hoursAgo: 29,
+    labels: [INBOX],
+    subject: "[analysts] Bernoulli numbers, once more",
+    text: "I think note G has the answer.",
+    thread: 125,
+  },
+];
+
 const SUBJECTS = [
   "Notes from Monday's meeting",
   "Photos du week-end",
@@ -219,6 +278,7 @@ const seedsOf = (letters: readonly Letter[], now: Date) =>
       const date = new Date(now.getTime() - letter.hoursAgo * HOUR_MS);
 
       return {
+        category: letter.category,
         date: date.toISOString(),
         flags: letter.flags ?? [],
         labels: letter.labels ?? [],
@@ -229,7 +289,8 @@ const seedsOf = (letters: readonly Letter[], now: Date) =>
     });
 
 /** The demo's mail, dated from `now` so that its days always read as recent. */
-export const demoMail = (now: Date) => seedsOf([...RECENT, ...older], now);
+export const demoMail = (now: Date) =>
+  seedsOf([...RECENT, ...AUTOMATIC, ...older], now);
 
 export const DEMO_WORK_EMAIL = "ada@engines.example";
 

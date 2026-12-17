@@ -5,6 +5,9 @@ import {
 } from "@tanstack/react-query";
 import type { InfiniteData, Query, QueryClient } from "@tanstack/react-query";
 
+import { categoryOf } from "@courriel/contracts/mail/category";
+import type { Category } from "@courriel/contracts/mail/category";
+import type { ConversationGroup } from "@courriel/contracts/mail/conversation-group";
 import type { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 
@@ -42,8 +45,11 @@ export const isReadDue = (query: Query) =>
   isLoaded(query) &&
   (query.state.isInvalidated || query.state.fetchStatus !== "idle");
 
-export const foldersQuery = (account: string) => {
-  const input = { query: { account } };
+const groupedBy = (grouped: readonly Category[]) =>
+  grouped.length > 0 ? { grouped } : {};
+
+export const foldersQuery = (account: string, grouped: readonly Category[]) => {
+  const input = { query: { account, ...groupedBy(grouped) } };
 
   const options = api.mail.folders.queryOptions({
     ...reading,
@@ -66,6 +72,7 @@ export const foldersQuery = (account: string) => {
   });
 };
 
+/** The lists of `folder`: those of every search, unless one is given. */
 export const conversationsKey = (
   account: string,
   folder: string,
@@ -80,7 +87,23 @@ type Page = number | null;
 
 const FIRST_PAGE: Page = null;
 
-const distinct = ({ pages }: InfiniteData<ConversationList, Page>) => {
+/** What a listing asks the API of `folder`: only the inbox is sorted into categories. */
+export const listingOf = (
+  account: string,
+  folder: string,
+  search: string,
+  grouped: readonly Category[]
+) => ({
+  account,
+  folder,
+  ...(search !== "" && { search }),
+  ...((folder === "inbox" || categoryOf(folder) !== null) &&
+    groupedBy(grouped)),
+});
+
+type Pages = InfiniteData<ConversationList, Page>;
+
+const distinct = ({ pages }: Pages) => {
   const found = new Map<string, ConversationSummary>();
 
   for (const { conversations } of pages) {
@@ -94,15 +117,48 @@ const distinct = ({ pages }: InfiniteData<ConversationList, Page>) => {
   return [...found.values()];
 };
 
-/** The conversations of a folder, loaded a page at a time, each once: a page may repeat one of the page before. */
-export const conversationsQuery = (
-  account: string,
-  folder: string,
-  search: string
+export interface ConversationEntry {
+  readonly conversation: ConversationSummary;
+  readonly date: Date | null;
+  readonly group?: never;
+}
+
+export interface GroupEntry {
+  readonly conversation?: never;
+  readonly date: Date | null;
+  readonly group: ConversationGroup;
+}
+
+const timeOf = ({ date }: ConversationEntry | GroupEntry) =>
+  date?.getTime() ?? 0;
+
+const withGroups = (data: Pages) => {
+  const isWhole = data.pages.at(-1)?.next === null;
+
+  let entries: readonly (ConversationEntry | GroupEntry)[] = distinct(data).map(
+    (conversation) => ({ conversation, date: conversation.date })
+  );
+
+  for (const group of data.pages[0]?.groups ?? []) {
+    const entry = { date: group.date, group };
+    const at = entries.findIndex((other) => timeOf(other) <= timeOf(entry));
+
+    if (at !== -1 || isWhole) {
+      const before = at === -1 ? entries.length : at;
+      entries = [...entries.slice(0, before), entry, ...entries.slice(before)];
+    }
+  }
+
+  return entries;
+};
+
+const listQuery = <Shown>(
+  listing: ReturnType<typeof listingOf>,
+  select: (data: Pages) => Shown
 ) =>
   infiniteQueryOptions({
     ...reading,
-    ...(search === "" && { gcTime: KEPT_MS }),
+    ...(listing.search === undefined && { gcTime: KEPT_MS }),
     getNextPageParam: ({ next }: ConversationList) => next,
     initialPageParam: FIRST_PAGE,
     placeholderData: keepPreviousData,
@@ -117,23 +173,32 @@ export const conversationsQuery = (
     }) =>
       listWithoutHidden(
         client,
-        { account, folder },
+        { account: listing.account, folder: listing.folder },
         await api.mail.conversations.fetch(
           {
             query: {
-              account,
-              folder,
+              ...listing,
               ...(pageParam !== null && { before: pageParam }),
-              ...(search !== "" && { search }),
             },
           },
           { signal }
         )
       ),
-    queryKey: conversationsKey(account, folder, search),
-    refetchInterval: search === "" && NEW_MAIL_CHECK_MS,
-    select: distinct,
+    queryKey: api.mail.conversations.key({
+      input: { query: listing },
+      type: "query",
+    }),
+    refetchInterval: listing.search === undefined && NEW_MAIL_CHECK_MS,
+    select,
   });
+
+/** The conversations of a folder, loaded a page at a time, each once: a page may repeat one of the page before. */
+export const conversationsQuery = (...listing: Parameters<typeof listingOf>) =>
+  listQuery(listingOf(...listing), distinct);
+
+/** `conversationsQuery` with each group at the place of its newest message: one older than what is loaded waits for its page. */
+export const entriesQuery = (...listing: Parameters<typeof listingOf>) =>
+  listQuery(listingOf(...listing), withGroups);
 
 export const conversationQuery = (
   account: string,
@@ -162,8 +227,11 @@ export const contactsQuery = (account: string) =>
 const ofAccount = (account: string) =>
   ({ input: { query: { account } }, type: "query" }) as const;
 
+export const foldersKey = (account: string) =>
+  api.mail.folders.key(ofAccount(account));
+
 const mailKeys = (account: string) => [
-  api.mail.folders.key(ofAccount(account)),
+  foldersKey(account),
   api.mail.conversations.key(ofAccount(account)),
   api.mail.conversation.key(ofAccount(account)),
 ];
