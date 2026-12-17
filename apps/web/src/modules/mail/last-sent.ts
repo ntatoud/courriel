@@ -9,3 +9,10 @@ export const lastSentOf = ({ messages }: Conversation) =>
     Arr.findLast(({ draft }) => !draft),
     Option.getOrUndefined
   );
+
+export const lastToLeave = ({ messages }: Conversation) =>
+  pipe(
+    messages,
+    Arr.findLast(({ unsubscribe }) => unsubscribe !== null),
+    Option.getOrUndefined
+  );

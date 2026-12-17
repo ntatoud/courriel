@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 import { Correspondent } from "#/mail/correspondent.ts";
+import { UnsubscribeWay } from "#/mail/unsubscribe-way.ts";
 
 export const Attachment = Schema.Struct({
   name: Schema.String,
@@ -11,7 +12,7 @@ export const Attachment = Schema.Struct({
 
 /**
  * `html` comes from the sender as it is: never render it outside a sandbox. `messageId` is its `Message-ID`, which a
- * reply names after `references`, those of the messages it follows. `unsubscribe` is an `https:` or a `mailto:` address.
+ * reply names after `references`, those of the messages it follows.
  * `authenticated` is whether Gmail checked that it comes from the domain of `from` (DMARC).
  */
 export class ConversationMessage extends Schema.Class<
@@ -35,5 +36,5 @@ export class ConversationMessage extends Schema.Class<
   to: Schema.Array(Correspondent),
   uid: Schema.Int,
   unread: Schema.Boolean,
-  unsubscribe: Schema.NullOr(Schema.String),
+  unsubscribe: Schema.NullOr(UnsubscribeWay),
 }) {}

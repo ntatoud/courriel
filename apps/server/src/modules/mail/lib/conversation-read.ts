@@ -17,6 +17,7 @@ import {
   senderOf,
 } from "#/modules/mail/lib/envelope.ts";
 import { foldersOf, wholePathOf } from "#/modules/mail/lib/folders.ts";
+import { headerOf } from "#/modules/mail/lib/headers.ts";
 import {
   decodePart,
   fetchParts,
@@ -25,20 +26,12 @@ import {
   textOf,
 } from "#/modules/mail/lib/parts.ts";
 import type { Part } from "#/modules/mail/lib/parts.ts";
+import {
+  UNSUBSCRIBE_HEADERS,
+  unsubscribeWayOf,
+} from "#/modules/mail/lib/unsubscribe.ts";
 
 type Contents = Awaited<ReturnType<typeof fetchParts>>;
-
-// WARNING: a header may come twice, and whoever receives a message adds theirs on top: only the first is sure to be Gmail's.
-const headerOf = ({ headers }: FetchMessageObject, wanted: string) =>
-  (headers ?? Buffer.alloc(0))
-    .toString("utf-8")
-    .replaceAll(/\r?\n[\t ]+/gu, " ")
-    .split(/\r?\n/u)
-    .flatMap((line) => {
-      const [name = "", ...value] = line.split(":");
-
-      return name.toLowerCase() === wanted ? [value.join(":").trim()] : [];
-    })[0] ?? "";
 
 const referencesOf = (message: FetchMessageObject) => {
   const references = headerOf(message, "references");
@@ -47,16 +40,6 @@ const referencesOf = (message: FetchMessageObject) => {
   return (
     (references === "" ? followed : references).match(/<[^<>\s]+>/gu) ?? []
   );
-};
-
-const unsubscribeOf = (message: FetchMessageObject) => {
-  const ways = headerOf(message, "list-unsubscribe").matchAll(
-    /<(?<way>(?:https|mailto):[^<>\s]+)>/giu
-  );
-
-  const found = [...ways].flatMap(({ groups }) => groups?.way ?? []);
-
-  return found.find((way) => /^https:/iu.test(way)) ?? found[0] ?? null;
 };
 
 const joined = (
@@ -144,7 +127,10 @@ const contentOf = (
 
 const messageOf = (
   message: FetchMessageObject,
-  content: ReturnType<typeof contentOf>
+  {
+    folder,
+    ...content
+  }: ReturnType<typeof contentOf> & { readonly folder: string }
 ) => {
   const { envelope = {}, uid } = message;
   const from = senderOf(message);
@@ -168,11 +154,16 @@ const messageOf = (
     to: peopleOf(envelope.to),
     uid,
     unread: !hasFlag(message, "Seen"),
-    unsubscribe: unsubscribeOf(message),
+    unsubscribe: unsubscribeWayOf(message, folder),
   });
 };
 
-const read = async ({ client }: Connection, id: string) => {
+interface Wanted {
+  readonly folder: string;
+  readonly id: string;
+}
+
+const read = async ({ client }: Connection, { folder, id }: Wanted) => {
   await client.noop();
 
   const uids = await uidsOf(client, [id]);
@@ -187,7 +178,7 @@ const read = async ({ client }: Connection, id: string) => {
       bodyStructure: true,
       envelope: true,
       flags: true,
-      headers: ["authentication-results", "references", "list-unsubscribe"],
+      headers: ["authentication-results", "references", ...UNSUBSCRIBE_HEADERS],
       internalDate: true,
       labels: true,
     },
@@ -212,19 +203,19 @@ const read = async ({ client }: Connection, id: string) => {
 
   return messages.map((message) => ({
     labels: message.labels ?? new Set<string>(),
-    message: messageOf(message, contentOf(message, texts, images)),
+    message: messageOf(message, {
+      ...contentOf(message, texts, images),
+      folder,
+    }),
   }));
 };
 
 export const readConversation = Effect.fn("readConversation")(
-  function* readConversation(
-    connection: Connection,
-    { folder, id }: { readonly folder: string; readonly id: string }
-  ) {
+  function* readConversation(connection: Connection, { folder, id }: Wanted) {
     const found = yield* withMailbox(
       connection.client,
       yield* wholePathOf(connection, folder),
-      async () => await read(connection, id)
+      async () => await read(connection, { folder, id })
     );
 
     if (!Arr.isArrayNonEmpty(found)) {

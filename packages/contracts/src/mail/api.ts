@@ -25,6 +25,7 @@ import {
   MailNotConnected,
   MailUnreachable,
   MessageRefused,
+  UnsubscribeFailed,
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
 import { LabelName } from "#/mail/label-name.ts";
@@ -206,6 +207,19 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description: "A file of a message, to download.",
+      })
+    ),
+    HttpApiEndpoint.post("unsubscribe", "/messages/:uid/unsubscribe", {
+      error: [
+        ...folderErrors,
+        UnsubscribeFailed.pipe(HttpApiSchema.status(BAD_GATEWAY)),
+      ],
+      params: { uid: PositiveFromString },
+      query: { ...ofAccount, folder: Schema.String },
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Asks the sender of a message to take the account off its list, by the `OneClick` or the `Mail` the message offers.",
       })
     ),
     HttpApiEndpoint.get("senderPicture", "/sender-picture", {

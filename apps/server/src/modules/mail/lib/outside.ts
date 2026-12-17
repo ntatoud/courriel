@@ -1,4 +1,4 @@
-import type { Resolver } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import { once } from "node:events";
 import { IncomingMessage } from "node:http";
 import type { ClientRequest } from "node:http";
@@ -6,7 +6,10 @@ import https from "node:https";
 import { BlockList, isIP, isIPv4 } from "node:net";
 import type { LookupFunction } from "node:net";
 
+import { Option } from "effect";
 import { constVoid } from "effect/Function";
+
+const DNS_PATIENCE_MS = 1500;
 
 const MAX_BYTES = 100_000;
 const MAX_REDIRECTS = 3;
@@ -61,6 +64,17 @@ const isPublic = (address: string) =>
   global.check(address, familyOf(address)) &&
   !notPublic.check(address, familyOf(address));
 
+// WARNING: a resolver keeps the DNS servers of its creation: one shared by every lookup stops at a change of network.
+export const openResolver = (server: Option.Option<string>) => {
+  const resolver = new Resolver({ timeout: DNS_PATIENCE_MS, tries: 2 });
+
+  if (Option.isSome(server)) {
+    resolver.setServers([server.value]);
+  }
+
+  return resolver;
+};
+
 const publicAddressesOf = async (resolver: Resolver, hostname: string) => {
   const found = await Promise.allSettled([
     resolver.resolve4(hostname),
@@ -80,7 +94,7 @@ const hasPlainName = ({ hostname, port, protocol }: URL) =>
 const openPublic = async (
   resolver: Resolver,
   url: URL,
-  signal: AbortSignal
+  { body, signal }: { readonly body?: string; readonly signal: AbortSignal }
 ) => {
   const addresses = hasPlainName(url)
     ? await publicAddressesOf(resolver, url.hostname)
@@ -104,12 +118,21 @@ const openPublic = async (
     }
   };
 
-  return https.get(url, {
+  const request = https.request(url, {
     agent: false,
-    headers: { "user-agent": "Courriel" },
+    headers: {
+      "user-agent": "Courriel",
+      ...(body !== undefined && {
+        "content-length": Buffer.byteLength(body),
+        "content-type": "application/x-www-form-urlencoded",
+      }),
+    },
     lookup,
+    method: body === undefined ? "GET" : "POST",
     signal,
   });
+
+  return request.end(body);
 };
 
 const contentOf = async (response: IncomingMessage) => {
@@ -165,7 +188,7 @@ export const download = async (
   redirectsLeft = MAX_REDIRECTS
 ): Promise<Awaited<ReturnType<typeof contentOf>> | null> => {
   const url = new URL(address);
-  const request = await openPublic(resolver, url, signal);
+  const request = await openPublic(resolver, url, { signal });
 
   try {
     const response = await responseOf(request, signal);
@@ -191,6 +214,29 @@ export const download = async (
       signal,
       redirectsLeft - 1
     );
+  } finally {
+    request.destroy();
+  }
+};
+
+/**
+ * Posts a form to `address`, which someone outside chose: over https, to a public host, with nothing of the User. It
+ * reads nothing of the answer but its status, and throws unless that is a success: a redirect is none.
+ */
+export const post = async (
+  resolver: Resolver,
+  address: string,
+  form: { readonly body: string; readonly signal: AbortSignal }
+) => {
+  const url = new URL(address);
+  const request = await openPublic(resolver, url, form);
+
+  try {
+    const { statusCode = 0 } = await responseOf(request, form.signal);
+
+    if (statusCode < OK || statusCode >= REDIRECTS_FROM) {
+      throw new Error(`${url.host} answered ${statusCode}`);
+    }
   } finally {
     request.destroy();
   }

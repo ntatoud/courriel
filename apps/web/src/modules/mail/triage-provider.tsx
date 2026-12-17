@@ -18,9 +18,11 @@ import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
 import { knownConversations } from "#/modules/mail/mail-cache.ts";
 import { TriageContext } from "#/modules/mail/triage-context.ts";
+import { UnsubscribeDialog } from "#/modules/mail/unsubscribe-dialog.tsx";
 import { useClearGroup } from "#/modules/mail/use-clear-group.ts";
 import { useLeaveOpen } from "#/modules/mail/use-leave-open.ts";
 import { useSendChanges } from "#/modules/mail/use-send-changes.ts";
+import { useUnsubscribe } from "#/modules/mail/use-unsubscribe.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
 const saidOf = (act: Act) =>
@@ -97,6 +99,11 @@ export const TriageProvider = ({
     send,
   });
 
+  const { confirm: confirmUnsubscribe, unsubscribe } = useUnsubscribe({
+    folder,
+    isOffline,
+  });
+
   const act = async (asked: Act, targets: readonly Target[]) => {
     if (isOffline || targets.length === 0) {
       return;
@@ -130,6 +137,7 @@ export const TriageProvider = ({
         undoLast: () => {
           lastUndo.current();
         },
+        unsubscribe,
       }}
     >
       {children}
@@ -140,6 +148,7 @@ export const TriageProvider = ({
         title={m.mail_delete_title()}
       />
       <ArchiveGroupDialog confirm={confirmArchive} />
+      <UnsubscribeDialog confirm={confirmUnsubscribe} />
     </TriageContext>
   );
 };

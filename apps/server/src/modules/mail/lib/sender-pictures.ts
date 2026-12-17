@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { Resolver } from "node:dns/promises";
+import type { Resolver } from "node:dns/promises";
 
-import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
+import { Cache, Context, Duration, Effect, Exit, Layer } from "effect";
+import type { Option } from "effect";
 import { HttpServerResponse } from "effect/http";
 
 import { isHarmlessImage } from "@courriel/contracts/mail/harmless-image";
@@ -9,11 +10,10 @@ import { isHarmlessImage } from "@courriel/contracts/mail/harmless-image";
 import { dnsServer } from "#/env.ts";
 import { HARMLESS_HEADERS } from "#/modules/mail/lib/attachment.ts";
 import { brandLogo } from "#/modules/mail/lib/brand-logo.ts";
-import { download } from "#/modules/mail/lib/outside.ts";
+import { download, openResolver } from "#/modules/mail/lib/outside.ts";
 
 type Picture = Awaited<ReturnType<typeof download>>;
 
-const DNS_PATIENCE_MS = 1500;
 const PATIENCE = "5 seconds";
 const KEPT = 500;
 const NO_CONTENT = 204;
@@ -39,17 +39,6 @@ const gravatar = async (
 
 const UNANSWERED = { freshFor: TEN_MINUTES, picture: null };
 const NOTHING = { freshFor: A_DAY, picture: null };
-
-// WARNING: a resolver keeps the DNS servers of its creation: one shared by every lookup stops at a change of network.
-const openResolver = (server: Option.Option<string>) => {
-  const resolver = new Resolver({ timeout: DNS_PATIENCE_MS, tries: 2 });
-
-  if (Option.isSome(server)) {
-    resolver.setServers([server.value]);
-  }
-
-  return resolver;
-};
 
 const remembered = (
   server: Option.Option<string>,

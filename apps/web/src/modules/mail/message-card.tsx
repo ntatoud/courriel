@@ -2,13 +2,13 @@ import { useState } from "react";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
-import { m } from "@courriel/i18n/messages";
 
 import { DraftBar } from "#/modules/compose/draft-bar.tsx";
 import { AttachmentList } from "#/modules/mail/attachment-list.tsx";
 import { MessageBody } from "#/modules/mail/message-body.tsx";
 import { MessageDetails } from "#/modules/mail/message-details.tsx";
 import { MessageHeader } from "#/modules/mail/message-header.tsx";
+import { UnsubscribeButton } from "#/modules/mail/unsubscribe-button.tsx";
 
 export const MessageCard = ({
   conversation,
@@ -23,7 +23,7 @@ export const MessageCard = ({
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isDetailed, setIsDetailed] = useState(false);
-  const { attachments, draft, html, text, unsubscribe } = message;
+  const { attachments, draft, html, text } = message;
 
   return (
     <div className="bg-card overflow-hidden rounded-lg border">
@@ -55,16 +55,7 @@ export const MessageCard = ({
               message={message}
             />
           ) : null}
-          {unsubscribe === null ? null : (
-            <a
-              className="text-muted-foreground hover:text-foreground self-start text-xs underline underline-offset-4"
-              href={unsubscribe}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {m.mail_unsubscribe()}
-            </a>
-          )}
+          <UnsubscribeButton message={message} />
         </div>
       ) : null}
     </div>
