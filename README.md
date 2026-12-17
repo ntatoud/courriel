@@ -33,6 +33,26 @@ vpr fix           # ultracite fix: format and autofix lint issues
 
 Run by a coding agent (`AI_AGENT` is set), the Electron app of `vpr dev` and `vpr start:desktop` stays hidden, with a profile of its own. `AI_AGENT= vpr dev` shows it.
 
+## Let an agent sort your mail
+
+The desktop app lets an agent of the same computer (Claude Code, Codex...) read and sort the mail of the accounts connected in it, over [MCP](https://modelcontextprotocol.io). The agent can search, read, archive, label, star, mark, trash, restore and delete, and manage labels. It cannot send, reply, or write a draft, and never gets an app password.
+
+1. In the desktop app, open Settings, then Agents, and turn on "Agents on this computer". It is off by default.
+2. Copy the command for your agent, and run it once in a terminal. It looks like this, with the paths of your machine:
+
+   ```sh
+   claude mcp add --scope user courriel --env ELECTRON_RUN_AS_NODE=1 -- '<the app>' '<its mcp.js>' '<its data>/agent'
+   codex mcp add courriel --env ELECTRON_RUN_AS_NODE=1 -- '<the app>' '<its mcp.js>' '<its data>/agent'
+   ```
+
+   Another agent takes the same three paths as its command and arguments, with `ELECTRON_RUN_AS_NODE=1` in its environment.
+
+3. Keep Courriel open while the agent works: it goes through the app. Turning the switch off cuts it at once.
+
+`vpr dev` names its server `courriel-dev`, next to the one of the installed app. If you move the app, copy the command again.
+
+A message can carry instructions meant for the agent. Courriel marks what it hands over as untrusted and refuses every way to send, but an agent with other tools could still be talked into using them: review what it wants to do outside Courriel.
+
 ## Local URL
 
 `vpr dev:web` runs the web app through [portless](https://portless.sh), on `https://courriel.localhost` (`https://<branch>.courriel.localhost` in a git worktree, so worktrees run side by side). The first run starts the proxy and trusts its local certificate authority, which may ask for `sudo`.
