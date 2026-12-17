@@ -209,6 +209,7 @@ describe(agentSocket, () => {
 
     const turnOff = async () => {
       await asked.promise;
+      await socket.set(true);
       await socket.set(false);
     };
 
@@ -219,6 +220,18 @@ describe(agentSocket, () => {
     await expect(
       Promise.all([ask("GET", "/api/mail/accounts"), turnOff()])
     ).rejects.toThrow("socket hang up");
+    await expect(stat(file)).rejects.toThrow("ENOENT");
+  });
+
+  it("ends as last set, whatever is set before it is done", async () => {
+    const { ask, file, socket } = await openTo();
+
+    await Promise.all([true, false, true].map(socket.set));
+    await expect(ask("GET", "/api/mail/accounts")).resolves.toMatchObject({
+      status: 200,
+    });
+
+    await Promise.all([false, true, true, false].map(socket.set));
     await expect(stat(file)).rejects.toThrow("ENOENT");
   });
 
