@@ -1,9 +1,10 @@
-import { Array as Arr, Effect, Order } from "effect";
+import { Array as Arr, Effect } from "effect";
 
 import { FolderNotFound } from "@courriel/contracts/mail/errors";
 import {
   Folder,
   FOLDER_ROLES,
+  folderOrder,
   labelFolder,
   labelOf,
 } from "@courriel/contracts/mail/folder";
@@ -14,10 +15,6 @@ import type { Connection } from "#/modules/mail/lib/connection.ts";
 
 const isRole = (id: string): id is FolderRole =>
   FOLDER_ROLES.some((role) => role === id);
-
-const byRole = Order.mapInput(Order.Number, ({ role }: Folder) =>
-  role === null ? FOLDER_ROLES.length : FOLDER_ROLES.indexOf(role)
-);
 
 export const listFolders = ({ client }: Connection) =>
   attempt(async () => {
@@ -41,7 +38,7 @@ export const listFolders = ({ client }: Connection) =>
           ];
     });
 
-    return Arr.sort(folders, byRole);
+    return Arr.sort(folders, folderOrder);
   });
 
 /** The mailbox of a folder. An account may hide one from IMAP: its messages are then out of reach. */

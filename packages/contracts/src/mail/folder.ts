@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Order, Schema } from "effect";
 
 /** The folders Gmail gives every account; it names their mailboxes in the account's language. */
 export const FOLDER_ROLES = [
@@ -33,3 +33,28 @@ export class Folder extends Schema.Class<
   total: Schema.Int,
   unread: Schema.Int,
 }) {}
+
+const byRole = Order.mapInput(Order.Number, ({ role }: Folder) =>
+  role === null ? FOLDER_ROLES.length : FOLDER_ROLES.indexOf(role)
+);
+
+// WARNING: the server and the browser both sort with it: in the language of each, a label would move between them.
+const { compare } = new Intl.Collator("en");
+
+const byName = Order.mapInput(
+  Order.Array(
+    Order.make<string>((one, other) => {
+      const difference = compare(one, other);
+
+      if (difference === 0) {
+        return 0;
+      }
+
+      return difference < 0 ? -1 : 1;
+    })
+  ),
+  ({ name }: Folder) => name.split("/")
+);
+
+/** Gmail's own folders by role, then the labels by name, each before those under it. */
+export const folderOrder = Order.combine(byRole, byName);
