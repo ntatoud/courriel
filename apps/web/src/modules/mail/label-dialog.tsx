@@ -31,6 +31,7 @@ import {
   useLabelColors,
 } from "#/modules/mail/label-colors.ts";
 import { LabelSwatch } from "#/modules/mail/label-swatch.tsx";
+import { showLabelChange } from "#/modules/mail/mail-cache.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
@@ -105,6 +106,11 @@ const NameForm = ({
       }
 
       setLabelColor(account, name, color);
+
+      if (name !== label) {
+        showLabelChange(queryClient, account, { from: label, to: name });
+      }
+
       await onDone(name);
 
       if (name !== label) {

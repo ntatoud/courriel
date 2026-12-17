@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 import { useEffect } from "react";
@@ -11,16 +12,22 @@ import {
   setLabelColor,
 } from "#/modules/mail/label-colors.ts";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
+import { showLabelChange } from "#/modules/mail/mail-cache.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 
 const GATHER_MS = 1000;
 
 const decode = Schema.decodeUnknownOption(AgentChange);
 
-const followLabel = ({ account, label }: typeof AgentChange.Type) => {
+const followLabel = (
+  queryClient: QueryClient,
+  { account, label }: typeof AgentChange.Type
+) => {
   if (label === null) {
     return;
   }
+
+  showLabelChange(queryClient, account, label);
 
   if (label.to === null) {
     setLabelColor(account, label.from, null);
@@ -90,7 +97,7 @@ export const AgentWatch = () => {
         event instanceof CustomEvent ? decode(event.detail) : Option.none();
 
       if (Option.isSome(change)) {
-        followLabel(change.value);
+        followLabel(queryClient, change.value);
         leaveStaleFolder(change.value);
         refreshSoon(change.value.account);
       }

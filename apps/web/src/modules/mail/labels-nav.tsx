@@ -28,6 +28,7 @@ import { setLabelColor } from "#/modules/mail/label-colors.ts";
 import { LabelDialog } from "#/modules/mail/label-dialog.tsx";
 import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { LabelsMenu } from "#/modules/mail/labels-menu.tsx";
+import { showLabelChange } from "#/modules/mail/mail-cache.ts";
 import { refreshMail } from "#/modules/mail/mail-queries.ts";
 import { useOffline } from "#/modules/offline/connection.ts";
 
@@ -112,6 +113,7 @@ export const LabelsNav = ({
     }
 
     setLabelColor(account, name, null);
+    showLabelChange(queryClient, account, { from: name, to: null });
 
     await follow({ from: name, to: null });
     await refreshMail(queryClient, account);
