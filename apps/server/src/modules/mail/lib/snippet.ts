@@ -78,7 +78,7 @@ export const readSnippets = async (
     const content = contents.get(uid)?.get(part.part);
 
     if (content !== undefined) {
-      const text = textOf(part, content);
+      const text = textOf(part, content, BYTES_READ);
 
       snippets.set(
         key,
