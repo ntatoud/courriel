@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Array as Arr } from "effect";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
@@ -52,7 +53,7 @@ const Messages = ({
   return (
     <article className="flex flex-col gap-4" ref={keepPlace}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="font-heading text-xl font-semibold text-balance break-words">
+        <h1 className="font-heading text-2xl font-semibold text-balance break-words">
           {subject || m.mail_no_subject()}
         </h1>
         {folders.map((id) => (
@@ -103,17 +104,33 @@ const draftsThenNewest = ({ messages }: Conversation) => {
 
 const Triage = ({
   conversation,
+  hasFailed,
 }: {
   readonly conversation: Conversation | undefined;
+  readonly hasFailed: boolean;
 }) => {
   if (conversation === undefined) {
-    return <Skeleton aria-hidden="true" className="h-8 w-44" />;
+    return hasFailed ? null : <div aria-hidden className="h-9 w-45" />;
   }
 
   return conversation.messages.length === 0 ? null : (
     <TriageBar conversations={[summaryOf(conversation)]} />
   );
 };
+
+const Floating = ({
+  children,
+  className = "",
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+}) => (
+  <div
+    className={`material-popup ring-foreground/5 dark:ring-foreground/10 rounded-4xl shadow-sm ring-1 empty:hidden md:p-0.5 ${className}`}
+  >
+    {children}
+  </div>
+);
 
 export const ConversationPage = ({
   folder,
@@ -124,32 +141,40 @@ export const ConversationPage = ({
 }) => {
   const account = useAccount();
 
-  const { data: conversation, isFetching } = useQuery(
-    conversationQuery(account, folder, id)
-  );
+  const {
+    data: conversation,
+    isError,
+    isFetching,
+  } = useQuery(conversationQuery(account, folder, id));
 
   const last = conversation && lastSentOf(conversation);
 
   return (
     <>
-      <div className="window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center justify-between gap-1 border-b pr-2 md:px-6">
-        <Link
-          aria-label={m.mail_back()}
-          className={`${buttonVariants({ size: "icon", variant: "ghost" })} md:hidden`}
-          params={{ account, folder }}
-          search
-          to="/mail/u/$account/$folder"
-        >
-          <RiArrowLeftLine aria-hidden />
-        </Link>
-        <Triage conversation={conversation} />
+      <div className="window-drag pl-window-buttons-2 scroll-edge scroll-edge-fade-7 scroll-edge-overhang-4 absolute inset-x-0 top-0 z-10 flex h-14 items-center justify-between gap-1 pr-2 md:px-6">
+        <Floating className="md:hidden">
+          <Link
+            aria-label={m.mail_back()}
+            className={buttonVariants({ size: "icon", variant: "ghost" })}
+            params={{ account, folder }}
+            search
+            to="/mail/u/$account/$folder"
+          >
+            <RiArrowLeftLine aria-hidden />
+          </Link>
+        </Floating>
+        <Floating>
+          <Triage conversation={conversation} hasFailed={isError} />
+        </Floating>
         {last === undefined ? null : (
-          <ReplyBar folder={folder} message={last} />
+          <Floating>
+            <ReplyBar folder={folder} message={last} />
+          </Floating>
         )}
       </div>
       <div
         data-slot={SCROLLER}
-        className="pb-safe-8 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 md:px-8"
+        className="pb-safe-8 min-h-0 flex-1 scroll-pt-14 overflow-y-auto overscroll-contain px-4 pt-18 md:px-8"
         key={id}
       >
         <div className="mx-auto max-w-3xl">

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { m } from "@courriel/i18n/messages";
@@ -6,7 +7,6 @@ import { ResizeHandle } from "@courriel/ui/resize-handle";
 
 import { AccountGate } from "#/modules/accounts/account-gate.tsx";
 import type { Account } from "#/modules/accounts/account.ts";
-import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { MailFrame } from "#/modules/mail/mail-frame.tsx";
 import {
@@ -18,7 +18,6 @@ import { gmailQueryOf } from "#/modules/mail/mail-search.ts";
 import type { MailSearch } from "#/modules/mail/mail-search.ts";
 import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
-import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
@@ -50,7 +49,13 @@ const MailShell = ({
 }) => {
   const listSize = usePanelWidth("list");
   const isReading = openId !== null;
+  const [hasRead, setHasRead] = useState(isReading);
   const gmailQuery = gmailQueryOf(search);
+  const listOnPhone = hasRead ? "flex motion-safe:max-md:animate-pop" : "flex";
+
+  if (isReading && !hasRead) {
+    setHasRead(true);
+  }
 
   return (
     <MailFrame
@@ -62,11 +67,9 @@ const MailShell = ({
       <TriageProvider folder={folder} openId={openId} query={gmailQuery}>
         <MailShortcuts openId={openId} />
         <section
-          className={`md:w-list relative w-full shrink-0 flex-col border-r max-md:min-w-0 md:flex md:max-w-2/5 ${isReading ? "hidden" : "flex"}`}
+          className={`md:w-list relative w-full shrink-0 flex-col border-r max-md:min-w-0 md:flex md:max-w-2/5 ${isReading ? "hidden" : listOnPhone}`}
         >
-          <OfflineBanner />
           <ConversationList folder={folder} search={search} />
-          <ComposeButton className="bottom-safe-4 absolute right-4 z-20 h-12 rounded-full px-5 shadow-lg lg:hidden" />
           <ResizeHandle
             {...listSize}
             className="max-md:hidden"
@@ -74,7 +77,7 @@ const MailShell = ({
           />
         </section>
         <main
-          className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}
+          className={`relative min-w-0 flex-1 flex-col md:flex ${isReading ? "motion-safe:max-md:animate-push flex" : "hidden"}`}
         >
           {children}
         </main>

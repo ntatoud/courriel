@@ -40,7 +40,7 @@ export const MessageHeader = ({
     from !== null && nameBesideAddress(from, account) === null;
 
   return (
-    <div className="hover:bg-row-hover relative flex items-start gap-3 px-4 py-3">
+    <div className="hover:bg-muted/50 relative flex items-start gap-3 px-4 py-3 transition-colors duration-100">
       <SenderAvatar message={message} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 text-sm md:flex-nowrap">

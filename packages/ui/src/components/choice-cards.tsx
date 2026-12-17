@@ -12,7 +12,7 @@ function ChoiceCards<Value extends string = string>({
 }) {
   return (
     <RadioGroup<Value>
-      className={cn("grid w-full gap-2", className)}
+      className={cn("grid w-full gap-2 @xl:w-80", className)}
       {...props}
     />
   );

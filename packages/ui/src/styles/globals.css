@@ -32,6 +32,68 @@
   --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* Letters set for one size look loose in a larger one: titles tighten as they grow. */
+@theme {
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl--letter-spacing: -0.015em;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl--letter-spacing: -0.022em;
+}
+
+/* What floats over the page lets it through, blurred, unless the system is asked for solid surfaces or more contrast. */
+:root {
+  --material-opacity: 80%;
+  --material-filter: blur(24px);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --material-opacity: 100%;
+    --material-filter: none;
+  }
+}
+
+/* A small surface that floats: a menu, a group of buttons over what scrolls. Never one on another. */
+@utility material-popup {
+  /* WARNING: without `min()`, the pale tint of an accent passes what sRGB holds, and Chromium may draw it yellow. */
+  background-color: rgb(
+    from var(--popover) min(r, 255) min(g, 255) min(b, 255) /
+      var(--material-opacity)
+  );
+  backdrop-filter: var(--material-filter);
+}
+
+/* A bar the page scrolls under, on a positioned element with its own stacking context. Where nothing passes, nothing
+   shows: what does blurs, then fades out over the last `scroll-edge-fade-*`, which `scroll-edge-overhang-*` pushes past
+   the bar, in place of a line. */
+@utility scroll-edge {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--scroll-edge-overhang, 0px));
+    z-index: -1;
+    pointer-events: none;
+    background-color: rgb(
+      from var(--surface) min(r, 255) min(g, 255) min(b, 255) /
+        var(--material-opacity)
+    );
+    backdrop-filter: var(--material-filter);
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - var(--scroll-edge-fade, 0px)),
+      transparent
+    );
+  }
+}
+
+@utility scroll-edge-fade-* {
+  --scroll-edge-fade: --spacing(--value(number));
+}
+
+@utility scroll-edge-overhang-* {
+  --scroll-edge-overhang: --spacing(--value(number));
+}
+
 /* The least a control takes taps on, larger than it may look: a pointer needs 40px, a finger 44px. */
 :root {
   --hit-size: 2.5rem;
@@ -89,6 +151,11 @@
   height: var(--title-bar-height);
 }
 
+/* A line under the title bar, where there is one. */
+@utility h-title-bar-line {
+  height: min(1px, var(--title-bar-height));
+}
+
 @utility pt-title-bar {
   padding-top: var(--title-bar-height);
 }
@@ -99,7 +166,7 @@
 }
 
 @theme inline {
-  --font-heading: var(--font-logo);
+  --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

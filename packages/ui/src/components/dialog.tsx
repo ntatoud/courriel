@@ -66,8 +66,8 @@ function DialogContent<Payload = unknown>({
               <DialogClose
                 render={
                   <Button
-                    variant="ghost"
-                    className="bg-secondary absolute top-4 right-4"
+                    variant="secondary"
+                    className="absolute top-5 right-5"
                     size="icon-sm"
                   />
                 }
@@ -109,23 +109,16 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-const titleSizes = {
-  default: "text-base leading-none font-medium",
-  lg: "text-lg font-semibold",
-};
-
 /** @systomic-allow className layout */
 function DialogTitle({
   className,
-  size = "default",
   ...props
 }: Omit<ComponentProps<typeof DialogTitlePrimitive>, "className"> & {
   className?: string | undefined;
-  size?: keyof typeof titleSizes;
 }) {
   return (
     <DialogTitlePrimitive
-      className={cn("font-heading", titleSizes[size], className)}
+      className={cn("font-heading text-lg leading-6 font-semibold", className)}
       {...props}
     />
   );

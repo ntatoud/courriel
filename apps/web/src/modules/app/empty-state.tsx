@@ -24,10 +24,8 @@ export const EmptyState = ({
 }) => (
   <Empty className={className}>
     <EmptyHeader className="gap-2">
-      <div className="bg-card text-primary ring-primary/15 mb-4 flex size-16 items-center justify-center rounded-2xl shadow-md ring-1 *:size-7">
-        {icon}
-      </div>
-      <EmptyTitle className="font-semibold">{title}</EmptyTitle>
+      <div className="text-muted-foreground/70 mb-2 *:size-12">{icon}</div>
+      <EmptyTitle>{title}</EmptyTitle>
       <EmptyDescription>{description}</EmptyDescription>
     </EmptyHeader>
     {action === undefined ? null : <EmptyContent>{action}</EmptyContent>}

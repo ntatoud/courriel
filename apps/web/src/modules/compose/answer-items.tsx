@@ -2,6 +2,7 @@ import { MenuItem } from "@courriel/ui/menu";
 
 import { ANSWER_ICONS, useAnswers } from "#/modules/compose/use-answers.ts";
 import type { Answered } from "#/modules/compose/use-answers.ts";
+import { MenuKey } from "#/modules/shortcuts/menu-key.tsx";
 import { shortcutName } from "#/modules/shortcuts/shortcut-groups.ts";
 
 const WAYS = ["compose.reply", "compose.reply-all", "compose.forward"] as const;
@@ -19,6 +20,7 @@ const AnswerItem = ({
     <MenuItem disabled={start === undefined} onSelect={start}>
       <Icon aria-hidden />
       {shortcutName(way)}
+      <MenuKey id={way} />
     </MenuItem>
   );
 };

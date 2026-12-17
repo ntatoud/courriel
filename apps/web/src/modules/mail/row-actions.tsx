@@ -14,7 +14,7 @@ export const RowActions = ({
   const acts = useTriageActs(targets);
 
   return (
-    <div className="bg-row-hover group-has-data-[status=active]/row:bg-row-selected absolute top-1 right-2 hidden pointer-fine:group-hover/row:flex">
+    <div className="bg-row-hover group-has-data-[status=active]/row:bg-row-selected absolute top-1.5 right-3 hidden rounded-4xl pointer-fine:group-hover/row:flex">
       {acts.flatMap(({ act, icon, label }) =>
         ON_A_ROW.has(act._tag)
           ? [

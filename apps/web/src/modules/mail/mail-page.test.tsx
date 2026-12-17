@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { Deferred, Effect } from "effect";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -279,6 +280,35 @@ describe(MailPage, () => {
     await expect
       .element(page.getByText("Not available offline").first())
       .toBeVisible();
+  });
+
+  it("says it is offline without moving the list, and while conversations are selected on a phone", async () => {
+    await page.viewport(...PHONE);
+    stubApi(({ path }) => ({ body: answers.get(path), status: 200 }));
+    await renderMail();
+
+    const invoice = page.getByRole("link", { name: /Invoice/u });
+    const write = page.getByRole("button", { name: "New message" });
+    const offline = page.getByText("Offline", { exact: true });
+    await expect.element(invoice).toBeVisible();
+    await expect.element(write).toBeVisible();
+    const before = invoice.element().getBoundingClientRect();
+
+    onlineManager.setOnline(false);
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+
+    await expect.element(offline).toBeVisible();
+    expect(invoice.element().getBoundingClientRect()).toStrictEqual(before);
+
+    await userEvent.hover(invoice);
+    await userEvent.click(
+      page.getByRole("checkbox", { name: "Select the conversation" }).first()
+    );
+
+    await expect.element(write).not.toBeInTheDocument();
+    await expect.element(offline).toBeInTheDocument();
   });
 
   it("loads the older conversations at the end of the list, one that moved between pages once", async () => {

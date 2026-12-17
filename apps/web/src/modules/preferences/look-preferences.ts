@@ -16,7 +16,7 @@ export const createAccentPreference = (cookie: string | null) =>
 export const createCornersPreference = (cookie: string | null) =>
   createPreference({
     attribute: "data-corners",
-    defaultValue: "square",
+    defaultValue: "rounded",
     global: true,
     storage: createCookieStorage("corners", { cookie }),
     values: CORNERS,

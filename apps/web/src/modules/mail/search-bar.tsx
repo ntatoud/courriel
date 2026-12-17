@@ -30,7 +30,7 @@ const Chip = ({
 }) => (
   <Button
     aria-pressed={isOn}
-    className="max-w-full min-w-0 pointer-coarse:h-8"
+    className="max-w-48 min-w-0 pointer-coarse:h-8"
     onClick={onToggle}
     size="xs"
     variant={isOn ? "default" : "outline"}
@@ -87,7 +87,7 @@ export const SearchBar = ({
   };
 
   return (
-    <search className="flex shrink-0 flex-col gap-2 px-3 pb-2">
+    <search className="flex flex-col gap-2 px-2">
       <SearchInput
         aria-label={m.mail_search()}
         defaultValue={text}
@@ -102,7 +102,7 @@ export const SearchBar = ({
       />
       <fieldset
         aria-label={m.mail_filters()}
-        className="flex flex-wrap gap-1.5"
+        className="-mx-2 -my-2 flex min-w-0 scrollbar-none gap-1.5 overflow-x-auto px-2 py-2"
       >
         {FILTERS.map((filter) => (
           <Chip

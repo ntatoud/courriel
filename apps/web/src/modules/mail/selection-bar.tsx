@@ -7,6 +7,7 @@ import { Checkbox } from "@courriel/ui/checkbox";
 
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
 export const SelectionBar = ({
   conversations,
@@ -32,6 +33,7 @@ export const SelectionBar = ({
       >
         {chosen.length}
       </output>
+      <OfflineBanner isCompact />
       <TriageBar conversations={chosen} />
       <Button
         aria-label={m.mail_select_none()}

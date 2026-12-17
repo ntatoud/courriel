@@ -87,7 +87,7 @@ export const SubscriptionRow = ({
   return (
     <li
       data-subscription={subscriptionKey(subscription)}
-      className="contain-row px-safe-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 text-sm"
+      className="contain-row px-safe-4 row-separator row-separator-from-4 relative flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium">{calledBy}</span>

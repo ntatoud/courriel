@@ -25,7 +25,7 @@ export const SettingsGroup = ({
       hidden={!isOpen}
     >
       <h2
-        className="font-heading text-lg font-semibold outline-none"
+        className="font-heading text-xl font-semibold outline-none"
         id={titleId}
         tabIndex={-1}
       >

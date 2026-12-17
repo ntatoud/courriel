@@ -189,18 +189,21 @@ describe(LookSettings, () => {
     await expect.element(reset).not.toBeInTheDocument();
 
     await choice("Violet").click();
-    await choice("Rounded").click();
-    expect(shownLook()).toStrictEqual({ accent: "violet", corners: "rounded" });
+    await choice("Square").click();
+    expect(shownLook()).toStrictEqual({ accent: "violet", corners: "square" });
 
     await cleanup();
     await renderSettings("appearance");
     await expect.element(choice("Violet")).toBeChecked();
-    await expect.element(choice("Rounded")).toBeChecked();
+    await expect.element(choice("Square")).toBeChecked();
 
     await reset.click();
-    expect(shownLook()).toStrictEqual({ accent: "neutral", corners: "square" });
+    expect(shownLook()).toStrictEqual({
+      accent: "neutral",
+      corners: "rounded",
+    });
     await expect.element(choice("Neutral")).toHaveFocus();
-    await expect.element(choice("Square")).toBeChecked();
+    await expect.element(choice("Rounded")).toBeChecked();
     await expect.element(reset).not.toBeInTheDocument();
   });
 });

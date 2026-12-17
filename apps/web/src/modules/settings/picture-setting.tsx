@@ -74,16 +74,17 @@ export const PictureSetting = ({ account }: { readonly account: string }) => {
     <SettingsRow
       description={m.settings_picture_description()}
       descriptionId={descriptionId}
+      isWide
       label={m.settings_picture_of({ email: account })}
     >
-      <div className="flex w-full items-start gap-3" ref={control}>
+      <div className="flex w-full items-start gap-3 pt-1" ref={control}>
         <AccountAvatar account={account} size="lg" />
         <SubmitBlocked value={offline ? m.settings_picture_offline() : null}>
           <form.AppForm>
-            <form.Root className="flex min-w-0 flex-1 flex-col gap-2">
+            <form.Root className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
               <form.AppField name="link">
                 {(field) => (
-                  <field.Root>
+                  <field.Root className="min-w-48 flex-1">
                     <field.Text
                       aria-describedby={descriptionId}
                       aria-label={m.settings_picture_link({ email: account })}
@@ -94,7 +95,7 @@ export const PictureSetting = ({ account }: { readonly account: string }) => {
                   </field.Root>
                 )}
               </form.AppField>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <form.SubmitButton
                   aria-label={m.settings_picture_save_of({ email: account })}
                   variant="outline"

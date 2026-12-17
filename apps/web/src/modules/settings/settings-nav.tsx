@@ -1,4 +1,5 @@
 import {
+  RiArrowRightSLine,
   RiBookOpenLine,
   RiKeyboardLine,
   RiNotification3Line,
@@ -54,6 +55,10 @@ export const SettingsNav = ({
                 >
                   <Icon aria-hidden />
                   {GROUP_TITLES[id]()}
+                  <RiArrowRightSLine
+                    aria-hidden
+                    className="text-muted-foreground ml-auto md:hidden"
+                  />
                 </SettingsLink>
               }
             />
