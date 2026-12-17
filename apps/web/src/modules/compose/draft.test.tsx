@@ -17,6 +17,7 @@ const received = {
   attachments: [
     { name: "plan.pdf", part: "2", size: 10, type: "application/pdf" },
   ],
+  authenticated: false,
   bcc: [],
   cc: [linus, { address: "GRACE@example.com", name: "" }],
   date: new Date("2026-11-30T15:04:00Z"),

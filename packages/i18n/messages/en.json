@@ -332,6 +332,8 @@
   "notifications_unsupported": "This browser shows no notifications. On an iPhone, add Courriel to your home screen first.",
   "images_label": "Images in messages",
   "images_description": "Loads images from the web as soon as you open a message. Their sender can then tell that you read it.",
+  "sender_pictures_label": "Pictures of senders",
+  "sender_pictures_description": "Shows a sender's logo or picture. Courriel asks their domain, then Gravatar, which can tell that someone reads mail from them.",
   "signature_label": "Signature",
   "signature_placeholder": "Ada Lovelace\nAnalytical Engines",
   "signature_description": "Added to every message you write, replies included. Kept on this device.",

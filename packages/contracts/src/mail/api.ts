@@ -36,11 +36,9 @@ const BAD_GATEWAY = 502;
 const refused = MailCredentialsRefused.pipe(HttpApiSchema.status(FORBIDDEN));
 const unreachable = MailUnreachable.pipe(HttpApiSchema.status(BAD_GATEWAY));
 
-const readErrors = [
-  MailNotConnected.pipe(HttpApiSchema.status(UNAUTHORIZED)),
-  refused,
-  unreachable,
-] as const;
+const notConnected = MailNotConnected.pipe(HttpApiSchema.status(UNAUTHORIZED));
+
+const readErrors = [notConnected, refused, unreachable] as const;
 
 const folderErrors = [
   ...readErrors,
@@ -171,6 +169,23 @@ export class MailApi extends HttpApiGroup.make("mail")
     }).annotateMerge(
       OpenApi.annotations({
         description: "A file of a message, to download.",
+      })
+    ),
+    HttpApiEndpoint.get("senderPicture", "/sender-picture", {
+      error: notConnected,
+      query: {
+        ...ofAccount,
+        address: EmailAddress,
+        authenticated: Schema.optionalKey(Schema.Literal("true")),
+      },
+      success: [
+        Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()),
+        HttpApiSchema.NoContent,
+      ],
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "The logo of a sender's domain (BIMI), else their Gravatar, else nothing. It asks both from the server. Only an `authenticated` message may show a logo.",
       })
     ),
     HttpApiEndpoint.get("contacts", "/contacts", {

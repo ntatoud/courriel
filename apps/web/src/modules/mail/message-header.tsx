@@ -41,7 +41,7 @@ export const MessageHeader = ({
 
   return (
     <div className="hover:bg-row-hover relative flex items-start gap-3 px-4 py-3">
-      <SenderAvatar from={from} />
+      <SenderAvatar message={message} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 text-sm md:flex-nowrap">
           <button

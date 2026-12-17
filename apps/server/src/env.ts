@@ -30,3 +30,9 @@ export const imapServer = mailServer("COURRIEL_IMAP_URL", GMAIL_IMAP);
 
 /** Where the mail is sent from: Gmail, unless `COURRIEL_SMTP_URL` names another server, as a test does. */
 export const smtpServer = mailServer("COURRIEL_SMTP_URL", GMAIL_SMTP);
+
+/** Who resolves the hosts that serve the pictures of senders: the system's server, unless `COURRIEL_DNS_SERVER` names another, as a test does. */
+export const dnsServer = Config.schema(
+  Schema.String,
+  "COURRIEL_DNS_SERVER"
+).pipe(Config.option);

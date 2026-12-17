@@ -332,6 +332,8 @@
   "notifications_unsupported": "Ce navigateur n'affiche pas de notifications. Sur iPhone, ajoutez d'abord Courriel à l'écran d'accueil.",
   "images_label": "Images dans les messages",
   "images_description": "Charge les images du web dès que vous ouvrez un message. L'expéditeur peut alors savoir que vous l'avez lu.",
+  "sender_pictures_label": "Photos des expéditeurs",
+  "sender_pictures_description": "Affiche le logo ou la photo de l'expéditeur. Courriel interroge son domaine, puis Gravatar, qui peuvent savoir que quelqu'un lit ses messages.",
   "signature_label": "Signature",
   "signature_placeholder": "Ada Lovelace\nMachines analytiques",
   "signature_description": "Ajoutée à chaque message que vous écrivez, réponses comprises. Conservée sur cet appareil.",

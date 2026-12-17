@@ -8,9 +8,15 @@ import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { decodePart, fetchParts, partsOf } from "#/modules/mail/lib/parts.ts";
 
-const HARMLESS_IMAGE = /^image\/(?:avif|gif|jpeg|png|webp)$/u;
+export const HARMLESS_IMAGE = /^image\/(?:avif|gif|jpeg|png|webp)$/u;
 
 const OCTETS = "application/octet-stream";
+
+/** For a file someone else chose: opened as a page of the app, its scripts would read the User's mail. */
+export const HARMLESS_HEADERS = {
+  "content-security-policy": "default-src 'none'; sandbox",
+  "x-content-type-options": "nosniff",
+};
 
 interface Wanted {
   readonly folder: string;
@@ -63,14 +69,12 @@ export const readAttachment = Effect.fn("readAttachment")(
   function* readAttachment(connection: Connection, wanted: Wanted) {
     const { content, name, type } = yield* readFile(connection, wanted);
 
-    // WARNING: the sender chose the file and its type: shown in a page of the app, its scripts would read the User's mail.
     return HttpServerResponse.uint8Array(content, {
       contentType: HARMLESS_IMAGE.test(type) ? type : OCTETS,
       headers: {
+        ...HARMLESS_HEADERS,
         "cache-control": "private, max-age=31536000, immutable",
         "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
-        "content-security-policy": "default-src 'none'; sandbox",
-        "x-content-type-options": "nosniff",
       },
     });
   }

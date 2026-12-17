@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
@@ -30,6 +30,14 @@ import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
 const WIDTH = 1440;
 const TALL = 900;
+
+const PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+
+const engineer = { address: "zoe@example.com", name: "Zoe" };
+
+const initialOfGrace = page.getByText("G", { exact: true });
+const initialOfZoe = page.getByText("Z", { exact: true });
 
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
 const composer = page.getByRole("dialog");
@@ -104,6 +112,64 @@ describe(SettingsPage, () => {
         "srcdoc",
         expect.stringContaining("img-src data: https:;")
       );
+  });
+
+  it("asks for the pictures of senders only once told to, and keeps the initial without one", async () => {
+    const asked: string[] = [];
+
+    await stubMail(
+      undefined,
+      new Map([
+        [
+          `${CONVERSATIONS}/2`,
+          {
+            folders: ["inbox"],
+            id: "2",
+            messages: [{ ...message, from: engineer }],
+            subject: "Lunch",
+          },
+        ],
+      ])
+    );
+    worker.use(
+      http.get("*/api/mail/sender-picture", ({ request }) => {
+        const { search } = new URL(request.url);
+        asked.push(search);
+
+        return search.includes("grace")
+          ? new HttpResponse(PICTURE, {
+              headers: { "content-type": "image/svg+xml" },
+            })
+          : new HttpResponse(null, { status: 204 });
+      })
+    );
+
+    await renderMail(`${MAILBOX}/inbox/1`);
+    await expect.element(initialOfGrace).toBeVisible();
+    await cleanup();
+    expect(asked).toStrictEqual([]);
+
+    await renderRoutes({ "/": SettingsPage });
+    await userEvent.click(
+      page.getByRole("switch", { name: "Pictures of senders" })
+    );
+    await cleanup();
+
+    await renderMail(`${MAILBOX}/inbox/1`);
+    await expect
+      .element(page.getByTitle("Content of the message"))
+      .toBeVisible();
+    await expect.element(initialOfGrace).not.toBeInTheDocument();
+    expect(asked).toStrictEqual([
+      "?account=ada%40example.com&address=grace%40example.com&authenticated=true",
+    ]);
+    await cleanup();
+
+    await renderMail(`${MAILBOX}/inbox/2`);
+    await expect
+      .element(initialOfZoe)
+      .toHaveAttribute("data-loading-status", "error");
+    await expect.element(initialOfZoe).toBeVisible();
   });
 });
 

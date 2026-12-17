@@ -45,6 +45,7 @@ export const message = {
       type: "application/pdf",
     },
   ],
+  authenticated: true,
   bcc: [],
   cc: [],
   date: "2026-11-30T15:04:00.000Z",
