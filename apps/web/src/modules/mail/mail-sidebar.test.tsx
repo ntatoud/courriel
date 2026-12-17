@@ -48,12 +48,12 @@ describe(MailSidebar, () => {
       .toContain("Work%2FBills");
   });
 
-  it("leaves Mod+B to the message being written", async () => {
+  it("turns on Mod+B once however long it is held, and leaves it to the message being written", async () => {
     await stubMail();
     await renderMail();
     await expect.element(collapse).toBeVisible();
 
-    await userEvent.keyboard(modB);
+    await userEvent.keyboard("{ControlOrMeta>}{b>2/}{/ControlOrMeta}");
     await expect.element(expand).toBeVisible();
     await userEvent.keyboard(modB);
     await expect.element(collapse).toBeVisible();

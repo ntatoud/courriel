@@ -12,6 +12,7 @@ import {
 } from "@courriel/ui/menu";
 import { SidebarMenuButton } from "@courriel/ui/sidebar";
 
+import { FolderBadge } from "#/modules/mail/folder-badge.tsx";
 import { folderCount } from "#/modules/mail/folder-count.ts";
 import { folderIcon } from "#/modules/mail/folder-look.tsx";
 import { UnreadDot } from "#/modules/mail/unread-dot.tsx";
@@ -46,26 +47,17 @@ export const LabelsMenu = ({
         {isUnread ? <UnreadDot /> : null}
       </SidebarMenuButton>
       <MenuContent align="start" side="right">
-        {labels.map((label) => {
-          const { count, said } = folderCount(label);
-
-          return (
-            <MenuItem
-              className="data-[status=active]:bg-accent max-w-80"
-              key={label.id}
-              render={<Link params={{ folder: label.id }} to="/mail/$folder" />}
-            >
-              {folderIcon(label.id)}
-              <span className="min-w-0 flex-1 truncate">{label.name}</span>
-              {count === 0 ? null : (
-                <span className="text-xs tabular-nums">
-                  <span aria-hidden>{count}</span>
-                  <span className="sr-only">{said}</span>
-                </span>
-              )}
-            </MenuItem>
-          );
-        })}
+        {labels.map((label) => (
+          <MenuItem
+            className="data-[status=active]:bg-accent max-w-80"
+            key={label.id}
+            render={<Link params={{ folder: label.id }} to="/mail/$folder" />}
+          >
+            {folderIcon(label.id)}
+            <span className="min-w-0 flex-1 truncate">{label.name}</span>
+            <FolderBadge folder={label} />
+          </MenuItem>
+        ))}
         {labels.length === 0 ? null : <MenuSeparator />}
         <MenuItem onSelect={onNew}>
           <RiAddLine aria-hidden />

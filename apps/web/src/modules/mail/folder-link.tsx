@@ -1,12 +1,9 @@
 import { Link } from "@tanstack/react-router";
 
 import type { Folder } from "@courriel/contracts/mail/folder";
-import {
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  useSidebar,
-} from "@courriel/ui/sidebar";
+import { SidebarMenuButton, useSidebar } from "@courriel/ui/sidebar";
 
+import { FolderBadge } from "#/modules/mail/folder-badge.tsx";
 import { folderCount } from "#/modules/mail/folder-count.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
 import { UnreadDot } from "#/modules/mail/unread-dot.tsx";
@@ -28,12 +25,7 @@ export const FolderLink = ({ folder }: { readonly folder: Folder }) => {
       >
         {path.at(-1)}
       </span>
-      {count === 0 ? null : (
-        <SidebarMenuBadge>
-          <span aria-hidden>{count}</span>
-          <span className="sr-only">{said}</span>
-        </SidebarMenuBadge>
-      )}
+      <FolderBadge folder={folder} />
     </>
   );
 

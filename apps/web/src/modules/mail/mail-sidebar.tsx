@@ -18,6 +18,7 @@ export const MailSidebar = ({
 
   useHotkey("Mod+B", toggleSidebar, {
     meta: { group: m.mail_shortcuts_move(), name: m.mail_sidebar_toggle() },
+    requireReset: true,
   });
 
   return (
