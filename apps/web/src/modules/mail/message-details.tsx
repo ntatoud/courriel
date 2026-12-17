@@ -63,7 +63,7 @@ export const MessageDetails = ({
   ].filter(({ people }) => people.length > 0);
 
   return (
-    <dl className="bg-muted/50 max-h-48 overflow-y-auto rounded-lg px-3 py-1 text-xs">
+    <dl className="bg-muted/50 max-h-48 overflow-y-auto rounded-lg px-3 py-1 text-xs md:max-h-64">
       {groups.map(({ label, people }) => (
         <Detail key={label} label={label}>
           <ul>
