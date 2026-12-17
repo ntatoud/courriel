@@ -137,7 +137,10 @@ const darkenProperty = (
     return `@property ${darkVariable(variable, use)}{${twin.join(";")}}`;
   }).join("");
 
-const adaptCss = (css: string, surface: string | null) =>
+const schemeAfterReset = (value: readonly string[], schemes: string) =>
+  `;color-scheme:${schemes}${/!.*important/isu.test(value.join("")) ? "!important" : ""}`;
+
+const adaptCss = (css: string, surface: string | null, schemes: string) =>
   statementsOf(css)
     .map((statement, index, statements) => {
       const declaration = declarationOf(statement);
@@ -149,6 +152,10 @@ const adaptCss = (css: string, surface: string | null) =>
 
       if (declaration?.name.toLowerCase() === "color-scheme") {
         return declaration.end;
+      }
+
+      if (declaration?.name.toLowerCase() === "all") {
+        return `all:${declaration.value.join("")}${schemeAfterReset(declaration.value, schemes)}${declaration.end}`;
       }
 
       return declaration === null || surface === null
@@ -209,6 +216,8 @@ export const adaptColors = (
   const dark =
     scheme === "light" ? null : ACCENT_DARK_SURFACE_COLOR[accent][surface];
 
+  const schemes = scheme === "system" ? "light dark" : scheme;
+
   for (const element of page.querySelectorAll("[media]")) {
     element.setAttribute(
       "media",
@@ -219,18 +228,22 @@ export const adaptColors = (
   for (const element of page.querySelectorAll("style")) {
     element.textContent = adaptCss(
       answerScheme(element.textContent, scheme),
-      dark
+      dark,
+      schemes
     );
   }
 
   for (const element of page.querySelectorAll("[style]")) {
     const style = element.getAttribute("style") ?? "";
 
-    element.setAttribute("style", keepMatchable(adaptCss(style, dark), style));
+    element.setAttribute(
+      "style",
+      keepMatchable(adaptCss(style, dark, schemes), style)
+    );
   }
 
   return [
-    `:root{color-scheme:${scheme === "system" ? "light dark" : scheme};color:light-dark(#000,#f5f5f5)}`,
+    `:root{color-scheme:${schemes};color:light-dark(#000,#f5f5f5)}`,
     ...(dark === null ? [] : attributeRules(page, dark)),
   ].join("");
 };

@@ -385,6 +385,14 @@ describe(ConversationPage, () => {
       '<style>:root{color-scheme:light only!important}</style><p style="color-scheme:light;background:#fff;color:#222">Merci</p>',
     ],
     [
+      "a reset of every property",
+      '<style>:root{all:initial!important}</style><div style="all:initial"><p style="background:#fff;color:#222">Merci</p></div>',
+    ],
+    [
+      "attributes that name no color",
+      '<table bgcolor="currentcolor"><tr><td><font color="windowtext">Merci</font></td></tr></table>',
+    ],
+    [
       "attributes with spaces",
       '<table><tr><td bgcolor="#ffffff "><font color=" #000000 ">Merci</font></td></tr></table>',
     ],
