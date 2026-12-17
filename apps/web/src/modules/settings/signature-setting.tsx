@@ -4,14 +4,17 @@ import { m } from "@courriel/i18n/messages";
 import { Textarea } from "@courriel/ui/textarea";
 
 import { keepSignature, keptSignature } from "#/modules/compose/signature.ts";
+import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 
 export const SignatureSetting = () => {
   const [text, setText] = useState(keptSignature);
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-2">
+    <SettingsRow
+      description={m.signature_description()}
+      label={m.signature_label()}
+    >
       <Textarea
-        aria-label={m.signature_label()}
         onChange={({ target }) => {
           setText(target.value);
           keepSignature(target.value);
@@ -19,9 +22,6 @@ export const SignatureSetting = () => {
         placeholder={m.signature_placeholder()}
         value={text}
       />
-      <p className="text-muted-foreground text-sm">
-        {m.signature_description()}
-      </p>
-    </div>
+    </SettingsRow>
   );
 };

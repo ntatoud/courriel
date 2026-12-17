@@ -5,7 +5,7 @@ import { cleanup } from "vitest-browser-react";
 import { me, stubMail } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
 import { MailWatch } from "#/modules/notifications/mail-watch.tsx";
-import { NotificationsSwitch } from "#/modules/notifications/notifications-switch.tsx";
+import { NotificationsSetting } from "#/modules/notifications/notifications-setting.tsx";
 
 const Watched = () => (
   <>
@@ -27,9 +27,9 @@ describe(MailWatch, () => {
   });
 });
 
-describe(NotificationsSwitch, () => {
+describe(NotificationsSetting, () => {
   it("says what to do where the browser blocks them", async () => {
-    await renderRoutes({ "/": NotificationsSwitch });
+    await renderRoutes({ "/": NotificationsSetting });
 
     await expect
       .element(page.getByRole("switch", { name: "New mail notifications" }))

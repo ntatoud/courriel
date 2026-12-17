@@ -1,14 +1,18 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
 
 import {
+  ACCOUNT,
   CONVERSATIONS,
   message,
   renderMail,
   stubMail,
 } from "#/lib/test-mail.tsx";
 import { renderRoutes } from "#/lib/test-utils.tsx";
+import { keptSignature } from "#/modules/compose/signature.ts";
+import { AccountSetting } from "#/modules/settings/account-setting.tsx";
+import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
@@ -84,5 +88,58 @@ describe(SettingsPage, () => {
         "srcdoc",
         expect.stringContaining("img-src data: https:;")
       );
+  });
+});
+
+const signature = page.getByRole("textbox", { name: "Signature" });
+
+const askToDisconnect = async () => {
+  await page.getByRole("button", { name: "Disconnect" }).click();
+
+  return page.getByRole("alertdialog", { name: "Disconnect this account?" });
+};
+
+describe(AccountSetting, () => {
+  it("forgets the account and the signature only once confirmed", async () => {
+    const sent = await stubMail();
+    await renderRoutes({ "/": SettingsPage });
+    await userEvent.fill(signature, "Ada");
+
+    const refused = await askToDisconnect();
+    await refused.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(refused).not.toBeInTheDocument();
+
+    expect(sent).toStrictEqual([]);
+    expect(keptSignature()).toBe("Ada");
+
+    const confirmed = await askToDisconnect();
+    await confirmed.getByRole("button", { name: "Disconnect" }).click();
+
+    await expect.element(signature).toHaveValue("");
+    expect(sent.map(({ path }) => path)).toStrictEqual([ACCOUNT]);
+    expect(keptSignature()).toBe("");
+  });
+});
+
+describe(SettingsNav, () => {
+  it("marks the group its link leads to, then the one scrolled to", async () => {
+    onTestFinished(() => {
+      history.replaceState(history.state, "", location.pathname);
+    });
+    await stubMail();
+    await renderRoutes({ "/": SettingsPage });
+    const groups = page.getByRole("navigation", { name: "Groups of settings" });
+    const link = groups.getByRole("link", { name: "Notifications" });
+
+    link.element().focus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(link).toHaveAttribute("aria-current", "true");
+
+    window.scrollTo(0, 0);
+
+    await expect
+      .element(groups.getByRole("link", { name: "Account" }))
+      .toHaveAttribute("aria-current", "true");
   });
 });

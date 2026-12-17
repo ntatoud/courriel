@@ -193,7 +193,7 @@ export const stubMail = async (
       return { body: { messageId: "<draft@example.com>" }, status: 200 };
     }
 
-    if (method === "POST") {
+    if (method !== "GET") {
       return await change();
     }
 

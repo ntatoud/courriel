@@ -6,6 +6,7 @@ import { Switch } from "@courriel/ui/switch";
 
 import { permissionNow } from "#/modules/notifications/notify.ts";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 
 const HELP = {
   default: m.notifications_description,
@@ -15,7 +16,7 @@ const HELP = {
 } as const;
 
 /** Asks the browser the first time it is set on, and says so when the browser refuses. */
-export const NotificationsSwitch = () => {
+export const NotificationsSetting = () => {
   const { notifications } = usePreferences();
   const { value } = usePreference(notifications);
   const [permission, setPermission] = useState(permissionNow);
@@ -34,16 +35,17 @@ export const NotificationsSwitch = () => {
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <SettingsRow
+      description={HELP[permission]()}
+      label={m.notifications_label()}
+    >
       <Switch
-        aria-label={m.notifications_label()}
         checked={value === "on" && permission === "granted"}
         disabled={isRefused}
         onCheckedChange={(isOn) => {
           void change(isOn);
         }}
       />
-      <p className="text-muted-foreground text-sm">{HELP[permission]()}</p>
-    </div>
+    </SettingsRow>
   );
 };

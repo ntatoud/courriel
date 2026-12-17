@@ -34,7 +34,12 @@ export function SettingsRowControl({
   className,
   ...props
 }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-2", className)} {...props} />;
+  return (
+    <div
+      className={cn("flex flex-col items-start gap-2 @xl:items-end", className)}
+      {...props}
+    />
+  );
 }
 
 export function SettingsCardFooter({

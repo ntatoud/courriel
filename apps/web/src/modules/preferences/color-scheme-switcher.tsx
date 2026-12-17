@@ -21,7 +21,6 @@ export const ColorSchemeSwitcher = () => {
 
   return (
     <SegmentedControl<ColorSchemeValue>
-      aria-label={m.color_scheme_label()}
       onValueChange={(next) => {
         if (next !== null) {
           colorScheme.set(next);

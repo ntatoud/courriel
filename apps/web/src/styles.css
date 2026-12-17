@@ -52,6 +52,15 @@ body,
   -webkit-touch-callout: none;
 }
 
+/* A heading jumped to stops under the header, which the inset makes taller. */
+@utility scroll-mt-safe-* {
+  scroll-margin-top: calc(var(--safe-top) + --spacing(--value(number)));
+}
+
+@utility top-safe-* {
+  top: calc(var(--safe-top) + --spacing(--value(number)));
+}
+
 @utility bottom-safe-* {
   bottom: calc(var(--safe-bottom) + --spacing(--value(number)));
 }
