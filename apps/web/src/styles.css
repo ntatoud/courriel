@@ -78,10 +78,6 @@ body,
   scroll-margin-top: calc(var(--safe-top) + --spacing(--value(number)));
 }
 
-@utility top-safe-* {
-  top: calc(var(--safe-top) + --spacing(--value(number)));
-}
-
 @utility bottom-safe-* {
   bottom: calc(var(--safe-bottom) + --spacing(--value(number)));
 }

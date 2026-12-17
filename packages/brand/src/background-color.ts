@@ -5,10 +5,10 @@
 export const BACKGROUND_COLOR = { dark: "#0a0a0a", light: "#fafafa" } as const;
 
 export const ACCENT_BACKGROUND_COLOR = {
-  blue: { dark: "#090c11", light: "#f5f9ff" },
-  green: { dark: "#080e0a", light: "#f3fbf5" },
+  blue: { dark: "#080e15", light: "#f1f7ff" },
+  green: { dark: "#07100a", light: "#f0faf3" },
   neutral: BACKGROUND_COLOR,
-  orange: { dark: "#100b07", light: "#fff6f3" },
-  rose: { dark: "#110a0b", light: "#fff6f7" },
-  violet: { dark: "#0c0b11", light: "#f8f7ff" },
+  orange: { dark: "#130b06", light: "#fff4ef" },
+  rose: { dark: "#140a0c", light: "#fff3f5" },
+  violet: { dark: "#0e0c14", light: "#f7f5ff" },
 } as const;

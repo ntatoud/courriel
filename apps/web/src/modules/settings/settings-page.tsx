@@ -1,11 +1,14 @@
 import { RiArrowLeftLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 
+import { Logo } from "@courriel/brand/logo";
 import { m } from "@courriel/i18n/messages";
 import { buttonVariants } from "@courriel/ui/button";
+import { SidebarContent, SidebarHeader } from "@courriel/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
 
-import { PageHeader } from "#/modules/app/page-header.tsx";
 import { NotificationsSetting } from "#/modules/notifications/notifications-setting.tsx";
+import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { ColorSchemeSwitcher } from "#/modules/preferences/color-scheme-switcher.tsx";
 import { LanguageSwitcher } from "#/modules/preferences/language-switcher.tsx";
 import { RemoteImagesSwitch } from "#/modules/preferences/remote-images-switch.tsx";
@@ -20,24 +23,42 @@ import { SignatureSetting } from "#/modules/settings/signature-setting.tsx";
 import { ShortcutsList } from "#/modules/shortcuts/shortcuts-list.tsx";
 
 export const SettingsPage = () => (
-  <div className="flex flex-col gap-8">
-    <div className="flex flex-col items-start gap-2 *:last:w-full">
-      <Link
-        className={buttonVariants({
-          className: "-ml-2.5",
-          size: "sm",
-          variant: "ghost",
-        })}
-        to="/"
-      >
-        <RiArrowLeftLine aria-hidden data-icon="inline-start" />
-        {m.settings_back()}
-      </Link>
-      <PageHeader action={<InstallAppButton />} title={m.settings_title()} />
-    </div>
-    <div className="flex items-start gap-10">
-      <SettingsNav className="top-safe-24 sticky hidden w-44 shrink-0 lg:block" />
-      <div className="flex min-w-0 flex-1 flex-col gap-8">
+  <div className="flex min-h-dvh">
+    <aside className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r lg:flex">
+      <SidebarHeader className="window-drag pl-window-buttons-5 h-14 justify-center">
+        <Logo className="text-xl" label={m.common_app_name()} />
+      </SidebarHeader>
+      <SidebarContent>
+        <SettingsNav />
+      </SidebarContent>
+    </aside>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="window-drag bg-background/80 pt-safe sticky top-0 z-10 border-b backdrop-blur-xl backdrop-saturate-150">
+        <div className="pl-window-buttons-2 flex h-14 items-center gap-1 pr-2 md:pr-6 lg:pl-4">
+          <Tooltip type="label">
+            <TooltipTrigger
+              render={
+                <Link
+                  className={buttonVariants({
+                    size: "icon",
+                    variant: "ghost",
+                  })}
+                  to="/"
+                />
+              }
+            >
+              <RiArrowLeftLine aria-hidden />
+            </TooltipTrigger>
+            <TooltipContent>{m.settings_back()}</TooltipContent>
+          </Tooltip>
+          <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
+            {m.settings_title()}
+          </h1>
+          <InstallAppButton />
+        </div>
+      </header>
+      <main className="pb-safe-8 mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pt-8 md:px-6">
+        <OfflineBanner />
         <SettingsGroup id="account">
           <AccountsSetting />
         </SettingsGroup>
@@ -79,7 +100,7 @@ export const SettingsPage = () => (
           </SettingsRow>
           <ShortcutsList />
         </SettingsGroup>
-      </div>
+      </main>
     </div>
   </div>
 );
