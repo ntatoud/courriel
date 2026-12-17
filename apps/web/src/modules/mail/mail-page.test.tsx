@@ -38,6 +38,17 @@ const openMessage = async (parts: {
   await renderMail(`${MAILBOX}/inbox/900`);
 };
 
+const SHORT = 200;
+const TALL = 600;
+
+const bodyOf = (height: number) =>
+  `<p style="height:${String(height)}px">Booked</p>`;
+
+const frameHeights = () =>
+  [...document.querySelectorAll("article iframe")].map(
+    ({ clientHeight }) => clientHeight
+  );
+
 const submit = async (password: string) => {
   await userEvent.fill(page.getByLabelText("Gmail address"), me.address);
   await userEvent.fill(
@@ -283,6 +294,81 @@ describe(ConversationPage, () => {
       page.getByRole("button", { name: /^Copy/u }).elements()
     ).toHaveLength(1);
   });
+
+  it.each([
+    { drafts: [], title: "the newest message" },
+    {
+      drafts: [
+        {
+          ...message,
+          draft: true,
+          from: me,
+          html: bodyOf(SHORT),
+          uid: 902,
+        },
+      ],
+      title: "a message under a draft",
+    },
+  ])(
+    "shows one that arrives above the others, $title staying where it is read",
+    async ({ drafts }) => {
+      const older = [
+        { ...message, from: me, uid: 900, unread: false },
+        { ...message, html: bodyOf(SHORT), uid: 901, unread: false },
+      ];
+
+      const arrived = {
+        ...message,
+        from: { address: "linus@example.com", name: "Linus" },
+        html: bodyOf(TALL),
+        uid: 903,
+      };
+
+      let messages = [...older, ...drafts];
+
+      stubApi(({ path }) => ({
+        body:
+          path === `${CONVERSATIONS}/900`
+            ? { folders: ["inbox"], id: "900", messages, subject: "Invoice" }
+            : answers.get(path),
+        status: 200,
+      }));
+      await renderMail("/mail/inbox/900");
+
+      const names = page.getByRole("button", {
+        name: /^(?:Hide|Show) the message from/u,
+      });
+
+      const read = page.getByRole("button", {
+        name: "Hide the message from Grace Hopper",
+      });
+
+      const topOf = () =>
+        Math.round(read.element().getBoundingClientRect().top);
+
+      await expect.element(read).toBeVisible();
+      await expect
+        .poll(() => Math.min(...frameHeights()))
+        .toBeGreaterThan(SHORT);
+
+      const top = topOf();
+
+      messages = [...messages, arrived];
+      window.dispatchEvent(new Event("visibilitychange"));
+
+      await expect
+        .poll(() => Math.max(...frameHeights()))
+        .toBeGreaterThan(TALL);
+
+      expect(topOf()).toBe(top);
+      expect(names.elements().map(({ ariaLabel }) => ariaLabel)).toStrictEqual([
+        ...drafts.map(() => "Hide the message from me"),
+        "Hide the message from Linus",
+        "Hide the message from Grace Hopper",
+        "Show the message from me",
+      ]);
+    }
+  );
 
   it("goes back to the list on a phone", async () => {
     await page.viewport(...PHONE);

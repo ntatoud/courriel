@@ -12,6 +12,7 @@ import { useAccount } from "#/modules/accounts/account-context.ts";
 import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
 import { LabelBadge } from "#/modules/mail/label-badge.tsx";
+import { keepPlace, SCROLLER } from "#/modules/mail/keep-place.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
@@ -33,10 +34,11 @@ const Messages = ({
 }) => {
   useReadOnOpen(summaryOf(conversation));
 
-  const { folders, messages, subject } = conversation;
+  const { folders, subject } = conversation;
+  const newest = lastSentOf(conversation);
 
   return (
-    <article className="flex flex-col gap-4">
+    <article className="flex flex-col gap-4" ref={keepPlace}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="font-heading text-xl font-semibold text-balance break-words">
           {subject || m.mail_no_subject()}
@@ -46,12 +48,12 @@ const Messages = ({
         ))}
       </header>
       <ol className="flex flex-col gap-3">
-        {messages.map((message, index) => (
-          <li key={message.uid}>
+        {draftsThenNewest(conversation).map((message) => (
+          <li data-draft={message.draft || undefined} key={message.uid}>
             <MessageCard
               folder={folder}
               defaultOpen={
-                index === messages.length - 1 || message.unread || message.draft
+                message === newest || message.unread || message.draft
               }
               message={message}
             />
@@ -75,6 +77,15 @@ const lastSentOf = ({ messages }: Conversation) =>
     Arr.findLast(({ draft }) => !draft),
     Option.getOrUndefined
   );
+
+const draftsThenNewest = ({ messages }: Conversation) => {
+  const newestFirst = Arr.reverse(messages);
+
+  return [
+    ...newestFirst.filter(({ draft }) => draft),
+    ...newestFirst.filter(({ draft }) => !draft),
+  ];
+};
 
 export const ConversationPage = ({
   folder,
@@ -113,6 +124,7 @@ export const ConversationPage = ({
         )}
       </div>
       <div
+        data-slot={SCROLLER}
         className="pb-safe-8 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-6 md:px-8"
         key={id}
       >
