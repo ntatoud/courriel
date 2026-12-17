@@ -459,7 +459,7 @@ describe(ConversationPage, () => {
 
     const { backgrounds, color } = await drawMessage(
       "light",
-      "<style>p{background:#fffff0;color:#222}@media (prefers-color-scheme: dark){p{color:#eee}}</style><p>Merci</p>"
+      "<style>i{background:url(https://a.example/*/b.png)}p{background:#fffff0;color:#222}@media (prefers-color-scheme: dark){p{color:#eee}}</style><p>Merci</p>"
     );
 
     expect({ background: backgrounds.at(-1), color }).toStrictEqual({

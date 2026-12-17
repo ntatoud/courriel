@@ -13,27 +13,31 @@ type Use = "ground" | "line" | "text";
 
 const STRING = String.raw`"(?:[^"\\\n]|\\[^])*"|'(?:[^'\\\n]|\\[^])*'`;
 
+const ESCAPE = String.raw`\\[^]`;
+
+const BARE_URL = String.raw`url\(\s*(?:[^"'\s()\\]|${ESCAPE})(?:[^)\\]|${ESCAPE})*(?:\)|$)`;
+
 const inParentheses = (inner: string) =>
-  String.raw`\((?:${STRING}|[^()"']${inner})*\)`;
+  String.raw`\((?:${STRING}|${BARE_URL}|${ESCAPE}|[^()"'\\]${inner})*\)`;
 
 const PARENTHESES = inParentheses(
   `|${inParentheses(`|${inParentheses(`|${inParentheses("")}`)}`)}`
 );
 
 const COMMENT = new RegExp(
-  String.raw`(?<string>${STRING})|/\*[^]*?(?:\*/|$)`,
-  "gu"
+  String.raw`(?<other>${STRING}|${BARE_URL}|${ESCAPE})|/\*[^]*?(?:\*/|$)`,
+  "giu"
 );
 
 const DECLARATION = new RegExp(
-  String.raw`(?<=^|[;{}])(?<before>\s*)(?<name>--[^\s:;{}()]+|-?[a-z-]+)\s*:(?<value>(?:${STRING}|${PARENTHESES}|[^;{}"'()])*)(?=[;}]|$)`,
+  String.raw`(?<=^|[;{}])(?<before>(?:\s|/\*\*/)*)(?<name>--[^\s:;{}()]+|-?[a-z-]+)(?:\s|/\*\*/)*:(?<value>(?:${STRING}|${BARE_URL}|${PARENTHESES}|${ESCAPE}|[^;{}"'()\\])*)(?=[;}]|$)`,
   "giu"
 );
 
 const VARIABLE = /^var\(\s*--[^\s,()]+$/iu;
 
 const COLOR_PART = new RegExp(
-  String.raw`${STRING}|url${PARENTHESES}|var\(\s*--[^\s,()]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)${PARENTHESES}|#[\da-f]+|[a-z-]+`,
+  String.raw`${STRING}|${BARE_URL}|url${PARENTHESES}|var\(\s*--[^\s,()]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)${PARENTHESES}|#[\da-f]+|[a-z-]+`,
   "giu"
 );
 
@@ -105,7 +109,7 @@ const darkenDeclaration = (name: string, value: string, surface: string) => {
 
 const adaptCss = (css: string, surface: string | null) =>
   css
-    .replaceAll(COMMENT, (_, string?: string) => string ?? " ")
+    .replaceAll(COMMENT, (_, other?: string) => other ?? "/**/")
     .replaceAll(
       DECLARATION,
       (declaration, before: string, name: string, value: string) => {
@@ -119,20 +123,24 @@ const adaptCss = (css: string, surface: string | null) =>
       }
     );
 
+const GROUNDS =
+  ":is(body,table,colgroup,col,thead,tbody,tfoot,tr,td,th,marquee)";
+
 const ATTRIBUTES = [
-  ["bgcolor", "", "background-color"],
-  ["bordercolor", "", "border-color"],
-  ["color", ":not(hr)", "color"],
-  ["color", ":is(hr)", "border-color"],
-  ["text", "", "color"],
-  ["link", " a:any-link", "color"],
+  [GROUNDS, "bgcolor", "", "background-color", "ground"],
+  ["table", "bordercolor", "", "border-color", "line"],
+  ["font", "color", "", "color", "text"],
+  ["hr", "color", "", "border-color", "line"],
+  ["hr", "color", "", "background-color", "line"],
+  ["body", "text", "", "color", "text"],
+  ["body", "link", " a:any-link", "color", "text"],
 ] as const;
 
 const attributeRules = (page: Document, surface: string) =>
-  ATTRIBUTES.flatMap(([attribute, target, property]) => {
+  ATTRIBUTES.flatMap(([element, attribute, target, property, use]) => {
     const values = Array.from(
-      page.querySelectorAll(`[${attribute}]`),
-      (element) => element.getAttribute(attribute) ?? ""
+      page.querySelectorAll(`${element}[${attribute}]`),
+      (found) => found.getAttribute(attribute) ?? ""
     );
 
     return Array.from(new Set(values), (value) => {
@@ -140,9 +148,12 @@ const attributeRules = (page: Document, surface: string) =>
 
       return color === null
         ? ""
-        : `:where([${attribute}="${CSS.escape(value)}"]${target}){${darkenDeclaration(property, color, surface)}}`;
+        : `:where(${element}[${attribute}="${CSS.escape(value)}"]${target}){${property}:${darken(color, use, surface)}}`;
     });
   });
+
+const keepMatchable = (adapted: string, style: string) =>
+  adapted === style ? style : `${adapted}/*${style.replaceAll("*/", "* /")}*/`;
 
 const answerScheme = (query: string, scheme: ColorSchemeValue) =>
   scheme === "system"
@@ -179,10 +190,9 @@ export const adaptColors = (
   }
 
   for (const element of page.querySelectorAll("[style]")) {
-    element.setAttribute(
-      "style",
-      adaptCss(element.getAttribute("style") ?? "", dark)
-    );
+    const style = element.getAttribute("style") ?? "";
+
+    element.setAttribute("style", keepMatchable(adaptCss(style, dark), style));
   }
 
   return [
