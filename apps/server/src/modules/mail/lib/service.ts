@@ -92,12 +92,19 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) => read(credentials, (reading) => readConversation(reading, wanted)),
       conversations: (
         credentials: MailCredentials,
-        wanted: Parameters<typeof listConversations>[1]
+        {
+          background,
+          ...wanted
+        }: Parameters<typeof listConversations>[1] & {
+          readonly background?: "true";
+        }
       ) =>
         browse(credentials, (browsing) =>
-          read(credentials, (reading) =>
-            listConversations({ browsing, reading }, wanted)
-          )
+          background === undefined
+            ? read(credentials, (reading) =>
+                listConversations({ browsing, reading }, wanted)
+              )
+            : listConversations({ browsing, reading: browsing }, wanted)
         ),
       createLabel: (
         credentials: MailCredentials,

@@ -1,15 +1,14 @@
-import type { MailStore } from "#/test/gmail/store.ts";
+import type { LogIn, MailStore } from "#/test/gmail/store.ts";
 import { startTcpServer } from "#/test/gmail/tcp-server.ts";
 
 const CRLF = "\r\n";
 const END_OF_DATA = `${CRLF}.${CRLF}`;
 
-const conversation = (
-  store: MailStore,
-  logIn: (user: string, password: string) => boolean
-) => {
+const conversation = (logIn: LogIn) => {
+  let store: MailStore | null = null;
+
   const accept = (data: string) => {
-    store.add({
+    store?.add({
       date: new Date().toISOString(),
       flags: [String.raw`\Seen`],
       labels: [String.raw`\Sent`],
@@ -35,9 +34,11 @@ const conversation = (
           .toString()
           .split("\0");
 
-        return logIn(user, password)
-          ? "235 welcome"
-          : "535 5.7.8 Username and Password not accepted";
+        store = logIn(user, password);
+
+        return store === null
+          ? "535 5.7.8 Username and Password not accepted"
+          : "235 welcome";
       }
 
       case "RCPT": {
@@ -77,22 +78,13 @@ const conversation = (
   };
 };
 
-export const startSmtpServer = async (
-  store: MailStore,
-  {
-    logIn,
-    port = 0,
-  }: {
-    readonly logIn: (user: string, password: string) => boolean;
-    readonly port?: number;
-  }
-) => {
+export const startSmtpServer = async (logIn: LogIn, port = 0) => {
   const { host, stop } = await startTcpServer(port, (socket) => {
     const send = (line: string) => {
       socket.write(`${line}${CRLF}`);
     };
 
-    const read = conversation(store, logIn);
+    const read = conversation(logIn);
 
     socket.on("data", (chunk) => {
       read(chunk.toString(), send);

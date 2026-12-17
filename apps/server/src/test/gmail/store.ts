@@ -247,3 +247,5 @@ export const mailStore = (
 };
 
 export type MailStore = ReturnType<typeof mailStore>;
+
+export type LogIn = (user: string, password: string) => MailStore | null;

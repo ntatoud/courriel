@@ -1,8 +1,7 @@
 import { Schema } from "effect";
 
+import { EmailAddress } from "#/mail/email-address.ts";
 import { validationMessage } from "#/validation-message.ts";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 /** Gmail refuses the account's own password over IMAP: `appPassword` is one Google generates for an app. */
 export class MailCredentials extends Schema.Class<
@@ -14,7 +13,5 @@ export class MailCredentials extends Schema.Class<
       Schema.isNonEmpty(validationMessage("validation_required"))
     )
   ),
-  email: Schema.String.check(
-    Schema.isPattern(EMAIL, validationMessage("validation_email_invalid"))
-  ),
+  email: EmailAddress,
 }) {}

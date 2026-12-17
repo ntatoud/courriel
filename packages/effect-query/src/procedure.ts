@@ -56,6 +56,10 @@ type QueryOverrides<Success, Failure> = Omit<
   "queryKey" | "queryFn"
 >;
 
+type PartOf<Input> = Input extends object
+  ? { readonly [Name in keyof Input]?: Partial<Input[Name]> }
+  : Input;
+
 type QueryArgs<Input, Success, Failure> = QueryOverrides<Success, Failure> &
   (undefined extends Input
     ? { readonly input?: Input }
@@ -64,7 +68,7 @@ type QueryArgs<Input, Success, Failure> = QueryOverrides<Success, Failure> &
 export interface Procedure<Input, Success, Failure> {
   readonly key: (options?: {
     readonly type?: OperationType;
-    readonly input?: Input;
+    readonly input?: PartOf<Input>;
   }) => ProcedureKey;
 
   readonly queryOptions: (

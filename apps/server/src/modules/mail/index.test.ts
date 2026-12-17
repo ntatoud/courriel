@@ -12,6 +12,10 @@ import { testApp } from "#/test/harness.ts";
 
 const decodeConversation = Schema.decodeUnknownSync(Conversation);
 
+const decodeAccounts = Schema.decodeUnknownSync(
+  Schema.Array(Schema.Struct({ email: Schema.String }))
+);
+
 const decodeFolders = Schema.decodeUnknownSync(Schema.Array(Folder));
 
 const decodeDraft = Schema.decodeUnknownSync(
@@ -21,7 +25,7 @@ const decodeDraft = Schema.decodeUnknownSync(
 const decodeList = Schema.decodeUnknownSync(ConversationList);
 
 const MAIL = "http://localhost/api/mail";
-const ACCOUNT = `${MAIL}/account`;
+const ACCOUNTS = `${MAIL}/accounts`;
 
 const email = "ada@example.com";
 const grace = { address: "grace@example.com", name: "Grace Hopper" };
@@ -123,29 +127,64 @@ const messages = [
 ];
 
 const password = "abcdefghijklmnop";
+const workEmail = "ada@engines.example";
 
 const account = async () => {
-  const gmail = await fakeGmail({
-    email,
-    labels: ["Work/Bills"],
-    messages,
-    password,
-  });
+  const gmail = await fakeGmail([
+    { email, labels: ["Work/Bills"], messages, password },
+    {
+      email: workEmail,
+      messages: [
+        {
+          date: "2026-12-03T09:00:00Z",
+          labels: [INBOX],
+          source: mail({ ...fromGrace, Subject: "Mill" }, "Mill"),
+          thread: "900",
+        },
+      ],
+      password,
+    },
+  ]);
 
   return { gmail, handler: testApp(gmail.env) };
 };
 
 const connect = async (
   handler: ReturnType<typeof testApp>,
-  appPassword: string
+  appPassword: string,
+  { address = email, cookie = "" } = {}
 ) =>
   await handler(
-    new Request(ACCOUNT, {
-      body: JSON.stringify({ appPassword, email }),
-      headers: { "content-type": "application/json" },
+    new Request(ACCOUNTS, {
+      body: JSON.stringify({ appPassword, email: address }),
+      headers: { "content-type": "application/json", cookie },
       method: "POST",
     })
   );
+
+const cookieJar = (initial: Readonly<Record<string, string>> = {}) => {
+  const kept = new Map(Object.entries(initial));
+
+  return {
+    header: () =>
+      [...kept].map(([name, value]) => `${name}=${value}`).join("; "),
+    take: (response: Response) => {
+      for (const line of response.headers.getSetCookie()) {
+        const [pair = ""] = line.split(";");
+        const [name = "", value = ""] = pair.split("=");
+
+        if (line.includes("Max-Age=0")) {
+          kept.delete(name);
+        } else {
+          kept.set(name, value);
+        }
+      }
+    },
+  };
+};
+
+const of = (path: string, address: string) =>
+  `${MAIL}/${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ account: address }).toString()}`;
 
 type Body =
   | typeof ConversationChange.Encoded
@@ -160,7 +199,7 @@ const connected = async () => {
   const headers = { cookie: cookie.split(";")[0] ?? "" };
 
   const get = async (path: string) =>
-    await handler(new Request(`${MAIL}/${path}`, { headers }));
+    await handler(new Request(of(path, email), { headers }));
 
   const list = async (query: string) => {
     const answer = await get(`conversations?${query}`);
@@ -170,7 +209,7 @@ const connected = async () => {
 
   const post = async (path: string, body: Body) =>
     await handler(
-      new Request(`${MAIL}/${path}`, {
+      new Request(of(path, email), {
         body: JSON.stringify(body),
         headers: { ...headers, "content-type": "application/json" },
         method: "POST",
@@ -191,19 +230,13 @@ const connected = async () => {
 
 type Connected = Awaited<ReturnType<typeof connected>>;
 
-describe("/api/mail/account", () => {
-  it("keeps the account in a cookie no page script can read, and forgets it", async () => {
-    const { cookie, get, handler } = await connected();
-    const kept = await get("account");
+describe("/api/mail/accounts", () => {
+  it("keeps the account in a cookie no page script can read", async () => {
+    const { cookie } = await connected();
 
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
     expect(cookie).toContain("SameSite=Strict");
-    await expect(kept.json()).resolves.toStrictEqual({ email });
-
-    const left = await handler(new Request(ACCOUNT, { method: "DELETE" }));
-
-    expect(left.headers.getSetCookie()[0]).toContain("Max-Age=0");
   });
 
   it("keeps nothing when Gmail refuses the password", async () => {
@@ -219,9 +252,12 @@ describe("/api/mail/account", () => {
     "conversations?folder=inbox",
     "conversations/900?folder=inbox",
     "messages/46/attachments/2?folder=inbox",
-  ])("shows no mail without an account: %s", async (path) => {
-    const { handler } = await account();
-    const response = await handler(new Request(`${MAIL}/${path}`));
+  ])("shows no mail of an account that is not connected: %s", async (path) => {
+    const { cookie, handler } = await connected();
+
+    const response = await handler(
+      new Request(of(path, workEmail), { headers: { cookie } })
+    );
 
     expect(response.status).toBe(401);
   });
@@ -233,6 +269,118 @@ describe("/api/mail/account", () => {
     );
 
     expect(response.status).toBe(502);
+  });
+});
+
+const browser = async (initial?: Readonly<Record<string, string>>) => {
+  const { gmail, handler } = await account();
+  const jar = cookieJar(initial);
+
+  const ask = async (url: string, init: RequestInit = {}) => {
+    const response = await handler(
+      new Request(url, { ...init, headers: { cookie: jar.header() } })
+    );
+
+    jar.take(response);
+
+    return response;
+  };
+
+  return {
+    add: async (address: string, appPassword = password) => {
+      const response = await connect(handler, appPassword, {
+        address,
+        cookie: jar.header(),
+      });
+
+      jar.take(response);
+
+      return response;
+    },
+    ask,
+    connected: async () => {
+      const response = await ask(ACCOUNTS);
+
+      return decodeAccounts(await response.json()).map(
+        ({ email: address }) => address
+      );
+    },
+    gmail,
+    jar,
+    subjects: async (address: string, query = "folder=inbox") => {
+      const response = await ask(of(`conversations?${query}`, address));
+
+      return decodeList(await response.json()).conversations.map(
+        ({ subject }) => subject
+      );
+    },
+  };
+};
+
+describe("/api/mail/accounts, several", () => {
+  it("reads the mail of the account each request names, and of no other", async () => {
+    const { add, connected: listed, subjects } = await browser();
+    await add(email);
+    await add(workEmail);
+
+    await expect(listed()).resolves.toStrictEqual([email, workEmail]);
+    await expect(subjects(workEmail)).resolves.toStrictEqual(["Mill"]);
+    await expect(subjects(email)).resolves.not.toContain("Mill");
+  });
+
+  it("disconnects one and keeps the others", async () => {
+    const { add, ask, connected: listed, subjects } = await browser();
+    await add(email);
+    await add(workEmail);
+
+    await ask(of("accounts", email), { method: "DELETE" });
+
+    await expect(listed()).resolves.toStrictEqual([workEmail]);
+    await expect(subjects(workEmail)).resolves.toStrictEqual(["Mill"]);
+  });
+
+  it("replaces the password of an address already there, in its place, however it is written", async () => {
+    const { add, connected: listed, jar } = await browser();
+    await add(email);
+    await add(workEmail);
+    await add("Ada@Example.com", "abcd efgh ijkl mnop");
+
+    await expect(listed()).resolves.toStrictEqual([email, workEmail]);
+    expect(jar.header()).toContain(encodeURIComponent("abcd efgh ijkl mnop"));
+  });
+
+  it("keeps connected who was before accounts had a cookie each, until they disconnect", async () => {
+    const {
+      add,
+      ask,
+      connected: listed,
+      subjects,
+    } = await browser({
+      "mail-account": encodeURIComponent(
+        JSON.stringify({ appPassword: password, email: "Ada@example.com" })
+      ),
+    });
+
+    await add(workEmail);
+
+    await expect(listed()).resolves.toStrictEqual([email, workEmail]);
+    await expect(subjects(email)).resolves.toContain("Invoice");
+
+    await add(email);
+    await ask(of("accounts", email), { method: "DELETE" });
+
+    await expect(listed()).resolves.toStrictEqual([workEmail]);
+  });
+
+  it("watches an account over one connection", async () => {
+    const { add, ask, gmail, subjects } = await browser();
+    await add(workEmail);
+    const before = gmail.logins.get(workEmail) ?? 0;
+
+    await ask(of("folders", workEmail));
+    await subjects(workEmail, "folder=inbox&background=true");
+
+    expect(gmail.logins.get(workEmail)).toBe(before + 1);
   });
 });
 
@@ -428,13 +576,13 @@ describe("/api/mail/conversations/changes", () => {
   });
 
   it("keeps one connection for each kind of read", async () => {
-    const { logins } = mailbox.gmail.stats;
+    const logins = mailbox.gmail.logins.get(email) ?? 0;
 
     await mailbox.list("folder=inbox");
     await mailbox.list("folder=all");
     await mailbox.get("conversations/900?folder=inbox");
 
-    expect(mailbox.gmail.stats.logins).toBe(logins + 1);
+    expect(mailbox.gmail.logins.get(email)).toBe(logins + 1);
   });
 });
 

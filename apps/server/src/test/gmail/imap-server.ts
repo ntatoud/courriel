@@ -4,7 +4,8 @@ import parse from "imapflow/lib/handler/imap-parser";
 
 import { imapCommands } from "#/test/gmail/commands.ts";
 import type { Session } from "#/test/gmail/commands.ts";
-import type { MailStore } from "#/test/gmail/store.ts";
+import { mailStore } from "#/test/gmail/store.ts";
+import type { LogIn } from "#/test/gmail/store.ts";
 import { startTcpServer } from "#/test/gmail/tcp-server.ts";
 
 const CRLF = "\r\n";
@@ -60,17 +61,8 @@ const commandReader = ({
   };
 };
 
-export const startImapServer = async (
-  store: MailStore,
-  {
-    logIn,
-    port = 0,
-  }: {
-    readonly logIn: (user: string, password: string) => boolean;
-    readonly port?: number;
-  }
-) => {
-  const commands = imapCommands(store, { logIn });
+export const startImapServer = async (logIn: LogIn, port = 0) => {
+  const commands = imapCommands(logIn);
 
   const serve = (socket: Socket) => {
     const session: Session = {
@@ -78,6 +70,7 @@ export const startImapServer = async (
       send: (line) => {
         socket.write(`${line}${CRLF}`);
       },
+      store: mailStore([], []),
     };
 
     const run = async (line: string, literals: Buffer[]) => {
