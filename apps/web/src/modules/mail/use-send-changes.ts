@@ -15,6 +15,7 @@ import {
   isLoaded,
   isReadDue,
 } from "#/modules/mail/mail-queries.ts";
+import { holdChange } from "#/modules/mail/pending-changes.ts";
 
 const isExact = ({ _tag }: Change["action"]) =>
   _tag === "MarkRead" || _tag === "Star";
@@ -74,19 +75,24 @@ export const useSendChanges = (account: string) => {
 
     const known = knownNow();
 
-    for (const change of changes) {
+    const held = changes.map((change) => {
       showChange(queryClient, account, change, known);
-    }
+
+      return holdChange(queryClient, account, change, known);
+    });
 
     const done = await Promise.all(
-      changes.map(
-        async (payload) =>
-          await Effect.runPromise(
-            mutate({ payload, query: { account } }).pipe(
-              Effect.match({ onFailure: () => false, onSuccess: () => true })
-            )
+      changes.map(async (payload, index) => {
+        const isMade = await Effect.runPromise(
+          mutate({ payload, query: { account } }).pipe(
+            Effect.match({ onFailure: () => false, onSuccess: () => true })
           )
-      )
+        );
+
+        held[index]?.settle(isMade);
+
+        return isMade;
+      })
     );
 
     const isDone = !done.includes(false);

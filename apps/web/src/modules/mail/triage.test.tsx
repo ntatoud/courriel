@@ -40,6 +40,18 @@ const inMain = (name: string) =>
 
 const APP_STALE_MS = 30_000;
 
+const drawn = async () => {
+  await Effect.runPromise(
+    Effect.callback<null>((resume) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resume(Effect.succeed(null));
+        });
+      });
+    })
+  );
+};
+
 const DESKTOP = [1280, 800] as const;
 
 const MORE = 1;
@@ -384,6 +396,21 @@ describe(TriageProvider, () => {
           ids: ["2"],
         },
       ]);
+  });
+
+  it("keeps an archived conversation gone from a list read again before Gmail answers", async () => {
+    const gmail = held();
+    await stubMail(gmail.answer);
+    const app = asInTheApp();
+    await renderMail(undefined, app);
+
+    await userEvent.hover(row(/Lunch/u));
+    await userEvent.click(page.getByRole("button", { name: "Archive" }));
+    await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
+    await app.client.refetchQueries({ type: "active" });
+    await drawn();
+
+    expect(row(/Lunch/u).query()).toBeNull();
   });
 
   it("puts back what Gmail refused to move, and says so", async () => {

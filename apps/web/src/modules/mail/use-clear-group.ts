@@ -13,11 +13,8 @@ import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import type { Change, GroupAct } from "#/modules/mail/mail-act.ts";
-import {
-  countedAfter,
-  knownConversations,
-  showGroup,
-} from "#/modules/mail/mail-cache.ts";
+import { knownConversations, showGroup } from "#/modules/mail/mail-cache.ts";
+import { countedAfter } from "#/modules/mail/mail-change.ts";
 import { conversationsKey, listingOf } from "#/modules/mail/mail-queries.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
