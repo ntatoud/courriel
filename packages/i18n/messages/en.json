@@ -3,6 +3,7 @@
   "common_app_name": "Courriel",
   "common_try_again": "Try again",
   "common_undo": "Undo",
+  "common_undo_notification": "Undo from the notification",
   "common_cancel": "Cancel",
   "language_label": "Language",
   "language_description": "The language of Courriel. Your messages stay as they were written.",

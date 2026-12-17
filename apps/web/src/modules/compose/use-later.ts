@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { m } from "@courriel/i18n/messages";
 import { toast } from "@courriel/ui/toast";
 
+import { toastUndo } from "#/modules/app/undo-toast.tsx";
 import type { Draft } from "#/modules/compose/draft.ts";
 
 const DELAY_MS = 8000;
@@ -64,15 +64,13 @@ export const useLater = (open: RefObject<Draft | null>) => {
       }
     };
 
-    const shown = toast(said, {
-      action: {
-        label: m.common_undo(),
-        onAction: () => {
-          if (settle()) {
-            undo();
-          }
-        },
-      },
+    const takeBack = () => {
+      if (settle()) {
+        undo();
+      }
+    };
+
+    const shown = toastUndo(said, takeBack, {
       duration: Infinity,
       onDismiss: runNow,
     });

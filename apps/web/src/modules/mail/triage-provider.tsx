@@ -11,6 +11,7 @@ import { toast } from "@courriel/ui/toast";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
+import { toastUndo } from "#/modules/app/undo-toast.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
@@ -79,14 +80,14 @@ export const TriageProvider = ({
       return;
     }
 
-    const onAction = () => {
+    const takeBack = () => {
       lastUndo.current = constVoid;
       toast.dismiss(shown);
       void send(undo, known);
     };
 
-    const shown = toast(said, { action: { label: m.common_undo(), onAction } });
-    lastUndo.current = onAction;
+    const shown = toastUndo(said, takeBack);
+    lastUndo.current = takeBack;
   };
 
   const act = async (asked: Act, targets: readonly Target[]) => {

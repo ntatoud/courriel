@@ -4,8 +4,8 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import type { ReactNode } from "react";
 
 import { getLocale } from "@courriel/i18n/runtime";
-import { Toaster } from "@courriel/ui/toast";
 
+import { AppToaster } from "#/modules/app/undo-toast.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
 import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
 import { ThemeColor } from "#/modules/pwa/theme-color.tsx";
@@ -20,7 +20,7 @@ export const RootDocument = ({ children }: { children: ReactNode }) => (
       <PreferencesProvider cookie={requestCookie()}>
         <ThemeColor />
         <ShortcutsProvider>{children}</ShortcutsProvider>
-        <Toaster side="bottom" />
+        <AppToaster />
       </PreferencesProvider>
       <TanStackDevtools
         config={{ position: "bottom-right" }}

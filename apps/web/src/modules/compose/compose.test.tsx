@@ -79,6 +79,24 @@ describe("writing a message", () => {
     ]);
   });
 
+  it("gives a message back on Ctrl or Cmd and Z before it is sent", async () => {
+    const sent = await stubMail();
+    await renderMail();
+    await write();
+    await expect.element(to).toHaveFocus();
+    await userEvent.keyboard("linus@example.com,");
+    await userEvent.fill(page.getByRole("textbox", { name: "Subject" }), "Hi");
+    await userEvent.click(body);
+    await userEvent.keyboard("See you{ControlOrMeta>}{Enter}{/ControlOrMeta}");
+    await expect.element(composer).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{ControlOrMeta>}z{/ControlOrMeta}");
+
+    await expect.element(body).toHaveTextContent("See you");
+    await expect.element(button("Undo")).not.toBeInTheDocument();
+    expect(requests(sent)).toStrictEqual([]);
+  });
+
   it("tells what is not an address instead of sending", async () => {
     const sent = await stubMail();
     await renderMail();

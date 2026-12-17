@@ -1,0 +1,67 @@
+import { useFormatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
+import { useSyncExternalStore } from "react";
+
+import { m } from "@courriel/i18n/messages";
+import { Toaster, toast } from "@courriel/ui/toast";
+
+const UNDO_KEY = "Mod+Z";
+const UNDOABLE = Symbol("undoable");
+
+/** Shows what was done with a button to undo it, which `UndoKey` also presses; returns the id of the toast. */
+export const toastUndo = (
+  said: string,
+  onAction: () => void,
+  options: {
+    readonly duration?: number;
+    readonly onDismiss?: () => void;
+  } = {}
+) =>
+  toast(said, {
+    ...options,
+    action: { label: m.common_undo(), onAction },
+    data: UNDOABLE,
+  });
+
+/** The key that undoes what the newest toast offers to; a text field keeps it for its own text. */
+export const UndoKey = () => {
+  const toasts = useSyncExternalStore(
+    (onChange) => toast.subscribe(onChange),
+    toast.toasts,
+    toast.toasts
+  );
+
+  const newest = toasts.find(({ data }) => data === UNDOABLE);
+
+  useHotkey(
+    UNDO_KEY,
+    (event) => {
+      if (newest !== undefined) {
+        newest.action?.onAction?.(event, { source: "keyboard" });
+        toast.dismiss(newest.id);
+      }
+    },
+    {
+      enabled: newest !== undefined,
+      ignoreInputs: true,
+      meta: {
+        group: m.mail_shortcuts_sort(),
+        name: m.common_undo_notification(),
+      },
+    }
+  );
+
+  return null;
+};
+
+export const AppToaster = () => {
+  const formatForDisplay = useFormatForDisplay();
+
+  return (
+    <Toaster
+      actionKey={({ data }) =>
+        data === UNDOABLE ? formatForDisplay(UNDO_KEY) : null
+      }
+      side="bottom"
+    />
+  );
+};
