@@ -790,7 +790,7 @@ describe("/api/mail/conversations, with categories grouped", () => {
     });
 
     const answer = await get(
-      `conversations/ids?folder=category:promotions&${GROUPED}`
+      `conversation-ids?folder=category:promotions&${GROUPED}`
     );
 
     const held = decodeHeld(await answer.json());
