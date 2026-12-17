@@ -6,6 +6,7 @@ import { m } from "@courriel/i18n/messages";
 import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 
 import { DraftBar } from "#/modules/compose/draft-bar.tsx";
+import { MessageMenu } from "#/modules/compose/message-menu.tsx";
 import { AttachmentList } from "#/modules/mail/attachment-list.tsx";
 import { fullName, initialOf } from "#/modules/mail/correspondents.ts";
 import { MessageBody } from "#/modules/mail/message-body.tsx";
@@ -40,7 +41,7 @@ const Recipients = ({
   );
 
   return (
-    <p className="text-muted-foreground text-xs break-words">
+    <p className="text-muted-foreground min-w-0 flex-1 text-xs break-words">
       {said.join(" · ")}
     </p>
   );
@@ -99,13 +100,23 @@ export const MessageCard = ({
               </time>
             )}
           </div>
-          {isOpen ? (
-            <Recipients email={email} message={message} />
-          ) : (
-            <p className="text-muted-foreground truncate text-sm">
-              {previewOf(message)}
-            </p>
-          )}
+          <div className="flex items-start gap-3">
+            {isOpen ? (
+              <Recipients email={email} message={message} />
+            ) : (
+              <p className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                {previewOf(message)}
+              </p>
+            )}
+            {draft ? null : (
+              <MessageMenu
+                email={email}
+                folder={folder}
+                message={message}
+                name={name}
+              />
+            )}
+          </div>
         </div>
       </div>
       {isOpen ? (

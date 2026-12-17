@@ -15,6 +15,8 @@ import { keptDraft } from "#/modules/compose/kept-draft.ts";
 const button = (name: string) =>
   page.getByRole("button", { exact: true, name });
 
+const linus = { address: "linus@example.com", name: "Linus Pauling" };
+
 const to = page.getByRole("combobox", { exact: true, name: "To" });
 const body = page.getByRole("textbox", { exact: true, name: "Message" });
 const composer = page.getByRole("dialog");
@@ -106,6 +108,53 @@ describe("writing a message", () => {
       .element(page.getByText("Could not send your message. It is open again."))
       .toBeVisible();
     await expect.element(body).toHaveTextContent("Thanks");
+  });
+
+  it("answers an older message from its own menu, left folded", async () => {
+    const older = {
+      ...message,
+      html: "<p>First words</p>",
+      messageId: "<older@example.com>",
+      to: [me, linus],
+      uid: 899,
+      unread: false,
+    };
+
+    const sent = await stubMail(
+      undefined,
+      new Map([
+        [
+          `${CONVERSATIONS}/1`,
+          {
+            folders: ["inbox"],
+            id: "1",
+            messages: [older, { ...message, from: linus }],
+            subject: "Invoice",
+          },
+        ],
+      ])
+    );
+
+    await renderMail("/mail/inbox/1");
+    await userEvent.click(button("Actions for the message from Grace Hopper"));
+    await userEvent.click(page.getByRole("menuitem", { name: "Reply to all" }));
+    await expect.element(body).toHaveFocus();
+    await userEvent.click(button("Send"));
+    await userEvent.click(sendNow);
+
+    await expect
+      .poll(() => sent.at(-1))
+      .toMatchObject({
+        body: {
+          cc: [linus],
+          inReplyTo: "<older@example.com>",
+          to: [grace],
+        },
+      });
+    expect(JSON.stringify(sent.at(-1))).toContain("First words");
+    await expect
+      .element(button("Show the message from Grace Hopper"))
+      .toBeVisible();
   });
 
   it("never sorts the mail behind with a key pressed in it", async () => {

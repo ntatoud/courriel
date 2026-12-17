@@ -120,6 +120,7 @@
   "mail_bcc_details": "Cci {names}",
   "mail_message_expand": "Afficher le message de {name}",
   "mail_message_collapse": "Masquer le message de {name}",
+  "mail_message_actions": "Actions pour le message de {name}",
   "mail_quote": "Afficher le texte cité",
   "mail_attachment_download": "Télécharger {name}",
   "mail_unsubscribe": "Se désabonner",
