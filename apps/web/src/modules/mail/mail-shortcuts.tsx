@@ -7,20 +7,14 @@ import { m } from "@courriel/i18n/messages";
 
 import { useCompose } from "#/modules/compose/compose-context.ts";
 import { blankDraft } from "#/modules/compose/draft.ts";
-import { hotkeyOf } from "#/modules/mail/act-hotkey.ts";
-import { folderName } from "#/modules/mail/folder-look.tsx";
+import { shortcutOf } from "#/modules/mail/act-shortcut.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Act } from "#/modules/mail/mail-act.ts";
 import { conversationsQuery } from "#/modules/mail/mail-queries.ts";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
-const GO_TO = [
-  { folder: "inbox", key: "I" },
-  { folder: "starred", key: "S" },
-  { folder: "sent", key: "T" },
-  { folder: "drafts", key: "D" },
-  { folder: "all", key: "A" },
-] as const;
+const GO_TO = ["inbox", "starred", "sent", "drafts", "all"] as const;
 
 const useActShortcuts = (openId: string | null) => {
   const { act, folder, isOffline, query, selected } = useTriage();
@@ -35,34 +29,32 @@ const useActShortcuts = (openId: string | null) => {
 
   const isStarred = targets.every(({ starred }) => starred);
 
-  const offered: readonly {
-    readonly asked: Act;
-    readonly name: string;
-  }[] = [
-    isApart(folder)
-      ? { asked: { _tag: "Delete" }, name: m.mail_delete() }
-      : { asked: { _tag: "Trash" }, name: m.mail_trash() },
-    { asked: { _tag: "Archive" }, name: m.mail_archive() },
-    { asked: { _tag: "Move", to: "inbox" }, name: m.mail_to_inbox() },
-    { asked: { _tag: "Spam" }, name: m.mail_spam() },
-    { asked: { _tag: "Star", starred: !isStarred }, name: m.mail_star() },
-    { asked: { _tag: "MarkRead", read: true }, name: m.mail_mark_read() },
-    { asked: { _tag: "MarkRead", read: false }, name: m.mail_mark_unread() },
+  const offered: readonly Act[] = [
+    { _tag: isApart(folder) ? "Delete" : "Trash" },
+    { _tag: "Archive" },
+    { _tag: "Move", to: "inbox" },
+    { _tag: "Spam" },
+    { _tag: "Star", starred: !isStarred },
+    { _tag: "MarkRead", read: true },
+    { _tag: "MarkRead", read: false },
   ];
 
   useHotkeys(
-    offered.flatMap(({ asked, name }) => {
-      const hotkey = hotkeyOf(asked);
+    offered.flatMap((asked) => {
+      const id = shortcutOf(asked);
 
-      return hotkey === null
+      return id === null
         ? []
         : [
             {
               callback: () => {
                 void act(asked, targets);
               },
-              hotkey,
-              options: { meta: { group: m.mail_shortcuts_sort(), name } },
+              hotkey: appHotkeys[id],
+              options:
+                asked._tag === "Delete"
+                  ? { meta: { name: m.mail_delete() } }
+                  : {},
             },
           ];
     }),
@@ -91,22 +83,13 @@ const useMoveShortcuts = (openId: string | null) => {
     }
   };
 
-  const step = (
-    hotkey: "ArrowDown" | "ArrowUp" | "J" | "K",
-    by: -1 | 1,
-    name: string
-  ) =>
-    ({
-      callback: () => {
-        open(conversations[Math.max(at + by, 0)]?.id);
-      },
-      hotkey,
-      options: { meta: { group: m.mail_shortcuts_move(), name } },
-    }) satisfies UseHotkeyDefinition;
+  const step = (by: -1 | 1) => () => {
+    open(conversations[Math.max(at + by, 0)]?.id);
+  };
 
   useHotkeys([
-    step("J", 1, m.mail_next()),
-    step("K", -1, m.mail_previous()),
+    { callback: step(1), hotkey: appHotkeys["mail.next"] },
+    { callback: step(-1), hotkey: appHotkeys["mail.previous"] },
     {
       callback: () => {
         void navigate({
@@ -115,11 +98,8 @@ const useMoveShortcuts = (openId: string | null) => {
           to: "/mail/$folder",
         });
       },
-      hotkey: "U",
-      options: {
-        enabled: openId !== null,
-        meta: { group: m.mail_shortcuts_move(), name: m.mail_back() },
-      },
+      hotkey: appHotkeys["mail.back"],
+      options: { enabled: openId !== null },
     },
     {
       callback: () => {
@@ -129,11 +109,8 @@ const useMoveShortcuts = (openId: string | null) => {
             : [...selected, openId]
         );
       },
-      hotkey: "X",
-      options: {
-        enabled: openId !== null,
-        meta: { group: m.mail_shortcuts_sort(), name: m.mail_select_open() },
-      },
+      hotkey: appHotkeys["mail.select"],
+      options: { enabled: openId !== null },
     },
     {
       callback: () => {
@@ -145,26 +122,14 @@ const useMoveShortcuts = (openId: string | null) => {
         meta: { group: m.mail_shortcuts_sort(), name: m.mail_select_none() },
       },
     },
-    {
-      callback: undoLast,
-      hotkey: "Z",
-      options: {
-        meta: { group: m.mail_shortcuts_sort(), name: m.mail_undo_last() },
-      },
-    },
+    { callback: undoLast, hotkey: appHotkeys["mail.undo"] },
     ...GO_TO.map(
-      ({ folder: to, key }) =>
+      (to) =>
         ({
           callback: () => {
             void navigate({ params: { folder: to }, to: "/mail/$folder" });
           },
-          hotkey: ["G", key],
-          options: {
-            meta: {
-              group: m.mail_shortcuts_move(),
-              name: m.mail_go_to({ name: folderName(to) }),
-            },
-          },
+          hotkey: appHotkeys[`mail.go-to-${to}`],
         }) satisfies UseHotkeyDefinition
     ),
   ]);
@@ -180,13 +145,9 @@ export const MailShortcuts = ({
   useActShortcuts(openId);
   useMoveShortcuts(openId);
 
-  useHotkey(
-    "C",
-    () => {
-      write(blankDraft());
-    },
-    { meta: { group: m.mail_shortcuts_write(), name: m.compose_new() } }
-  );
+  useHotkey(appHotkeys["compose.new"], () => {
+    write(blankDraft());
+  });
 
   return null;
 };

@@ -1,6 +1,6 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 
-import { m } from "@courriel/i18n/messages";
+import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 /** Apart from the composer, so that its keys belong to the scope of the composer, not to the page's. */
 export const ComposerKeys = ({
@@ -14,10 +14,7 @@ export const ComposerKeys = ({
     [
       {
         callback: onSend,
-        hotkey: "Mod+Enter",
-        options: {
-          meta: { group: m.mail_shortcuts_write(), name: m.compose_send() },
-        },
+        hotkey: appHotkeys["compose.send"],
       },
     ],
     { enabled: isInside, ignoreInputs: false }

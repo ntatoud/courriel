@@ -10,6 +10,7 @@ import { folderName } from "#/modules/mail/folder-look.tsx";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import { FILTERS } from "#/modules/mail/mail-search.ts";
 import type { Filter, MailSearch } from "#/modules/mail/mail-search.ts";
+import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 const FILTER_NAMES: Readonly<Record<Filter, () => string>> = {
   attachments: m.mail_filter_attachments,
@@ -49,14 +50,10 @@ export const SearchBar = ({
   const input = useRef<HTMLInputElement>(null);
   const { from, only = [], search: text = "" } = search;
 
-  useHotkey(
-    "/",
-    () => {
-      input.current?.focus();
-      input.current?.select();
-    },
-    { meta: { group: m.mail_shortcuts_move(), name: m.mail_search_go() } }
-  );
+  useHotkey(appHotkeys["mail.search"], () => {
+    input.current?.focus();
+    input.current?.select();
+  });
 
   const go = (to: string, next: typeof MailSearch.Type) => {
     void navigate({

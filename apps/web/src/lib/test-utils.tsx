@@ -17,6 +17,7 @@ import { Toaster, toast } from "@courriel/ui/toast";
 import { worker } from "#/lib/test-worker.ts";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
 import { PreferencesProvider } from "#/modules/preferences/preferences-provider.tsx";
+import { ShortcutsProvider } from "#/modules/preferences/shortcuts-provider.tsx";
 
 /**
  * What the API answers: a status, and a JSON body unless there is none; or
@@ -120,9 +121,11 @@ const TOAST_EXIT_WAIT_MS = 5000;
 
 const Root = () => (
   <PreferencesProvider>
-    <ComposeProvider>
-      <Outlet />
-    </ComposeProvider>
+    <ShortcutsProvider>
+      <ComposeProvider>
+        <Outlet />
+      </ComposeProvider>
+    </ShortcutsProvider>
   </PreferencesProvider>
 );
 

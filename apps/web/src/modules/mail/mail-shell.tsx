@@ -18,6 +18,7 @@ import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 import { MailWatch } from "#/modules/notifications/mail-watch.tsx";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
 /**
  * Folders, list and conversation side by side; the folders slide in on a narrower screen, and a phone shows the list
@@ -45,7 +46,7 @@ export const MailShell = ({
     setIsHelpOpen(true);
   };
 
-  useHotkey("?", openHelp);
+  useHotkey(appHotkeys["mail.help"], openHelp);
 
   return (
     <div className="pt-safe flex h-dvh flex-col overflow-hidden">

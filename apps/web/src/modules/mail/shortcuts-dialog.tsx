@@ -2,6 +2,7 @@ import {
   useFormatForDisplay,
   useHotkeyRegistrations,
 } from "@tanstack/react-hotkeys";
+import type { HotkeyRegistrationView } from "@tanstack/react-hotkeys";
 import { Array as Arr } from "effect";
 
 import { m } from "@courriel/i18n/messages";
@@ -13,12 +14,28 @@ import {
 } from "@courriel/ui/responsive-dialog";
 
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
+import {
+  isShortcutId,
+  shortcutGroup,
+  shortcutName,
+} from "#/modules/shortcuts/shortcut-groups.ts";
+
+const labelOf = ({
+  appHotkeyId = "",
+  meta,
+}: HotkeyRegistrationView["options"]) =>
+  isShortcutId(appHotkeyId)
+    ? {
+        group: shortcutGroup(appHotkeyId),
+        name: meta?.name ?? shortcutName(appHotkeyId),
+      }
+    : { ...meta };
 
 const Shortcuts = () => {
   const formatForDisplay = useFormatForDisplay();
 
   const listed = useHotkeyRegistrations().flatMap(({ hotkey, options }) => {
-    const { group = "", name = "" } = options.meta ?? {};
+    const { group = "", name = "" } = labelOf(options);
 
     return name === "" ? [] : [{ group, keys: formatForDisplay(hotkey), name }];
   });
