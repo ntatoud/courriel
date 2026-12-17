@@ -604,6 +604,16 @@ describe("/api/mail/conversations/changes", () => {
 
     expect(mailbox.gmail.logins.get(email)).toBe(logins + 1);
   });
+
+  it("downloads files over a connection apart, so that no read waits for them", async () => {
+    const logins = mailbox.gmail.logins.get(email) ?? 0;
+
+    await mailbox.get("conversations/900?folder=inbox");
+    await mailbox.get("messages/1/attachments/2?folder=inbox");
+    await mailbox.get("messages/1/attachments/3?folder=inbox");
+
+    expect(mailbox.gmail.logins.get(email)).toBe(logins + 1);
+  });
 });
 
 describe("/api/mail, writing", () => {
