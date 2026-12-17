@@ -42,7 +42,7 @@ export const MessageCard = ({
       {isOpen ? (
         <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
           {isDetailed ? <MessageDetails message={message} /> : null}
-          <MessageBody html={html} text={text} />
+          <MessageBody html={html} surface="card" text={text} />
           <AttachmentList
             attachments={attachments}
             folder={folder}

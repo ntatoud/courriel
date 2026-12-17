@@ -5,6 +5,7 @@ import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { usePreference } from "@courriel/ui/preferences";
 
+import type { MessageLook } from "#/modules/mail/message-colors.ts";
 import { documentOf, loadsRemote } from "#/modules/mail/message-document.ts";
 import { PlainText } from "#/modules/mail/plain-text.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
@@ -40,9 +41,14 @@ const fitHeight = (frame: HTMLIFrameElement) => {
  */
 export const MessageBody = ({
   html,
+  surface,
   text,
-}: Pick<ConversationMessage, "html" | "text">) => {
-  const { value } = usePreference(usePreferences().remoteImages);
+}: Pick<ConversationMessage, "html" | "text"> &
+  Pick<MessageLook, "surface">) => {
+  const preferences = usePreferences();
+  const { value } = usePreference(preferences.remoteImages);
+  const accent = usePreference(preferences.accent).value;
+  const scheme = usePreference(preferences.colorScheme).value;
   const [isAsked, setIsAsked] = useState(false);
   const isRemote = isAsked || value === "on";
 
@@ -64,12 +70,16 @@ export const MessageBody = ({
           </p>
         )}
         <iframe
-          className="h-24 w-full rounded-md bg-white"
-          key={String(isRemote)}
+          className="h-24 w-full rounded-md"
+          key={`${String(isRemote)} ${scheme} ${accent}`}
           ref={fitHeight}
           referrerPolicy="no-referrer"
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-          srcDoc={documentOf(html, m.mail_quote(), isRemote)}
+          srcDoc={documentOf(html, m.mail_quote(), isRemote, {
+            accent,
+            scheme,
+            surface,
+          })}
           title={m.mail_message_body()}
         />
       </>

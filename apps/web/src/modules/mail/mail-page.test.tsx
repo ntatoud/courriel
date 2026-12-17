@@ -1,6 +1,6 @@
 import { Deferred, Effect } from "effect";
-import { describe, expect, it } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 import {
   MAILBOX,
@@ -73,6 +73,73 @@ const openMessage = async (parts: {
 };
 
 const DESKTOP = [1280, 800] as const;
+
+const DARKER_THAN = 110;
+const LIGHTER_THAN = 145;
+const BORDER_LIFT = 20;
+
+const brightness = (layers: readonly string[]) => {
+  const canvas = new OffscreenCanvas(1, 1).getContext("2d");
+
+  if (canvas === null) {
+    throw new Error("No 2d canvas to read a color from.");
+  }
+
+  for (const layer of layers) {
+    canvas.fillStyle = layer;
+    canvas.fillRect(0, 0, 1, 1);
+  }
+
+  const [red = 0, green = 0, blue = 0] = canvas.getImageData(0, 0, 1, 1).data;
+
+  return 0.299 * red + 0.587 * green + 0.114 * blue;
+};
+
+const backgroundsUnder = (element: Element | null): readonly string[] =>
+  element === null
+    ? []
+    : [
+        ...backgroundsUnder(
+          element.parentElement ??
+            element.ownerDocument.defaultView?.frameElement ??
+            null
+        ),
+        getComputedStyle(element).backgroundColor,
+      ];
+
+const preferOnDevice = async (value: "dark" | "light") => {
+  await cdp().send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value }],
+  });
+};
+
+const drawMessage = async (scheme: "dark" | "light", html: string) => {
+  await cookieStore.set("color-scheme", scheme);
+  stubConversation(() => [{ ...message, html }]);
+  await renderMail(`${MAILBOX}/inbox/900`);
+
+  const frame = page.getByTitle("Content of the message");
+  await expect
+    .element(page.frameLocator(frame).getByText("Merci"))
+    .toBeVisible();
+
+  const text = document
+    .querySelector("iframe")
+    ?.contentDocument?.querySelector("p, font, td:not(:has(p, font))");
+
+  if (!text) {
+    throw new Error("The message shows no text.");
+  }
+
+  const { backgroundImage, borderTopColor, color } = getComputedStyle(text);
+
+  return {
+    backgrounds: backgroundsUnder(text),
+    border: borderTopColor,
+    color,
+    image: backgroundImage,
+  };
+};
 
 const linus = { address: "linus@example.com", name: "Linus" };
 
@@ -295,6 +362,142 @@ describe(ConversationPage, () => {
         "href",
         "/api/mail/messages/900/attachments/2?account=ada%40example.com&folder=inbox"
       );
+  });
+
+  it.each([
+    ["nothing", "<p>Merci</p>"],
+    ["a style", '<p style="background:#fff;color:#222">Merci</p>'],
+    [
+      "a style sheet",
+      "<style>@media all{p{background:white;color:rgb(0,0,0)!important}}</style><p>Merci</p>",
+    ],
+    [
+      "attributes",
+      '<table><tr><td bgcolor="f4f4f4"><font color="#333333">Merci</font></td></tr></table>',
+    ],
+    ["dark colors", '<p style="background:#111;color:#eee">Merci</p>'],
+    [
+      "variables",
+      "<style>:root{--ink:#111;--paper:#fff}p{background:var(--paper);color:var(--ink)}</style><p>Merci</p>",
+    ],
+    [
+      "a color-scheme of its own",
+      '<style>:root{color-scheme:light only!important}</style><p style="color-scheme:light;background:#fff;color:#222">Merci</p>',
+    ],
+    [
+      "a reset of every property",
+      '<style>:root{all:initial!important}</style><div style="all:initial"><p style="background:#fff;color:#222">Merci</p></div>',
+    ],
+    [
+      "attributes with spaces",
+      '<table><tr><td bgcolor="#ffffff "><font color=" #000000 ">Merci</font></td></tr></table>',
+    ],
+    [
+      "attributes of an odd length",
+      '<table><tr><td bgcolor="#fffff"><font color="#00">Merci</font></td></tr></table>',
+    ],
+    [
+      "dark colors of its own",
+      "<style>p{background:#fff;color:#000}@media (prefers-color-scheme: dark){p{background:#101010;color:#fafafa}}</style><p>Merci</p>",
+    ],
+  ])(
+    "draws light text on a dark ground in the dark for a message colored by %s",
+    async (_by, html) => {
+      const { backgrounds, color } = await drawMessage("dark", html);
+
+      expect(brightness([color])).toBeGreaterThan(LIGHTER_THAN);
+      expect(brightness(backgrounds)).toBeLessThan(DARKER_THAN);
+    }
+  );
+
+  it.each([
+    ["a style", '<p style="border:1px solid #111">Merci</p>'],
+    ["a style without spaces", '<p style="border:1px solid#111">Merci</p>'],
+    [
+      "a variable",
+      "<style>p{--i:#111;border:1px solid var(--i)}</style><p>Merci</p>",
+    ],
+    [
+      "an attribute",
+      '<table border="1" bordercolor="#000000"><tr><td>Merci</td></tr></table>',
+    ],
+  ])(
+    "keeps a dark border apart from the card in the dark, set by %s",
+    async (_by, html) => {
+      const { backgrounds, border, color } = await drawMessage("dark", html);
+
+      expect(border).not.toBe(color);
+      expect(brightness([border])).toBeGreaterThan(
+        brightness(backgrounds) + BORDER_LIFT
+      );
+    }
+  );
+
+  it.each([
+    [
+      "an image",
+      "<style>:root{--i:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)}p{background:var(--i) #fff}</style><p>Merci</p>",
+      "data:image/gif",
+    ],
+    [
+      "a default of its own",
+      '<style>@property --i{syntax:"<color>";inherits:false;initial-value:#f97316}p{background:var(--i)}</style><p>Merci</p>',
+      "none",
+    ],
+    [
+      "a default that is no color",
+      '<style>@property --i{syntax:"<length-percentage>";inherits:false;initial-value:0%}p{background:linear-gradient(red var(--i),blue) #fff}</style><p>Merci</p>',
+      "linear-gradient",
+    ],
+    [
+      "a color set over its default",
+      '<style>@property --i{syntax:"<color>";inherits:false;initial-value:transparent}p{--i:#fff;background:var(--i)}</style><p>Merci</p>',
+      "none",
+    ],
+    [
+      "a part of a color",
+      "<style>:root{--i:255,255,255}p{background:rgba(var(--i),1)}</style><p>Merci</p>",
+      "none",
+    ],
+  ])(
+    "keeps a background in the dark when its variable names %s",
+    async (_by, html, named) => {
+      const { backgrounds, image: drawnImage } = await drawMessage(
+        "dark",
+        html
+      );
+
+      expect(drawnImage).toContain(named);
+      expect(backgrounds.at(-1)).not.toBe("rgba(0, 0, 0, 0)");
+    }
+  );
+
+  it("opens a message whose style would hold the app for minutes", async () => {
+    const endless = `p{background:${"url(a)".repeat(40)}{`;
+
+    const { color } = await drawMessage(
+      "dark",
+      `<style>${endless}</style><p style="color:#222">Merci</p>`
+    );
+
+    expect(brightness([color])).toBeGreaterThan(LIGHTER_THAN);
+  });
+
+  it("keeps the colors of a message in the light, whatever the device prefers", async () => {
+    onTestFinished(async () => {
+      await preferOnDevice("light");
+    });
+    await preferOnDevice("dark");
+
+    const { backgrounds, color } = await drawMessage(
+      "light",
+      "<style>i{background:url(https://a.example/*/b.png)}p{background:#fffff0;color:#222}@media (prefers-color-scheme: dark){p{color:#eee}}</style><p>Merci</p>"
+    );
+
+    expect({ background: backgrounds.at(-1), color }).toStrictEqual({
+      background: "rgb(255, 255, 240)",
+      color: "rgb(34, 34, 34)",
+    });
   });
 
   it("shows the images attached, a very large one once opened, and the icon of a broken one", async () => {
