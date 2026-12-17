@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { withoutSettings } from "#/modules/settings/settings-place.ts";
 
@@ -7,18 +7,25 @@ import { withoutSettings } from "#/modules/settings/settings-place.ts";
 export const useCloseSettings = () => {
   const { history } = useRouter();
   const navigate = useNavigate();
-  const left = useRef<string | undefined>(undefined);
+  const isLeaving = useRef(false);
+
+  useEffect(
+    () =>
+      history.subscribe(() => {
+        isLeaving.current = false;
+      }),
+    [history]
+  );
 
   return () => {
-    const { __TSR_key: entry, isSettingsOverPrevious = false } =
-      history.location.state;
+    const { isSettingsOverPrevious = false } = history.location.state;
 
     // WARNING: going back takes a moment: asked twice meanwhile, it would leave the page too.
-    if (entry !== undefined && left.current === entry) {
+    if (isLeaving.current) {
       return;
     }
 
-    left.current = entry;
+    isLeaving.current = true;
 
     if (isSettingsOverPrevious) {
       history.back();

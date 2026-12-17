@@ -1,10 +1,9 @@
-import { constVoid } from "effect/Function";
 import { useEffect, useState } from "react";
 
 import { Dialog, DialogContent } from "@courriel/ui/dialog";
 
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
-import { loadGroupSettings } from "#/modules/settings/lazy-group-settings.ts";
+import { loadGroupSettings } from "#/modules/settings/group-settings-part.ts";
 import { SettingsPanes } from "#/modules/settings/settings-panes.tsx";
 import type { SettingsPlace } from "#/modules/settings/settings-place.ts";
 import { useCloseSettings } from "#/modules/settings/use-close-settings.ts";
@@ -19,7 +18,7 @@ export const SettingsDialog = ({
 
   // WARNING: loaded ahead, so that the settings still open once the network is gone.
   useEffect(() => {
-    loadGroupSettings().catch(constVoid);
+    void loadGroupSettings();
   }, []);
 
   if (place !== undefined && place !== shown) {

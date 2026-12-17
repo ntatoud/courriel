@@ -1,15 +1,13 @@
 import { RiArrowLeftLine, RiCloseLine } from "@remixicon/react";
-import { Suspense } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { Button, buttonVariants } from "@courriel/ui/button";
 import { DialogClose, DialogTitle } from "@courriel/ui/dialog";
-import { Skeleton } from "@courriel/ui/skeleton";
 import { useIsMobile } from "@courriel/ui/use-mobile";
 
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { InstallAppButton } from "#/modules/pwa/install-app-button.tsx";
-import { LazyGroupSettings } from "#/modules/settings/lazy-group-settings.ts";
+import { GroupSettingsPart } from "#/modules/settings/group-settings-part.ts";
 import { SettingsGroup } from "#/modules/settings/settings-group.tsx";
 import { shownGroups } from "#/modules/settings/settings-groups.ts";
 import { SettingsLink } from "#/modules/settings/settings-link.tsx";
@@ -63,16 +61,7 @@ export const SettingsPanes = ({ place }: { readonly place: SettingsPlace }) => {
           </div>
           {shownGroups().map((id) => (
             <SettingsGroup id={id} isOpen={id === open} key={id}>
-              <Suspense
-                fallback={
-                  <Skeleton
-                    aria-label={m.settings_loading()}
-                    className="h-48"
-                  />
-                }
-              >
-                <LazyGroupSettings id={id} />
-              </Suspense>
+              <GroupSettingsPart id={id} />
             </SettingsGroup>
           ))}
         </div>

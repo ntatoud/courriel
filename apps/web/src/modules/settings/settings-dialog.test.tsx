@@ -508,35 +508,37 @@ const pressOutside = async () => {
   await userEvent.click(document.body, { position: { x: 20, y: 400 } });
 };
 
+const WAYS_OUT = [
+  [
+    "the Close button",
+    async () => {
+      await settings.getByRole("button", { name: "Close" }).click();
+    },
+  ],
+  [
+    "Escape",
+    async () => {
+      await userEvent.keyboard("{Escape}");
+    },
+  ],
+  [
+    "Escape twice",
+    async () => {
+      await userEvent.keyboard("{Escape}{Escape}");
+    },
+  ],
+  ["a press outside", pressOutside],
+  [
+    "Back",
+    async (router) => {
+      router.history.back();
+      await Promise.resolve();
+    },
+  ],
+] satisfies readonly (readonly [string, Leave])[];
+
 describe("the settings over the mail", () => {
-  it.each([
-    [
-      "the Close button",
-      async () => {
-        await settings.getByRole("button", { name: "Close" }).click();
-      },
-    ],
-    [
-      "Escape",
-      async () => {
-        await userEvent.keyboard("{Escape}");
-      },
-    ],
-    [
-      "Escape twice",
-      async () => {
-        await userEvent.keyboard("{Escape}{Escape}");
-      },
-    ],
-    ["a press outside", pressOutside],
-    [
-      "Back",
-      async (router) => {
-        router.history.back();
-        await Promise.resolve();
-      },
-    ],
-  ] satisfies readonly (readonly [string, Leave])[])(
+  it.each(WAYS_OUT)(
     "closes on %s, and gives the mail back as it was",
     async (_way, leave) => {
       await stubMail();
@@ -559,6 +561,26 @@ describe("the settings over the mail", () => {
       expect(router.state.location.href).toBe(href);
       expect(reading.isConnected).toBeTruthy();
       await expect.element(photos).toBeChecked();
+    }
+  );
+
+  it.each(WAYS_OUT)(
+    "opens again on Forward, and closes again on %s",
+    async (_way, leave) => {
+      await stubMail();
+      const router = await renderMail();
+      await expect.element(photos).toBeVisible();
+      const { href } = router.state.location;
+      await openFromMenu();
+
+      await leave(router);
+      await expect.element(settings).not.toBeInTheDocument();
+      router.history.forward();
+      await expect.element(settings).toBeVisible();
+      await leave(router);
+
+      await expect.element(settings).not.toBeInTheDocument();
+      expect(router.state.location.href).toBe(href);
     }
   );
 
