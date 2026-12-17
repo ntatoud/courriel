@@ -1,8 +1,19 @@
+import { QueryClient } from "@tanstack/react-query";
 import { Deferred, Effect } from "effect";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
+import {
+  answers,
+  CONVERSATIONS,
+  MAILBOX,
+  message,
+  readChange,
+  renderMail,
+  stubMail,
+  summary,
+} from "#/lib/test-mail.tsx";
+import { heldBack, stubApi } from "#/lib/test-utils.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
 
 const FAILED = { status: 500 } as const;
@@ -26,6 +37,132 @@ const row = (name: RegExp) => page.getByRole("link", { name });
 
 const inMain = (name: string) =>
   page.getByRole("main").getByRole("button", { name });
+
+const APP_STALE_MS = 30_000;
+
+const DESKTOP = [1280, 800] as const;
+
+const MORE = 1;
+
+const asInTheApp = () => ({
+  client: new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0, staleTime: APP_STALE_MS } },
+  }),
+});
+
+const DATES = new Map([
+  ["8", "2026-01-05T09:00:00.000Z"],
+  ["9", "2026-01-04T09:00:00.000Z"],
+]);
+
+const stubOldMail = async (
+  folder: string,
+  {
+    refused = null,
+    waits = {},
+  }: {
+    readonly refused?: string | null;
+    readonly waits?: Readonly<Record<string, Promise<void>>>;
+  } = {}
+) => {
+  await page.viewport(...DESKTOP);
+
+  const subjects = { 1: "Invoice", 8: "Deeds", 9: "Lease" };
+
+  const places = new Map([
+    ["1", "inbox"],
+    ["8", folder],
+    ["9", folder],
+  ]);
+
+  const read = new Set(["8"]);
+
+  const listed = (asked: string | undefined) =>
+    Object.entries(subjects).flatMap(([id, subject]) =>
+      places.get(id) === asked
+        ? [
+            {
+              ...summary(id, subject),
+              date: DATES.get(id) ?? message.date,
+              folders: asked === "inbox" ? ["inbox"] : [],
+              unread: !read.has(id),
+            },
+          ]
+        : []
+    );
+
+  const log: string[] = [];
+
+  const change = ({ action, ids }: ReturnType<typeof readChange>) => {
+    for (const id of action._tag === refused ? [] : ids) {
+      if (action._tag === "MarkRead") {
+        read.add(id);
+      } else {
+        places.set(id, action._tag === "Restore" ? "inbox" : "trash");
+      }
+    }
+  };
+
+  const answerChange = async (asked: ReturnType<typeof readChange>) => {
+    const { _tag: action } = asked.action;
+    await waits[action];
+    change(asked);
+    log.push(action);
+
+    return action === refused ? FAILED : { status: 204 };
+  };
+
+  const pageOf = ({
+    before,
+    folder: asked,
+  }: Readonly<Record<string, string>>) => {
+    log.push(`list ${asked}`);
+
+    return before === undefined
+      ? { conversations: listed(asked), next: MORE }
+      : { conversations: [], next: null };
+  };
+
+  const conversation = async (id: string) => {
+    await waits[id];
+
+    return {
+      folders: [],
+      id,
+      messages: [{ ...message, uid: Number(id), unread: !read.has(id) }],
+      subject: `Subject ${id}`,
+    };
+  };
+
+  stubApi(async ({ body, method, path, query = {} }) => {
+    if (method !== "GET") {
+      return await answerChange(readChange(body));
+    }
+
+    if (path === CONVERSATIONS) {
+      return { body: pageOf(query), status: 200 };
+    }
+
+    return {
+      body:
+        answers.get(path) ?? (await conversation(path.split("/").at(-1) ?? "")),
+      status: 200,
+    };
+  });
+
+  return { log };
+};
+
+const moveDeedsBack = async (folder: string, button: string) => {
+  const router = await renderMail(undefined, asInTheApp());
+  await expect.element(row(/Invoice/u)).toBeVisible();
+
+  router.history.push(`${MAILBOX}/${folder}/8`);
+  await userEvent.click(inMain(button));
+  await expect.element(row(/Deeds/u)).not.toBeInTheDocument();
+
+  return router;
+};
 
 describe(TriageProvider, () => {
   it("marks a conversation read once it is open", async () => {
@@ -218,5 +355,84 @@ describe(TriageProvider, () => {
       .toStrictEqual([
         { action: { _tag: "Trash" }, folder: "inbox", ids: ["1", "2"] },
       ]);
+  });
+
+  it.each([
+    { button: "Move to the inbox", from: "trash" },
+    { button: "Not spam", from: "spam" },
+  ])(
+    "shows in the inbox an old conversation back from $from, the next one read before Gmail answers",
+    async ({ button, from }) => {
+      const gmail = heldBack();
+
+      const { log } = await stubOldMail(from, {
+        waits: { Restore: gmail.until },
+      });
+
+      const router = await moveDeedsBack(from, button);
+
+      await expect
+        .element(page.getByRole("heading", { name: "Subject 9" }))
+        .toBeVisible();
+      gmail.letGo();
+      await expect.poll(() => log).toContain("MarkRead");
+      router.history.push(`${MAILBOX}/inbox`);
+
+      await expect.element(row(/Deeds/u)).toBeVisible();
+    }
+  );
+
+  it("shows in the inbox an old conversation back from trash, the next one read once Gmail has moved it", async () => {
+    const gmail = heldBack();
+    const { log } = await stubOldMail("trash", { waits: { 9: gmail.until } });
+    const router = await moveDeedsBack("trash", "Move to the inbox");
+
+    await expect
+      .poll(() => log.slice(log.indexOf("Restore")))
+      .toContain("list trash");
+    gmail.letGo();
+    await expect.poll(() => log).toContain("MarkRead");
+    router.history.push(`${MAILBOX}/inbox`);
+
+    await expect.element(row(/Deeds/u)).toBeVisible();
+  });
+
+  it("brings an old conversation back from Trash on Undo, another one read meanwhile", async () => {
+    const gmail = heldBack();
+    await stubOldMail("inbox", { waits: { Restore: gmail.until } });
+    const router = await renderMail(undefined, asInTheApp());
+
+    await userEvent.hover(row(/Lease/u));
+    await userEvent.click(page.getByRole("button", { name: "Move to Trash" }));
+    await expect.element(row(/Lease/u)).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole("button", { name: "Undo" }));
+    router.history.push(`${MAILBOX}/inbox/1`);
+    await expect
+      .element(page.getByRole("heading", { name: "Subject 1" }))
+      .toBeVisible();
+    gmail.letGo();
+
+    await expect.element(row(/Lease/u)).toBeVisible();
+  });
+
+  it("puts back what Gmail refused to move, the next one read meanwhile", async () => {
+    const gmail = heldBack();
+
+    const { log } = await stubOldMail("inbox", {
+      refused: "Trash",
+      waits: { Trash: gmail.until },
+    });
+
+    await renderMail(`${MAILBOX}/inbox/8`, asInTheApp());
+
+    await userEvent.click(inMain("Move to Trash"));
+    await expect.element(row(/Deeds/u)).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("heading", { name: "Subject 9" }))
+      .toBeVisible();
+    gmail.letGo();
+    await expect.poll(() => log).toContain("MarkRead");
+
+    await expect.element(row(/Deeds/u)).toBeVisible();
   });
 });

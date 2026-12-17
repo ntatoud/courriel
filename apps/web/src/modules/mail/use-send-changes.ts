@@ -15,19 +15,47 @@ const isExact = ({ _tag }: Change["action"]) =>
 
 const isLoaded = ({ state }: Query) => state.data !== undefined;
 
+const isReadDue = (query: Query) =>
+  isLoaded(query) &&
+  (query.state.isInvalidated || query.state.fetchStatus !== "idle");
+
+// WARNING: TanStack Query forgets that a list is outdated once a change shows in it: the lists to read again are kept here.
+const outdated = new WeakSet<Query>();
+
+const isOutdated = (query: Query) => outdated.has(query);
+
 /** Shows the changes at once, then has Gmail make them in `account`, one after the other; answers whether it made them all. */
 export const useSendChanges = (account: string) => {
   const queryClient = useQueryClient();
   const scope = `mail ${account}`;
   const folders = foldersQuery(account).queryKey;
 
-  const lists = [
-    api.mail.conversations.key({
-      input: { query: { account } },
-      type: "query",
-    }),
-    folders,
-  ];
+  const conversations = api.mail.conversations.key({
+    input: { query: { account } },
+    type: "query",
+  });
+
+  const listsWhere = (predicate: (query: Query) => boolean) =>
+    queryClient.getQueryCache().findAll({ predicate, queryKey: conversations });
+
+  const keepOutdated = (predicate: (query: Query) => boolean) => {
+    for (const list of listsWhere(predicate)) {
+      outdated.add(list);
+    }
+  };
+
+  const refreshOutdated = async () => {
+    const lists = new Set(listsWhere(isOutdated));
+
+    for (const list of lists) {
+      outdated.delete(list);
+    }
+
+    await queryClient.invalidateQueries({
+      predicate: (query) => lists.has(query),
+      queryKey: conversations,
+    });
+  };
 
   const { mutate } = useMutation(
     api.mail.changeConversations.mutationOptions({ scope: { id: scope } })
@@ -37,8 +65,10 @@ export const useSendChanges = (account: string) => {
     changes: readonly Change[],
     known: readonly ConversationSummary[]
   ) => {
+    keepOutdated(isReadDue);
+
     await Promise.all(
-      lists.map(async (queryKey) => {
+      [conversations, folders].map(async (queryKey) => {
         await queryClient.cancelQueries({ predicate: isLoaded, queryKey });
       })
     );
@@ -60,6 +90,10 @@ export const useSendChanges = (account: string) => {
 
     const isDone = !done.includes(false);
 
+    if (!isDone || !changes.every(({ action }) => isExact(action))) {
+      keepOutdated(isLoaded);
+    }
+
     const isLast =
       queryClient.isMutating({
         mutationKey: api.mail.changeConversations.key(),
@@ -67,14 +101,10 @@ export const useSendChanges = (account: string) => {
       }) === 0;
 
     if (isLast) {
-      await Promise.all(
-        (changes.every(({ action }) => isExact(action)) && isDone
-          ? [folders]
-          : lists
-        ).map(async (queryKey) => {
-          await queryClient.invalidateQueries({ queryKey });
-        })
-      );
+      await Promise.all([
+        refreshOutdated(),
+        queryClient.invalidateQueries({ queryKey: folders }),
+      ]);
     }
 
     return isDone;
