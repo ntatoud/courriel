@@ -130,10 +130,17 @@ const password = "abcdefghijklmnop";
 const workEmail = "ada@engines.example";
 
 const account = async (
-  refusal: { readonly imap?: string; readonly smtp?: string } = {}
+  refusal: { readonly imap?: string; readonly smtp?: string } = {},
+  received: Parameters<typeof fakeGmail>[0][number]["messages"] = messages
 ) => {
   const gmail = await fakeGmail([
-    { email, labels: ["Work/Bills"], messages, password, refusal },
+    {
+      email,
+      labels: ["Work/Bills"],
+      messages: received,
+      password,
+      refusal,
+    },
     {
       email: workEmail,
       messages: [
@@ -194,8 +201,8 @@ type Body =
   | { readonly messageId: string }
   | { readonly name: string; readonly to?: string };
 
-const connected = async (refusal?: Parameters<typeof account>[0]) => {
-  const { gmail, handler } = await account(refusal);
+const connected = async (...mailbox: Parameters<typeof account>) => {
+  const { gmail, handler } = await account(...mailbox);
   const response = await connect(handler, "abcd efgh ijkl mnop");
   const [cookie = ""] = response.headers.getSetCookie();
   const headers = { cookie: cookie.split(";")[0] ?? "" };
@@ -507,6 +514,71 @@ describe("/api/mail, reading", () => {
     const response = await mailbox.get(path);
 
     expect(response.status).toBe(404);
+  });
+});
+
+const SNIPPET_BYTES = 4096;
+
+const receivedQuotedPrintable = async (type: string, encoded: string) =>
+  await connected({}, [
+    {
+      date: "2026-12-04T09:00:00Z",
+      labels: [INBOX],
+      source: mail(
+        {
+          ...fromGrace,
+          "Content-Transfer-Encoding": "quoted-printable",
+          "Content-Type": `${type}; charset=utf-8`,
+          Subject: "Encoded",
+        },
+        encoded
+      ),
+      thread: "1",
+    },
+  ]);
+
+describe.each([
+  ["text/html", "html"],
+  ["text/plain", "text"],
+] as const)("/api/mail, reading quoted-printable %s", (type, field) => {
+  it.each([
+    ["Bonjour =\r\nNo=C3=A9", "Bonjour Noé"],
+    ["Bonjour =\nNo=C3=A9", "Bonjour Noé"],
+    ["Bonjour\t=\r\nNo=C3=A9", "Bonjour\tNoé"],
+    ["Bonjour=20=\r\nNo=C3=A9", "Bonjour Noé"],
+    ["Bonjour= \r\nNo=C3=A9", "BonjourNoé"],
+    ["Bonjour=\t \nNo=C3=A9", "BonjourNoé"],
+    ["Bonjour = \r\nNo=C3=A9", "Bonjour Noé"],
+    ["R=C3=A9gl=\r\n=C3=A9", "Réglé"],
+    ["R=C3=A9gl=\n=C3=A9", "Réglé"],
+  ])("shows %j as %j", async (encoded, shown) => {
+    const { get, list } = await receivedQuotedPrintable(type, encoded);
+    const conversation = await get("conversations/1?folder=inbox");
+
+    await expect(conversation.json()).resolves.toMatchObject({
+      messages: [{ [field]: shown }],
+    });
+    await expect(list("folder=inbox")).resolves.toMatchObject({
+      conversations: [{ snippet: shown.replace("\t", " ") }],
+    });
+  });
+
+  it.each([
+    ["=", "\r\nsuite"],
+    ["= ", "\r\nsuite"],
+    ["=\t ", "\nsuite"],
+    ["=\r", "\nsuite"],
+    ["= \r", "\nsuite"],
+    ["=3", "D"],
+  ])("ends no snippet with the %j its cut leaves", async (left, rest) => {
+    const { list } = await receivedQuotedPrintable(
+      type,
+      `${"Bonjour".padEnd(SNIPPET_BYTES - left.length)}${left}${rest}`
+    );
+
+    await expect(list("folder=inbox")).resolves.toMatchObject({
+      conversations: [{ snippet: "Bonjour" }],
+    });
   });
 });
 

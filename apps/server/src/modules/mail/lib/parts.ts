@@ -82,7 +82,7 @@ const decodeQuotedPrintable = (content: Buffer) =>
   Buffer.from(
     content
       .toString("latin1")
-      .replaceAll(/[=][\t ]*\r?\n|=$/gu, "")
+      .replaceAll(/[=][\t ]*(?:\r?\n|\r?$)|[=][\dA-Fa-f]$/gu, "")
       .replaceAll(/[=](?<code>[\dA-Fa-f]{2})/gu, (_match, code: string) =>
         String.fromCodePoint(Number.parseInt(code, HEXADECIMAL))
       ),
