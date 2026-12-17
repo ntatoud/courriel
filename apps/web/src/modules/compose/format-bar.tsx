@@ -1,91 +1,49 @@
-import {
-  RiBold,
-  RiDoubleQuotesL,
-  RiItalic,
-  RiListOrdered,
-  RiListUnordered,
-  RiUnderline,
-} from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
 import { useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
+import type { ReactNode } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 
-interface Format {
-  readonly icon: RemixiconComponentType;
-  readonly label: () => string;
-  readonly name: string;
-  readonly toggle: (editor: Editor) => boolean;
-}
+import type { Format } from "#/modules/compose/formats.ts";
 
-const FORMATS: readonly Format[] = [
-  {
-    icon: RiBold,
-    label: m.compose_bold,
-    name: "bold",
-    toggle: (editor) => editor.chain().focus().toggleBold().run(),
-  },
-  {
-    icon: RiItalic,
-    label: m.compose_italic,
-    name: "italic",
-    toggle: (editor) => editor.chain().focus().toggleItalic().run(),
-  },
-  {
-    icon: RiUnderline,
-    label: m.compose_underline,
-    name: "underline",
-    toggle: (editor) => editor.chain().focus().toggleUnderline().run(),
-  },
-  {
-    icon: RiListUnordered,
-    label: m.compose_bullets,
-    name: "bulletList",
-    toggle: (editor) => editor.chain().focus().toggleBulletList().run(),
-  },
-  {
-    icon: RiListOrdered,
-    label: m.compose_numbers,
-    name: "orderedList",
-    toggle: (editor) => editor.chain().focus().toggleOrderedList().run(),
-  },
-  {
-    icon: RiDoubleQuotesL,
-    label: m.compose_quote,
-    name: "blockquote",
-    toggle: (editor) => editor.chain().focus().toggleBlockquote().run(),
-  },
-];
-
-export const FormatBar = ({ editor }: { readonly editor: Editor }) => {
+/** The formats of an editor, and what else it inserts as `children`. */
+export const FormatBar = ({
+  children,
+  className,
+  editor,
+  formats,
+}: {
+  readonly children?: ReactNode;
+  readonly className: string;
+  readonly editor: Editor;
+  readonly formats: readonly Format[];
+}) => {
   const active = useEditorState({
     editor,
     selector: ({ editor: shown }) =>
-      FORMATS.flatMap(({ name }) => (shown.isActive(name) ? [name] : [])),
+      Object.fromEntries(
+        formats.map(({ isActive, name }) => [name, isActive?.(shown) === true])
+      ),
   });
 
   return (
-    <div
-      aria-label={m.compose_format()}
-      className="bg-popover sticky -top-3 z-10 -mx-2 -mt-3 flex pt-2"
-      role="toolbar"
-    >
-      {FORMATS.map(({ icon: Icon, label, name, toggle }) => (
+    <div aria-label={m.compose_format()} className={className} role="toolbar">
+      {formats.map(({ icon: Icon, isActive, label, name, toggle }) => (
         <Button
           aria-label={label()}
-          aria-pressed={active.includes(name)}
+          aria-pressed={isActive === undefined ? undefined : active[name]}
           key={name}
           onClick={() => {
             toggle(editor);
           }}
           size="icon-sm"
-          variant={active.includes(name) ? "secondary" : "ghost"}
+          variant={active[name] ? "secondary" : "ghost"}
         >
           <Icon aria-hidden />
         </Button>
       ))}
+      {children}
     </div>
   );
 };

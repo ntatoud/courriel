@@ -14,7 +14,7 @@ import { forgetPicture } from "#/modules/accounts/account-picture.ts";
 import { forgetLastAccount } from "#/modules/accounts/last-account.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { forgetKept } from "#/modules/compose/kept-draft.ts";
-import { keepSignature } from "#/modules/compose/signature.ts";
+import { forgetSignature } from "#/modules/compose/signature.ts";
 import { forgetLabelColors } from "#/modules/mail/label-colors.ts";
 import { accountKeys } from "#/modules/mail/mail-queries.ts";
 import { badgeApp } from "#/modules/notifications/app-badge.ts";
@@ -23,7 +23,7 @@ import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 
 const forgetOnDevice = (account: string) => {
   forgetKept(account);
-  keepSignature(account, "");
+  forgetSignature(account);
   forgetLastAccount(account);
   forgetLabelColors(account);
   forgetPicture(account);

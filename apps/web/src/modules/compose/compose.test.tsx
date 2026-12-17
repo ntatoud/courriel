@@ -19,7 +19,9 @@ import {
   stubMail,
 } from "#/lib/test-mail.tsx";
 import { pngFile } from "#/lib/test-utils.tsx";
-import { keptDraft } from "#/modules/compose/kept-draft.ts";
+import { blankDraft } from "#/modules/compose/draft.ts";
+import { keepDraft, keptDraft } from "#/modules/compose/kept-draft.ts";
+import { keepSignature } from "#/modules/compose/signature.ts";
 
 const button = (name: string) =>
   page.getByRole("button", { exact: true, name });
@@ -322,6 +324,60 @@ describe("a message left", () => {
 
     await expect.element(body).toHaveTextContent("Not yet");
     await expect.element(composer.getByText("photo.png")).toBeVisible();
+  });
+});
+
+const LOGO = "data:image/png;base64,AAEC";
+
+describe("a signature with an image", () => {
+  it("starts a new message, a reply and a forward, and is nothing written", async () => {
+    const sent = await stubMail();
+    keepSignature(
+      me.address,
+      `<p><img alt="Logo" src="${LOGO}" width="120"></p>`
+    );
+    await renderMail(`${MAILBOX}/inbox/1`);
+    await expect.element(button("Reply")).toBeVisible();
+    const logo = body.getByRole("img", { name: "Logo" });
+
+    const isSigned = async (key: string) => {
+      await userEvent.keyboard(key);
+      await expect.element(logo).toHaveAttribute("src", LOGO);
+      await expect.element(logo).toHaveAttribute("width", "120");
+      await userEvent.keyboard("{Escape}");
+      await expect.element(composer).not.toBeInTheDocument();
+    };
+
+    await isSigned("c");
+    await isSigned("r");
+    await isSigned("f");
+
+    expect(requests(sent)).not.toContain("drafts");
+    expect(keptDraft(me.address)).toBeNull();
+  });
+
+  it("comes back with a draft this device has no room to keep whole", () => {
+    onTestFinished(() => {
+      localStorage.clear();
+    });
+    const image = `${LOGO}${"A".repeat(400_000)}`;
+    const signature = `<p>Ada <img alt="Logo" src="${image}"></p>`;
+    keepSignature(me.address, signature);
+    const room = "A".repeat(100_000);
+
+    for (let at = 0; at < 100; at += 1) {
+      try {
+        localStorage.setItem(`filler:${at}`, room);
+      } catch {
+        break;
+      }
+    }
+
+    const html = `<p>Hello</p>${signature}`;
+    const isKept = keepDraft({ ...blankDraft(me.address), html });
+
+    expect(isKept).toBeTruthy();
+    expect(keptDraft(me.address)?.html).toBe(html);
   });
 });
 

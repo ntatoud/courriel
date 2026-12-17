@@ -16,16 +16,19 @@ export const SettingsRow = ({
   children,
   description,
   descriptionId,
+  isWide = false,
   label,
 }: {
   readonly children: ReactNode;
   readonly description: string;
   /** For a control that is a button, which no field names or describes: the `aria-describedby` it takes. */
   readonly descriptionId?: string;
+  /** For a control that needs the whole width of the card: it goes under the words. */
+  readonly isWide?: boolean;
   readonly label: string;
 }) => (
   <Field>
-    <SettingsRowText>
+    <SettingsRowText className={isWide ? "@xl:col-span-2" : undefined}>
       {descriptionId === undefined ? (
         <FieldLabel>{label}</FieldLabel>
       ) : (
@@ -33,6 +36,12 @@ export const SettingsRow = ({
       )}
       <FieldDescription id={descriptionId}>{description}</FieldDescription>
     </SettingsRowText>
-    <SettingsRowControl>{children}</SettingsRowControl>
+    <SettingsRowControl
+      className={
+        isWide ? "items-stretch @xl:col-span-2 @xl:items-stretch" : undefined
+      }
+    >
+      {children}
+    </SettingsRowControl>
   </Field>
 );

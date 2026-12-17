@@ -14,6 +14,7 @@ type ValidationWording = {
 const validationWording: ValidationWording = {
   validation_email_invalid: m.validation_email_invalid,
   validation_https_link: m.validation_https_link,
+  validation_link: m.validation_link,
   validation_required: m.validation_required,
   validation_too_long: m.validation_too_long,
   validation_too_short: m.validation_too_short,

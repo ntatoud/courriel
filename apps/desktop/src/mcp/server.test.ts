@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { chdir, cwd } from "node:process";
 
 import { Effect, Schema } from "effect";
 import { McpProtocol, McpTest } from "effect/ai";
@@ -14,6 +15,8 @@ import { agentGate } from "#/agents/gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
 import { mailToolkit } from "#/mcp/server.ts";
 
+const HOME = cwd();
+
 const ADA = "ada@example.com";
 const WORK = "ada@engines.example";
 
@@ -21,6 +24,7 @@ const grace = { address: "grace@example.com", name: "Grace Hopper" };
 
 const message = {
   attachments: [],
+  authenticated: true,
   bcc: [],
   cc: [],
   date: "2026-11-30T15:04:00.000Z",
@@ -121,6 +125,7 @@ const start = async ({
   await socket.set(isOn);
   onTestFinished(async () => {
     await socket.set(false);
+    chdir(HOME);
     await rm(directory, { recursive: true });
   });
 

@@ -703,9 +703,16 @@ describe("/api/mail, writing", () => {
     ]);
   });
 
-  it("sends the images of a quoted message along", async () => {
-    const html = '<p>See</p><img src="data:image/png;base64,AAEC" alt="">';
-
+  it.each([
+    [
+      "a quoted message",
+      '<p>See</p><img src="data:image/png;base64,AAEC" alt="">',
+    ],
+    [
+      "a signature",
+      '<p>See</p><h2 style="margin:0">Ada</h2><p><a href="https://example.com"><img src="data:image/png;base64,AAEC" alt="a > b" width="120" style="width:120px"></a></p><p>Engines</p>',
+    ],
+  ])("sends the images of %s along, in their place", async (_whose, html) => {
     await mailbox.post("messages", { ...written, html });
 
     const thread = await readThread();
