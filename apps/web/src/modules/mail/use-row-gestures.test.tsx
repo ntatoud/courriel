@@ -1,8 +1,11 @@
+import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { useRowGestures } from "#/modules/mail/use-row-gestures.ts";
+
+const MENU_HOLD_MS = 500;
 
 const lunch = () => page.getByRole("link", { name: /Lunch/u });
 
@@ -74,6 +77,8 @@ describe(useRowGestures, () => {
     await expect
       .element(page.getByRole("status", { name: "1 selected" }))
       .toBeVisible();
+    await Effect.runPromise(Effect.sleep(MENU_HOLD_MS));
+    expect(page.getByRole("menu").elements()).toHaveLength(0);
     finger("pointerup", 0);
     tap();
     expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox`);
