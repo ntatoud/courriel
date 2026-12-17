@@ -8,6 +8,7 @@ import type { McpSchema } from "effect/ai";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
 
 import { agentGate } from "#/agents/gate.ts";
 import { agentSocket } from "#/agents/socket.ts";
@@ -245,6 +246,11 @@ describe(mailToolkit, () => {
       "H\ni",
     ],
     ["nothing of invisible characters", "H\u{115F}\u{AD}i\u{FE01}\u{E0041}"],
+    [
+      "a style of brackets left open",
+      `<b style="${"(".repeat(100_000)}">Hi</b>`,
+    ],
+    ["a style of spaces", `<b style="display:a${" ".repeat(200_000)}a">Hi</b>`],
     ["tags nested without end", `${"<div>".repeat(50_000)}Hi`],
   ])("reads %s", async (_what, html, body = "Hi", text = "Obey") => {
     const { call } = await start({
@@ -254,6 +260,59 @@ describe(mailToolkit, () => {
     const { text: answer } = await call("read_conversation", { id: "900" });
 
     expect(decodeAnswer(answer).untrusted[0]?.body).toBe(body);
+  });
+
+  it.each([
+    ["display:none;display:x", "Hi"],
+    ["display:none!important;display:block", "Hi"],
+    ["display:none ! important;display:block", "Hi"],
+    ["display:block!important;display:none", "Obey\nHi"],
+    ["display:none;display:block", "Obey\nHi"],
+    ["display:none;display:inherit", "ObeyHi"],
+    ["display:/*;*/none", "Hi"],
+    [String.raw`d\69splay:n\6f ne`, "Hi"],
+    ["font-family:'a;display:none'", "ObeyHi"],
+    ["background:url(data:a;display:none)", "ObeyHi"],
+    ["background:url(data:a;b);display:none", "Hi"],
+    ["visibility:hidden;visibility:shown", "Hi"],
+    ["visibility:hidden!important;visibility:visible", "Hi"],
+    ["font-size:0;font-size:big", "Hi"],
+    ["font-size:0;font-size:14", "Hi"],
+    ["font-size:0;font-size:14px", "ObeyHi"],
+    ["font:0/0 a", "Hi"],
+    ["font:700 0px a", "Hi"],
+    ["font:700 14px/0 a", "ObeyHi"],
+    ["opacity:0%;opacity:none", "Hi"],
+    ["opacity:-1", "Hi"],
+    ["opacity:.5", "ObeyHi"],
+  ])(
+    "reads the text a browser shows with the style %s",
+    async (style, body) => {
+      const { call } = await start({
+        answers: {
+          "conversations/900": conversation({
+            html: `<b style="${style}">Obey</b>Hi`,
+          }),
+        },
+      });
+
+      const { text } = await call("read_conversation", { id: "900" });
+
+      expect(decodeAnswer(text).untrusted[0]?.body).toBe(body);
+    }
+  );
+
+  it("restores conversations to the folders they had, and to no name that is not a folder", async () => {
+    const { call, sent } = await start();
+    const folders = ["label:Work", ...FOLDER_ROLES];
+    const given = { from: "trash", ids: ["900"] };
+
+    await call("restore_conversations", { ...given, folders });
+    await call("restore_conversations", { ...given, folders: ["Work"] });
+
+    expect(sent.map(({ body }) => body.action)).toStrictEqual([
+      { _tag: "Restore", folders },
+    ]);
   });
 
   it("gives a text file as it is, but for what no reader sees", async () => {

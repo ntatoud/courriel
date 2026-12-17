@@ -41,10 +41,10 @@ const launchFrom = async (directory: string) => {
 };
 
 /**
- * Gives the page of `origin` the command that adds the MCP server to an agent, in a cookie as the page gets no Node,
- * and answers how to let agents in or keep them out.
+ * Lets agents in or keeps them out. Letting them in first gives the page of `origin` the command that adds the MCP
+ * server to an agent, in a cookie as the page gets no Node.
  */
-export const agentsDoor = async ({
+export const agentsDoor = ({
   answer,
   origin,
 }: {
@@ -53,20 +53,23 @@ export const agentsDoor = async ({
 }) => {
   const directory = path.join(app.getPath("userData"), "agent");
 
-  await session.defaultSession.cookies.set({
-    name: AGENT_SERVER_COOKIE,
-    url: origin,
-    value: encodeURIComponent(
-      serverCommand({
-        ...(await launchFrom(directory)),
-        directory,
-        name: app.isPackaged ? "courriel" : "courriel-dev",
-      })
-    ),
-  });
+  const giveCommand = async () => {
+    await session.defaultSession.cookies.set({
+      name: AGENT_SERVER_COOKIE,
+      url: origin,
+      value: encodeURIComponent(
+        serverCommand({
+          ...(await launchFrom(directory)),
+          directory,
+          name: app.isPackaged ? "courriel" : "courriel-dev",
+        })
+      ),
+    });
+  };
 
   return agentSocket(
     directory,
-    agentGate({ answer, onChange: tellPage, origin })
+    agentGate({ answer, onChange: tellPage, origin }),
+    giveCommand
   );
 };

@@ -28,7 +28,13 @@ const copy = async (command: string) => {
 const serverNow = () =>
   Cookies.parseHeader(document.cookie)[AGENT_SERVER_COOKIE] ?? null;
 
-const subscribe = () => () => null;
+const subscribe = (onChange: () => void) => {
+  cookieStore.addEventListener("change", onChange);
+
+  return () => {
+    cookieStore.removeEventListener("change", onChange);
+  };
+};
 
 const AgentCommand = ({
   agent,

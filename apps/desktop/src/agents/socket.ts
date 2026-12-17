@@ -45,11 +45,14 @@ const listen = async (
 
 /**
  * The way in for the agents of this computer, in a `directory` only the User opens. `set` opens and closes it, one
- * call after the other; closing cuts the agents connected.
+ * call after the other; closing cuts the agents connected. It opens only once `prepare` is done.
  */
 export const agentSocket = (
   directory: string,
-  gate: ReturnType<typeof agentGate>
+  gate: ReturnType<typeof agentGate>,
+  prepare: () => Promise<void> = async () => {
+    await Promise.resolve();
+  }
 ) => {
   let server: Server | null = null;
   let last: Promise<void> = Promise.resolve();
@@ -74,6 +77,7 @@ export const agentSocket = (
       return;
     }
 
+    await prepare();
     await close();
     await mkdir(directory, { recursive: true });
     await chmod(directory, OWNER_ONLY);

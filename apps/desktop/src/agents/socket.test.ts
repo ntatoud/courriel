@@ -19,7 +19,8 @@ const ACCOUNT = "account=ada%40example.com";
 
 const openTo = async (
   answer: (request: Request) => Promise<Response> = async () =>
-    await Promise.resolve(Response.json([]))
+    await Promise.resolve(Response.json([])),
+  prepare?: () => Promise<void>
 ) => {
   const directory = await mkdtemp(path.join(tmpdir(), "courriel-"));
   const reached: Request[] = [];
@@ -37,7 +38,8 @@ const openTo = async (
         changes.push(change);
       },
       origin: ORIGIN,
-    })
+    }),
+    prepare
   );
 
   onTestFinished(async () => {
@@ -233,5 +235,20 @@ describe(agentSocket, () => {
     await expect(ask("GET", "/api/mail/accounts")).resolves.toMatchObject({
       status: 200,
     });
+  });
+
+  it("stays shut while what it needs first fails, and opens once it no longer does", async () => {
+    let isFull = true;
+
+    const { file, socket } = await openTo(undefined, async () => {
+      await (isFull ? Promise.reject(new Error("full")) : Promise.resolve());
+    });
+
+    await expect(socket.set(true)).rejects.toThrow("full");
+    await expect(stat(file)).rejects.toThrow("ENOENT");
+
+    isFull = false;
+    await socket.set(true);
+    await expect(stat(file)).resolves.toBeDefined();
   });
 });

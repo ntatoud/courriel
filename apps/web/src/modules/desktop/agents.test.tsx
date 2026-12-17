@@ -27,10 +27,6 @@ const agentChanged = (detail: typeof AgentChange.Type) => {
 
 describe(AgentsSetting, () => {
   it("lets agents in and gives the command to add Courriel to one, until set off", async () => {
-    await cookieStore.set(
-      AGENT_SERVER_COOKIE,
-      encodeURIComponent("courriel -- '/opt/My App'")
-    );
     await renderRoutes({ "/": AgentsSetting });
 
     const command = page.getByText(
@@ -46,6 +42,10 @@ describe(AgentsSetting, () => {
     await expect.element(command).not.toBeInTheDocument();
 
     await toggle.click();
+    await cookieStore.set(
+      AGENT_SERVER_COOKIE,
+      encodeURIComponent("courriel -- '/opt/My App'")
+    );
     await expect.element(command).toBeVisible();
     expect(document.cookie).toContain("agents=on");
 

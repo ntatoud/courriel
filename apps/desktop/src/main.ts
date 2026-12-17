@@ -69,7 +69,7 @@ const start = async () => {
   let shown: Locale = "en";
   const options = { hidden: isAgentRun, language: () => shown };
 
-  const agents = await agentsDoor({
+  const agents = agentsDoor({
     answer: devServerUrl === undefined ? serve : askDevServer,
     origin,
   });

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
 import { LabelName } from "@courriel/contracts/mail/label-name";
 
 import { MAX_BODY, MAX_FILES } from "#/mcp/describe.ts";
@@ -39,6 +40,17 @@ const folders = Schema.Array(
       "`inbox`, `important`, or the id of a label from list_folders: `label:Work/Invoices`.",
   })
 );
+
+const formerFolders = Schema.Array(
+  Schema.String.check(
+    Schema.isPattern(
+      new RegExp(`^(?:label:.+|${FOLDER_ROLES.join("|")})$`, "u")
+    )
+  )
+).annotate({
+  description:
+    "The `folders` the conversations had, as list_conversations gave them, or `inbox` and the ids of labels. Those Gmail fills itself, as `sent`, are left out.",
+});
 
 const label = Schema.String.annotate({
   description:
@@ -174,7 +186,12 @@ const RestoreConversations = Tool.make("restore_conversations", {
   ...common,
   description:
     "Takes conversations out of spam or trash, into the folders given: `inbox`, or the ids of labels.",
-  parameters: Schema.Struct({ account, folders, from: apart, ids }),
+  parameters: Schema.Struct({
+    account,
+    folders: formerFolders,
+    from: apart,
+    ids,
+  }),
 }).annotate(Tool.Destructive, false);
 
 const DeleteConversations = Tool.make("delete_conversations_forever", {
