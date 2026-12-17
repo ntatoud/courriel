@@ -12,12 +12,14 @@ The agents that turn an issue labelled `factory:ready` into a reviewed PR. Each 
 
 ### Thread group
 
-An issue's Implement thread and the Review threads of its PR share one T3 Code thread group, so the sidebar shows them together. Each thread joins it on its own (`t3_thread_group`, action `group`), with a `group` both compute from the issue alone, so neither waits on the other:
+An issue's Implement thread and its PR's Review threads share one T3 Code thread group. Each joins it (`t3_thread_group`, action `group`), with a `group` computed from the issue alone:
 
 - `id`: `python3 -I -c "import uuid;print(uuid.uuid5(uuid.NAMESPACE_URL,'https://github.com/ntatoud/courriel/issues/<n>'))"`;
-- `name`: `🤖 #<n> <issue title>`.
+- `name`: `gh issue view <n> --repo ntatoud/courriel --json title --jq '"🤖 #<n> \(.title)"[:70] | rtrimstr(" ")'`, cut for the tool's limit of 80.
 
-A PR that closes no issue gets no group. A Review that passes deletes the group: it takes the Implement thread out, then every Review thread, since a group lives only while a thread carries its id.
+A thread inherits its launcher's group: `ungroup` it first when it has another.
+
+A PR that closes no issue gets no group. A Review that passes deletes the group by ungrouping its threads.
 
 The skills the runs follow live in `.agents/skills/` (`.claude/skills` links to it): `implement-issue`, `test-first`, and `open-pr` for Implement, `review` for Review, and `adhd-writing` for every text both post.
 

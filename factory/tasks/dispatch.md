@@ -29,7 +29,7 @@ At most 2 open issues carry `factory:building`.
    2. Count again as in step 1. More than 2 open issues carry `factory:building`: another run claimed at the same time, so give yours back (`--remove-label factory:building --add-label factory:ready`) and end.
    3. Pick the least loaded machine, read again for each issue. The choices are this machine and every one `t3_environment_links` lists as `reachable` with `full-access` (with less, the build would stop on an approval nobody gives) whose `t3_project_list` has ntatoud/courriel. Compare the `machine` of `t3_environment_read` for each: one with no `pressure` beats one with some, then the lowest `cpuUsedPercent` wins, then the most `memoryAvailableGb`. A machine that does not answer is out.
    4. Launch its thread there with `t3_thread_launch`:
-      - on another machine, `environmentId`: its id, and `projectId`: the id of its ntatoud/courriel project;
+      - on another machine, `environmentId`: its id, `projectId`: the id of its ntatoud/courriel project, and `modelSelection`: `{ "instanceId": <providerInstanceId>, "model": <model> }` of this thread in `t3_thread_list` (its project may have no default);
       - `title`: `🤖 🏗️ <issue title>`;
       - `workspaceStrategy`: `{ "type": "worktree", "baseRef": "origin/main", "startFromOrigin": true, "branch": "factory/<n>-<three or four words of the title, kebab-case>" }`;
       - `clientRequestId`: `factory-implement-<n>-<the issue's updatedAt>`;
