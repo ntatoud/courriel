@@ -19,7 +19,7 @@ export const useFocusOnPane = (open: SettingsGroupId | null) => {
       ?.querySelector<HTMLElement>(
         open === null
           ? `[data-group="${left ?? ""}"]`
-          : "section:not([hidden]) h2"
+          : "section:not([hidden]) > h2"
       )
       ?.focus();
   }, [open]);
