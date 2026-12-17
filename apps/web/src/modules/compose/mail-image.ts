@@ -13,7 +13,8 @@ const KEPT = new RegExp(`^data:(?:${IMAGE_TYPES.join("|")});base64,`, "u");
 /** Whether `src` is the image itself, and not the address of one. */
 export const isKept = (src: string) => KEPT.test(src);
 
-const isShown = (src: string) => isKept(src) || /^https:/iu.test(src);
+/** Whether a message may show the image at `src`: the image itself, or an `https:` address. */
+export const isShown = (src: string) => isKept(src) || /^https:/iu.test(src);
 
 const widthOf = (element: HTMLElement) => {
   const written = /^\s*(?<pixels>\d+)(?:px)?\s*$/u.exec(

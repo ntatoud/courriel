@@ -222,11 +222,13 @@ const signedPage = () => {
 
   const askPage: AskPage = async ({ ask }) => {
     if (ask._tag === "Check") {
+      const written = "html" in ask ? ask.html : ask.markdown;
+
       return await Promise.resolve({
         _tag: "Proposal",
         before: signature,
-        html: ask.markdown,
-        text: ask.markdown,
+        html: written,
+        text: written,
       });
     }
 
@@ -767,6 +769,31 @@ describe(agentSocket, () => {
       expect(asked).toStrictEqual([]);
     }
   );
+
+  it("sets a signature in HTML as it is written", async () => {
+    const asked: unknown[] = [];
+
+    const { ask, socket } = await openTo(mailbox, {
+      askPage: async ({ ask: question }) => {
+        asked.push(question);
+
+        return await Promise.resolve(
+          question._tag === "Check"
+            ? { _tag: "Proposal", before: "", html: "<b>A</b>", text: "A" }
+            : { _tag: "Signature", html: "<b>A</b>" }
+        );
+      },
+    });
+
+    await socket.set(true);
+    const body = JSON.stringify({ html: "<b>A</b>" });
+
+    await expect(ask("POST", SIGNATURE, { body })).resolves.toMatchObject({
+      body,
+      status: 200,
+    });
+    expect(asked[0]).toStrictEqual({ _tag: "Check", html: "<b>A</b>" });
+  });
 
   it("does not wait for a page that never answers", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

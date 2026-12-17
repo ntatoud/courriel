@@ -29,7 +29,12 @@ export const SignatureRefused = Schema.TaggedStruct("SignatureRefused", {
 /** The window of the desktop app, which keeps the signatures, is not there or did not answer in time. */
 export const PageNotReady = Schema.TaggedStruct("PageNotReady", {});
 
-export const SignatureMarkdown = Schema.Struct({ markdown: Schema.String });
+const Markdown = Schema.Struct({ markdown: Schema.String });
+
+const Html = Schema.Struct({ html: Schema.String });
+
+/** A signature as it is written: in Markdown, or in HTML when it has a layout of its own. */
+export const SignatureSource = Schema.Union([Markdown, Html]);
 
 const errors = [
   ...agentErrors,
@@ -44,15 +49,18 @@ class SignatureApi extends HttpApiGroup.make("signature")
     HttpApiEndpoint.get("read", "/signature", {
       error: errors,
       query,
-      success: SignatureMarkdown,
+      success: SignatureSource,
     }).annotateMerge(
-      OpenApi.annotations({ description: "The signature, as Markdown." })
+      OpenApi.annotations({
+        description:
+          "The signature, as Markdown, or as HTML when it was written so.",
+      })
     ),
     HttpApiEndpoint.post("set", "/signature", {
       error: errors,
-      payload: SignatureMarkdown,
+      payload: SignatureSource,
       query,
-      success: SignatureMarkdown,
+      success: SignatureSource,
     }).annotateMerge(
       OpenApi.annotations({
         description:

@@ -1,11 +1,11 @@
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { Node, useEditor } from "@tiptap/react";
+import type { ReactNode } from "react";
 
 import { m } from "@courriel/i18n/messages";
 
-import { writtenImage } from "#/modules/compose/mail-image.ts";
 import { ImageButton } from "#/modules/signature/image-button.tsx";
-import type { OpenMarkdown } from "#/modules/signature/signature-html.ts";
+import type { OpenSource } from "#/modules/signature/signature-html.ts";
 import { signatureLimit } from "#/modules/signature/signature-limit.ts";
 import { SignatureSurface } from "#/modules/signature/signature-surface.tsx";
 import { attributesOf } from "#/modules/signature/signature-view.ts";
@@ -40,20 +40,24 @@ const sourceOf = (source: string) => ({
   type: "doc",
 });
 
-export const MarkdownView = ({
+export const SourceView = ({
+  children,
   descriptionId,
   label,
-  markdown,
   onChange,
   onRefuse,
-}: SignatureView & { readonly markdown: OpenMarkdown }) => {
+  opened,
+  placeholder,
+}: SignatureView & {
+  readonly children?: ReactNode;
+  readonly opened: OpenSource;
+  readonly placeholder: string;
+}) => {
   const add = (files: readonly File[]) => {
     void takeImages(
       files,
       (images) => {
-        const written = images.map(({ src, width }) =>
-          writtenImage({ attrs: { src: markdown.nameOf(src), width } })
-        );
+        const written = images.map(opened.writtenImage);
 
         editor
           .chain()
@@ -68,7 +72,7 @@ export const MarkdownView = ({
   };
 
   const editor = useEditor({
-    content: sourceOf(markdown.source),
+    content: sourceOf(opened.source),
     editorProps: {
       ...imageEvents(add),
       attributes: {
@@ -78,18 +82,16 @@ export const MarkdownView = ({
     },
     extensions: [
       ...sourceExtensions,
-      Placeholder.configure({
-        placeholder: m.signature_markdown_placeholder(),
-      }),
+      Placeholder.configure({ placeholder }),
       signatureLimit(
-        ({ textContent }) => markdown.toHtml(textContent),
+        ({ textContent }) => opened.toHtml(textContent),
         () => {
           onRefuse(m.signature_too_large());
         }
       ),
     ],
     onUpdate: ({ editor: updated }) => {
-      onChange(markdown.toHtml(updated.state.doc.textContent));
+      onChange(opened.toHtml(updated.state.doc.textContent));
     },
   });
 
@@ -102,6 +104,8 @@ export const MarkdownView = ({
       }
       editor={editor}
       onFiles={add}
-    />
+    >
+      {children}
+    </SignatureSurface>
   );
 };

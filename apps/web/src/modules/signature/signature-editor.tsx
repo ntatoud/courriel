@@ -6,15 +6,30 @@ import {
   SegmentedControlItem,
 } from "@courriel/ui/segmented-control";
 
+import { isHtmlSignature } from "#/modules/compose/html-signature.ts";
 import {
   keepSignature,
   openSignature,
   useReplacements,
 } from "#/modules/compose/signature.ts";
 import { FormattedView } from "#/modules/signature/formatted-view.tsx";
-import { MarkdownView } from "#/modules/signature/markdown-view.tsx";
-import { openMarkdown } from "#/modules/signature/signature-html.ts";
-import type { OpenMarkdown } from "#/modules/signature/signature-html.ts";
+import { HtmlPreview } from "#/modules/signature/html-preview.tsx";
+import {
+  formattedHtml,
+  openHtml,
+  openMarkdown,
+} from "#/modules/signature/signature-html.ts";
+import { SourceView } from "#/modules/signature/source-view.tsx";
+
+const openIn = (view: string | null, html: string) => {
+  if (view === "html") {
+    return { opened: openHtml(html), view } as const;
+  }
+
+  return view === "markdown"
+    ? ({ opened: openMarkdown(html), view } as const)
+    : ({ content: formattedHtml(html), view: "formatted" } as const);
+};
 
 interface SignatureEditorProps {
   readonly account: string;
@@ -28,7 +43,10 @@ const OpenedEditor = ({
   label,
 }: SignatureEditorProps) => {
   const [html, setHtml] = useState(() => openSignature(account).html);
-  const [markdown, setMarkdown] = useState<OpenMarkdown | null>(null);
+
+  const [shown, setShown] = useState(() =>
+    openIn(isHtmlSignature(html) ? "html" : "formatted", html)
+  );
 
   const [refusal, setRefusal] = useState<string | null>(() =>
     openSignature(account).isKept ? null : m.signature_no_room()
@@ -49,9 +67,9 @@ const OpenedEditor = ({
       <SegmentedControl
         aria-label={m.signature_view()}
         onValueChange={(chosen) => {
-          setMarkdown(chosen === "markdown" ? openMarkdown(html) : null);
+          setShown(openIn(chosen, html));
         }}
-        value={markdown === null ? "formatted" : "markdown"}
+        value={shown.view}
       >
         <SegmentedControlItem value="formatted">
           {m.signature_view_formatted()}
@@ -59,12 +77,36 @@ const OpenedEditor = ({
         <SegmentedControlItem value="markdown">
           {m.signature_view_markdown()}
         </SegmentedControlItem>
+        <SegmentedControlItem value="html">
+          {m.signature_view_html()}
+        </SegmentedControlItem>
       </SegmentedControl>
-      {markdown === null ? (
-        <FormattedView {...view} html={html} />
-      ) : (
-        <MarkdownView {...view} markdown={markdown} />
-      )}
+      {shown.view !== "html" && isHtmlSignature(html) ? (
+        <p className="text-muted-foreground text-sm">
+          {m.signature_html_lost()}
+        </p>
+      ) : null}
+      {shown.view === "formatted" ? (
+        <FormattedView {...view} html={shown.content} />
+      ) : null}
+      {shown.view === "markdown" ? (
+        <SourceView
+          {...view}
+          key="markdown"
+          opened={shown.opened}
+          placeholder={m.signature_markdown_placeholder()}
+        />
+      ) : null}
+      {shown.view === "html" ? (
+        <SourceView
+          {...view}
+          key="html"
+          opened={shown.opened}
+          placeholder={m.signature_html_placeholder()}
+        >
+          <HtmlPreview html={html} />
+        </SourceView>
+      ) : null}
       {refusal === null ? null : (
         <p className="text-destructive text-sm" role="alert">
           {refusal}

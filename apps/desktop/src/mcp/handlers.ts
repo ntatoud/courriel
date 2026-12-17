@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
-import type { SignatureMarkdown } from "@courriel/contracts/signature";
+import type { SignatureSource } from "@courriel/contracts/signature";
 
 import { Courriel } from "#/mcp/courriel.ts";
 import {
@@ -11,6 +11,7 @@ import {
   withUntrusted,
 } from "#/mcp/describe.ts";
 import { describeFile } from "#/mcp/file.ts";
+import { refuse } from "#/mcp/refused.ts";
 import {
   FOLDERS_PER_PAGE,
   MailTools,
@@ -22,11 +23,31 @@ const INBOX = "inbox";
 
 const describeSignature = ({
   account,
-  answer: { markdown },
+  answer,
 }: {
   readonly account: string;
-  readonly answer: typeof SignatureMarkdown.Type;
-}) => JSON.stringify({ account, markdown });
+  readonly answer: typeof SignatureSource.Type;
+}) => JSON.stringify({ account, ...answer });
+
+const sourceOf = Effect.fnUntraced(function* sourceOf({
+  html,
+  markdown,
+}: {
+  readonly html?: string;
+  readonly markdown?: string;
+}) {
+  if (html !== undefined && markdown === undefined) {
+    return { html };
+  }
+
+  if (markdown !== undefined && html === undefined) {
+    return { markdown };
+  }
+
+  return yield* refuse(
+    "Nothing changed: give the signature either as `markdown` or as `html`, not both. An empty `markdown` removes it."
+  );
+});
 
 export const MailToolHandlers = MailTools.toLayer(
   Effect.gen(function* makeHandlers() {
@@ -187,10 +208,15 @@ export const MailToolHandlers = MailTools.toLayer(
           folder: from,
           ids,
         }),
-      set_signature: ({ account, markdown }) =>
-        onAccount(account, ({ signature }, query) =>
-          signature.set({ payload: { markdown }, query })
-        ).pipe(Effect.map(describeSignature)),
+      set_signature: ({ account, ...source }) =>
+        sourceOf(source).pipe(
+          Effect.flatMap((payload) =>
+            onAccount(account, ({ signature }, query) =>
+              signature.set({ payload, query })
+            )
+          ),
+          Effect.map(describeSignature)
+        ),
       star_conversations: ({ account, folder = INBOX, ids, starred }) =>
         change(account, { action: { _tag: "Star", starred }, folder, ids }),
       trash_conversations: ({ account, folder = INBOX, ids }) =>

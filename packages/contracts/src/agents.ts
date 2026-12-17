@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { SignatureMarkdown, SignatureRefused } from "#/signature.ts";
+import { SignatureRefused, SignatureSource } from "#/signature.ts";
 
 /** The Preference, `on` or `off`, that lets the agents of this computer in: the page sets it, the desktop app follows it. */
 export const AGENTS_COOKIE = "agents";
@@ -25,7 +25,9 @@ export const AgentQuestion = Schema.Struct({
   account: Schema.String,
   ask: Schema.Union([
     Schema.TaggedStruct("Read", {}),
-    Schema.TaggedStruct("Check", { markdown: Schema.String }),
+    ...SignatureSource.members.map(({ fields }) =>
+      Schema.TaggedStruct("Check", fields)
+    ),
     Schema.TaggedStruct("Keep", {
       before: Schema.String,
       html: Schema.String,
@@ -36,7 +38,9 @@ export const AgentQuestion = Schema.Struct({
 
 /** A `Proposal` is what `Check` answers: the `html` to keep in place of `before`, and its `text` for the User to approve. */
 export const AgentAnswer = Schema.Union([
-  Schema.TaggedStruct("Signature", SignatureMarkdown.fields),
+  ...SignatureSource.members.map(({ fields }) =>
+    Schema.TaggedStruct("Signature", fields)
+  ),
   Schema.TaggedStruct("Proposal", {
     before: Schema.String,
     html: Schema.String,

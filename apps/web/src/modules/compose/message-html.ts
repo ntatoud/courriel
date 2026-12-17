@@ -1,3 +1,8 @@
+/** Marks the signature in HTML in a message: its looks are its own, and nothing of it is styled again. */
+export const SIGNATURE_CLASS = "courriel_signature";
+
+const SIGNATURE = `.${SIGNATURE_CLASS}`;
+
 const GMAIL_QUOTE = ".gmail_quote";
 
 const QUOTE_STYLE =
@@ -9,6 +14,8 @@ const BLOCKS = "p, div, li, blockquote, tr, h1, h2, h3, h4, h5, h6, pre";
 
 const parse = (html: string) =>
   new DOMParser().parseFromString(html, "text/html");
+
+const isOwnLook = (element: Element) => element.closest(SIGNATURE) !== null;
 
 const isBreakAlone = ({ childNodes, firstElementChild }: Element) =>
   childNodes.length === 1 && firstElementChild?.tagName === "BR";
@@ -70,7 +77,7 @@ export const splitQuote = ({ html, text }: Body) => {
   quote?.remove();
 
   for (const paragraph of page.querySelectorAll("p")) {
-    if (isBreakAlone(paragraph)) {
+    if (isBreakAlone(paragraph) && !isOwnLook(paragraph)) {
       paragraph.replaceChildren();
     }
   }
@@ -96,13 +103,21 @@ const STYLES = {
 // WARNING: the server embeds an image only when `src` is its first attribute, whatever its description says.
 const sentImage = (image: HTMLImageElement) => {
   const sent = image.ownerDocument.createElement("img");
+  const isOwn = isOwnLook(image);
 
-  for (const name of ["src", "alt", "title", "width"]) {
+  for (const name of [
+    "src",
+    ...(isOwn ? image.getAttributeNames() : ["alt", "title", "width"]),
+  ]) {
     const value = image.getAttribute(name);
 
     if (value !== null) {
       sent.setAttribute(name, value);
     }
+  }
+
+  if (isOwn) {
+    return sent;
   }
 
   const width = image.getAttribute("width");
@@ -112,17 +127,19 @@ const sentImage = (image: HTMLImageElement) => {
 };
 
 /** What the User wrote, as every client shows it: a paragraph has no margin, and an empty one keeps its line. */
-export const sentHtml = (own: string, quote: string) => {
+export const styledHtml = (own: string) => {
   const page = parse(own);
 
   for (const [name, style] of Object.entries(STYLES)) {
     for (const block of page.querySelectorAll<HTMLElement>(name)) {
-      block.style.cssText = style;
+      if (!isOwnLook(block)) {
+        block.style.cssText = style;
+      }
     }
   }
 
   for (const paragraph of page.querySelectorAll("p")) {
-    if (paragraph.childNodes.length === 0) {
+    if (paragraph.childNodes.length === 0 && !isOwnLook(paragraph)) {
       paragraph.append(page.createElement("br"));
     }
   }
@@ -131,8 +148,11 @@ export const sentHtml = (own: string, quote: string) => {
     image.replaceWith(sentImage(image));
   }
 
-  return `<div dir="auto">${page.body.innerHTML}</div>${quote === "" ? "" : `<br>${quote}`}`;
+  return page.body.innerHTML;
 };
+
+export const sentHtml = (own: string, quote: string) =>
+  `<div dir="auto">${styledHtml(own)}</div>${quote === "" ? "" : `<br>${quote}`}`;
 
 /** The addresses of the images in `html`, in order. */
 export const imagesOf = (html: string) =>
@@ -189,6 +209,34 @@ const bulletOf = (item: Element) => {
 const endsWithBlock = ({ lastElementChild }: Element) =>
   lastElementChild?.matches(`${BLOCKS}, ul, ol`) === true;
 
+const textNodesOf = (element: Element) => {
+  const texts = element.ownerDocument.createNodeIterator(
+    element,
+    NodeFilter.SHOW_TEXT
+  );
+
+  const found: Node[] = [];
+
+  for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+    found.push(text);
+  }
+
+  return found;
+};
+
+// WARNING: HTML written by hand is indented, which no client shows but its text would.
+const withoutIndents = (signature: Element) => {
+  for (const text of textNodesOf(signature)) {
+    text.textContent = (text.textContent ?? "").replaceAll(/[\t\n\r ]+/gu, " ");
+  }
+
+  return textOf(signature.innerHTML)
+    .split("\n")
+    .map((line) => line.trim().replaceAll(/ {2,}/gu, " "))
+    .join("\n")
+    .replaceAll(/\n{3,}/gu, "\n\n");
+};
+
 /** The same message without its looks, for a client that shows none. */
 export const textOf = (html: string) => {
   const page = parse(html);
@@ -197,8 +245,16 @@ export const textOf = (html: string) => {
     element.remove();
   }
 
+  for (const signature of page.querySelectorAll(SIGNATURE)) {
+    signature.textContent = withoutIndents(signature);
+  }
+
   for (const image of page.querySelectorAll("img")) {
     image.replaceWith(image.alt);
+  }
+
+  for (const cell of page.querySelectorAll(":is(td, th) + :is(td, th)")) {
+    cell.prepend(" ");
   }
 
   for (const link of page.querySelectorAll("a")) {

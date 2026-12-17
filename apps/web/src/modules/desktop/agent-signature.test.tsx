@@ -4,6 +4,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { AGENT_QUESTION_EVENT } from "@courriel/contracts/agents";
 import type { AgentAnswer, AgentQuestion } from "@courriel/contracts/agents";
+import type { SignatureSource } from "@courriel/contracts/signature";
 
 import {
   MAILBOX,
@@ -51,11 +52,13 @@ const askPage = async (
 const read = async () => {
   const answer = await askPage({ _tag: "Read" });
 
-  return answer?._tag === "Signature" ? answer.markdown : null;
+  return answer?._tag === "Signature" && "markdown" in answer
+    ? answer.markdown
+    : null;
 };
 
-const propose = async (markdown: string) => {
-  const answer = await askPage({ _tag: "Check", markdown });
+const check = async (source: typeof SignatureSource.Type) => {
+  const answer = await askPage({ _tag: "Check", ...source });
 
   if (answer?._tag !== "Proposal") {
     throw new Error(JSON.stringify(answer));
@@ -63,6 +66,8 @@ const propose = async (markdown: string) => {
 
   return answer;
 };
+
+const propose = async (markdown: string) => await check({ markdown });
 
 const set = async (markdown: string) =>
   await askPage({ ...(await propose(markdown)), _tag: "Keep" });
@@ -111,6 +116,55 @@ describe("the signature, for an agent", () => {
       "https://bank.example <http://bank.example/> Bаnk <https://xn--bnk-6cd.example/>",
       "[image: Logo]",
     ]);
+  });
+
+  it("keeps the layout of one in HTML, its images by name, and tells all its words to the User", async () => {
+    await openSettings(SIGNATURE);
+
+    const proposal = await check({
+      html: `<table><tr>
+        <td style="color:#f00;position:fixed"><img src="image-1" alt="Logo" width="80"></td>
+        <td><a href="https://example.com/A" onclick="x()">Ada</a><script>x()</script><!-- x --><br>
+          <span style="display:none">and Eve</span></td>
+      </tr></table>`,
+    });
+
+    expect(proposal.text.split("\n")).toStrictEqual([
+      "[image: Logo] Ada <https://example.com/A>",
+      "and Eve",
+    ]);
+    expect(proposal.html).not.toMatch(/script|onclick|position|display|<!--/u);
+
+    const kept = await askPage({ ...proposal, _tag: "Keep" });
+    const html = kept?._tag === "Signature" && "html" in kept ? kept.html : "";
+
+    expect(html).toContain(
+      '<td style="color: rgb(255, 0, 0);"><img src="image-1"'
+    );
+    await expect(check({ html })).resolves.toMatchObject({
+      before: proposal.html,
+      html: proposal.html,
+    });
+    await expect
+      .element(page.getByRole("radio", { name: "HTML" }))
+      .toBeChecked();
+
+    await set("![Logo](image-1){width=80}");
+    expect(keptSignature(me.address)).toBe(
+      `<p><img alt="Logo" src="${LOGO}" width="80"></p>`
+    );
+  });
+
+  it.each([
+    ["<img src='https://evil.example/x.png'>", "ImageNew"],
+    ["<img src='image-9'>", "ImageUnknown"],
+  ])("takes no other image in HTML: %s", async (html, reason) => {
+    await openSettings(SIGNATURE);
+
+    await expect(askPage({ _tag: "Check", html })).resolves.toStrictEqual({
+      _tag: "SignatureRefused",
+      reason,
+    });
   });
 
   it.each([

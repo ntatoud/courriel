@@ -147,6 +147,7 @@ body,
     background: light-dark(transparent, white);
   }
 
+  & .html-signature.ProseMirror-selectednode,
   & hr.ProseMirror-selectednode,
   & img.ProseMirror-selectednode {
     outline: 2px solid var(--ring);

@@ -215,6 +215,45 @@ describe("the signature editor", () => {
     );
   });
 
+  it("keeps the layout of a signature in HTML, until it is written on as formatted", async () => {
+    await openSettings();
+    await viewOf("HTML").click();
+    await choose(await drawing(200));
+    await userEvent.click(editor);
+    await userEvent.keyboard("{Control>}{End}{/Control}");
+    const pasted = new DataTransfer();
+    pasted.setData(
+      "text/plain",
+      '<table><tr><td style="color:red" onclick="x()">Ada</td><td>Engines</td></tr></table>'
+    );
+    paste(pasted);
+
+    const preview = page.getByRole("region", { name: "Preview" });
+    await expect
+      .element(preview.getByRole("cell", { name: "Engines" }))
+      .toBeVisible();
+    await expect.poll(widths).toStrictEqual([200]);
+    const kept = keptSignature(me.address);
+    expect(kept).toContain('<td style="color: red;">Ada</td>');
+
+    await viewOf("Formatted").click();
+    await expect
+      .element(page.getByText("it loses its layout", { exact: false }))
+      .toBeVisible();
+    expect(keptSignature(me.address)).toBe(kept);
+
+    await viewOf("HTML").click();
+    await expect
+      .poll(() => editor.element().textContent)
+      .toContain('src="image-1"');
+
+    await viewOf("Formatted").click();
+    await userEvent.click(editor);
+    await userEvent.keyboard("{Control>}{End}{/Control}!");
+    await expect.poll(() => shown().querySelector("table")).toBeNull();
+    expect(shown().textContent).toMatch(/Ada\s*Engines/u);
+  });
+
   it("keeps the words and lines of a signature from before it had formats", async () => {
     localStorage.setItem(
       `signature:${me.address}`,

@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 
 import type { AgentAnswer, AgentQuestion } from "@courriel/contracts/agents";
 import { EmailAddress } from "@courriel/contracts/mail/email-address";
-import { AgentApi, SignatureMarkdown } from "@courriel/contracts/signature";
+import { AgentApi, SignatureSource } from "@courriel/contracts/signature";
 
 import { isShownWhole } from "#/agents/approval-text.ts";
 import { refusedWith } from "#/agents/approval.ts";
@@ -29,12 +29,14 @@ export type AskPage = (
 const decodeAccount = Schema.decodeUnknownOption(EmailAddress);
 
 const decodeSignature = Schema.decodeUnknownOption(
-  Schema.fromJsonString(SignatureMarkdown)
+  Schema.fromJsonString(SignatureSource)
 );
 
 const told = (answer: typeof AgentAnswer.Type | null) => {
   if (answer?._tag === "Signature") {
-    return Response.json({ markdown: answer.markdown });
+    return Response.json(
+      "html" in answer ? { html: answer.html } : { markdown: answer.markdown }
+    );
   }
 
   return answer?._tag === "SignatureRefused"
@@ -67,13 +69,13 @@ export const signatureGate = ({
 
   const change = async (
     account: string,
-    markdown: string,
+    signature: typeof SignatureSource.Type,
     signal: AbortSignal
   ) => {
     const askIt = askFor(account, signal);
 
     return await inApproval(signal, async (approve) => {
-      const proposal = await askIt({ _tag: "Check", markdown });
+      const proposal = await askIt({ _tag: "Check", ...signature });
 
       if (proposal?._tag !== "Proposal") {
         return told(proposal);
@@ -115,7 +117,7 @@ export const signatureGate = ({
     const signature = decodeSignature(body);
 
     return method === set.method && Option.isSome(signature)
-      ? await change(account, signature.value.markdown, signal)
+      ? await change(account, signature.value, signal)
       : refuseAgent();
   };
 };
