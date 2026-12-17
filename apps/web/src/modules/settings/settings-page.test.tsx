@@ -1,3 +1,5 @@
+import { onlineManager } from "@tanstack/react-query";
+import { http } from "msw";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup } from "vitest-browser-react";
@@ -15,12 +17,14 @@ import {
   stubAccounts,
   stubMail,
 } from "#/lib/test-mail.tsx";
-import { renderRoutes } from "#/lib/test-utils.tsx";
+import { heldBack, renderRoutes } from "#/lib/test-utils.tsx";
+import { worker } from "#/lib/test-worker.ts";
 import { keptSignature } from "#/modules/compose/signature.ts";
 import { setLabelColor } from "#/modules/mail/label-colors.ts";
 import { ToastPositionPicker } from "#/modules/preferences/toast-position-picker.tsx";
 import { AccountSetting } from "#/modules/settings/account-setting.tsx";
 import { LookSettings } from "#/modules/settings/look-settings.tsx";
+import { PictureSetting } from "#/modules/settings/picture-setting.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsPage } from "#/modules/settings/settings-page.tsx";
 
@@ -172,6 +176,176 @@ describe(ToastPositionPicker, () => {
   });
 });
 
+const LINK = "https://pictures.example/ada";
+const PAGE = "https://pictures.example/page";
+const GONE = "https://pictures.example/gone";
+
+const WIDE = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100">
+  <rect width="300" height="100" fill="#f00"/>
+  <rect x="100" width="100" height="100" fill="#0f0"/>
+</svg>`;
+
+const stubPictures = (until?: Promise<void>) => {
+  const asked: string[] = [];
+
+  worker.use(
+    http.get("https://pictures.example/*", async ({ request }) => {
+      asked.push(request.url);
+      await until;
+
+      if (request.url === GONE) {
+        return Response.error();
+      }
+
+      return request.url === PAGE
+        ? new Response("<p>Hello</p>", {
+            headers: { "content-type": "text/html" },
+          })
+        : new Response(WIDE, { headers: { "content-type": "image/svg+xml" } });
+    })
+  );
+
+  return asked;
+};
+
+const linkOf = (email: string) =>
+  page.getByRole("textbox", { name: `Link of the picture of ${email}` });
+
+const saveOf = (email: string) =>
+  page.getByRole("button", { name: `Save the picture of ${email}` });
+
+const savePicture = async (email: string, link: string) => {
+  await userEvent.fill(linkOf(email), link);
+  await saveOf(email).click();
+};
+
+const removeOf = (email: string) =>
+  page.getByRole("button", { name: `Remove the picture of ${email}` });
+
+const keptPicture = (email: string) => localStorage.getItem(`picture:${email}`);
+
+const currentPicture = () =>
+  page
+    .getByRole("button", { name: `Account ${me.address}` })
+    .element()
+    .querySelector("img");
+
+const looksOf = async (image: HTMLImageElement) => {
+  await image.decode();
+
+  const { naturalHeight: height, naturalWidth: width } = image;
+  const context = new OffscreenCanvas(width, height).getContext("2d");
+  context?.drawImage(image, 0, 0);
+
+  const [red = 0, green = 0] =
+    context?.getImageData(1, height / 2, 1, 1).data ?? [];
+
+  return { height, isGreen: green > 200 && red < 50, width };
+};
+
+describe(PictureSetting, () => {
+  it("shows the center of the picture in the mail, and asks its host once", async () => {
+    await stubAccounts();
+    const asked = stubPictures();
+    const router = await renderMail("/settings");
+
+    await savePicture(me.address, ` ${LINK} `);
+    await expect.element(page.getByText("Picture saved")).toBeVisible();
+
+    await router.navigate({
+      params: { account: me.address, folder: "inbox" },
+      to: "/mail/u/$account/$folder",
+    });
+    await expect.poll(currentPicture).not.toBeNull();
+
+    const picture = currentPicture();
+    expect(picture && (await looksOf(picture))).toStrictEqual({
+      height: 100,
+      isGreen: true,
+      width: 100,
+    });
+    expect(asked).toStrictEqual([LINK]);
+  });
+
+  it.each([
+    ["is not https", "http://pictures.example/ada", /starts with https/u],
+    ["is no link", "ada", /starts with https/u],
+    ["gives no image", PAGE, /could not get a picture/u],
+    ["gives nothing", GONE, /could not get a picture/u],
+  ])(
+    "refuses a link that %s, and keeps the picture there",
+    async (_case, link, reason) => {
+      await stubAccounts();
+      stubPictures();
+      await renderMail("/settings");
+      await savePicture(me.address, LINK);
+      await expect.element(removeOf(me.address)).toBeVisible();
+      const before = keptPicture(me.address);
+
+      await savePicture(me.address, link);
+
+      await expect
+        .element(linkOf(me.address))
+        .toHaveAccessibleDescription(reason);
+      expect(keptPicture(me.address)).toBe(before);
+    }
+  );
+
+  it.each([
+    ["gives a picture", `${LINK}?late`],
+    ["fails", GONE],
+  ])(
+    "removes the picture, and ignores a link still loading that then %s",
+    async (_case, late) => {
+      await stubAccounts();
+      stubPictures();
+      await renderMail("/settings");
+      await savePicture(me.address, LINK);
+      await expect.element(removeOf(me.address)).toBeVisible();
+
+      const host = heldBack();
+      stubPictures(host.until);
+      await savePicture(me.address, late);
+      await expect.element(saveOf(me.address)).toBeDisabled();
+      await removeOf(me.address).click();
+      await expect.element(linkOf(me.address)).toHaveFocus();
+      expect(keptPicture(me.address)).toBeNull();
+
+      stubPictures();
+      await savePicture(me.address, `${LINK}?next`);
+      await expect.element(removeOf(me.address)).toBeVisible();
+      const next = keptPicture(me.address);
+      host.letGo();
+      await savePicture(engines, LINK);
+      await expect.element(removeOf(engines)).toBeVisible();
+
+      expect([
+        keptPicture(me.address),
+        linkOf(me.address).element().getAttribute("aria-invalid"),
+      ]).toStrictEqual([next, "false"]);
+    }
+  );
+
+  it("saves no link offline, and says so", async () => {
+    onTestFinished(() => {
+      onlineManager.setOnline(true);
+    });
+    await stubAccounts();
+    const asked = stubPictures();
+    await renderMail("/settings");
+    await expect
+      .element(linkOf(me.address))
+      .toHaveAccessibleDescription(/opens it once/u);
+    onlineManager.setOnline(false);
+    await expect
+      .element(saveOf(me.address))
+      .toHaveAccessibleDescription(/You are offline/u);
+    await userEvent.fill(linkOf(me.address), LINK);
+    await userEvent.keyboard("{Enter}");
+    expect(asked).toStrictEqual([]);
+  });
+});
+
 const askToDisconnect = async () => {
   await page.getByRole("button", { name: `Disconnect ${me.address}` }).click();
 
@@ -179,8 +353,9 @@ const askToDisconnect = async () => {
 };
 
 describe(AccountSetting, () => {
-  it("forgets one account, its signature and its label colors, once confirmed, and leaves the other", async () => {
+  it("forgets one account, its signature, its label colors and its picture, once confirmed, and leaves the other", async () => {
     const sent = await stubAccounts();
+    stubPictures();
     setLabelColor(engines, "Work", "blue");
     const colorsElsewhere = localStorage.getItem("label-colors");
     setLabelColor(me.address, "Work", "red");
@@ -193,6 +368,10 @@ describe(AccountSetting, () => {
       page.getByRole("textbox", { name: `Signature of ${engines}` }),
       "Engines"
     );
+    await savePicture(me.address, LINK);
+    await expect.element(removeOf(me.address)).toBeVisible();
+    await savePicture(engines, LINK);
+    await expect.element(removeOf(engines)).toBeVisible();
 
     const refused = await askToDisconnect();
     await refused.getByRole("button", { name: "Cancel" }).click();
@@ -210,7 +389,11 @@ describe(AccountSetting, () => {
       { path: ACCOUNTS, query: { account: me.address } },
     ]);
     expect(keptSignature(me.address)).toBe("");
-    expect(localStorage.getItem("label-colors")).toBe(colorsElsewhere);
+    expect([
+      localStorage.getItem("label-colors"),
+      keptPicture(me.address),
+      keptPicture(engines),
+    ]).toStrictEqual([colorsElsewhere, null, expect.any(String)]);
 
     await router.navigate({
       params: { account: me.address, folder: "inbox" },

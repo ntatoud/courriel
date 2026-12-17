@@ -7,6 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { Deferred, Effect } from "effect";
 import { http, passthrough } from "msw";
 import type { ReactNode } from "react";
 import { expect, onTestFinished } from "vite-plus/test";
@@ -43,6 +44,22 @@ interface SentRequest {
   readonly path: string;
   query?: Readonly<Record<string, string>>;
 }
+
+/** What an answer waits `until`, let go by the test, or at its end. */
+export const heldBack = () => {
+  const answered = Effect.runSync(Deferred.make<null>());
+
+  const letGo = () => {
+    Effect.runSync(Deferred.succeed(answered, null));
+  };
+
+  onTestFinished(letGo);
+
+  return {
+    letGo,
+    until: Effect.runPromise(Effect.asVoid(Deferred.await(answered))),
+  };
+};
 
 const respond = (answer: Answer) => {
   if ("unreachable" in answer) {

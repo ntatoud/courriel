@@ -1,17 +1,13 @@
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { formatDateTime } from "@courriel/i18n/format";
 import { m } from "@courriel/i18n/messages";
-import { Avatar, AvatarFallback } from "@courriel/ui/avatar";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { MessageMenu } from "#/modules/compose/message-menu.tsx";
-import {
-  fullName,
-  initialOf,
-  nameBesideAddress,
-} from "#/modules/mail/correspondents.ts";
+import { fullName, nameBesideAddress } from "#/modules/mail/correspondents.ts";
 import { RecipientsButton } from "#/modules/mail/recipients-button.tsx";
 import { SenderAddress } from "#/modules/mail/sender-address.tsx";
+import { SenderAvatar } from "#/modules/mail/sender-avatar.tsx";
 
 const PREVIEW_LENGTH = 200;
 
@@ -45,9 +41,7 @@ export const MessageHeader = ({
 
   return (
     <div className="hover:bg-row-hover relative flex items-start gap-3 px-4 py-3">
-      <Avatar>
-        <AvatarFallback>{initialOf(from)}</AvatarFallback>
-      </Avatar>
+      <SenderAvatar from={from} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 text-sm md:flex-nowrap">
           <button
