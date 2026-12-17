@@ -11,10 +11,9 @@ import { AccountRefused } from "#/modules/accounts/account-refused.tsx";
 import { AccountShortcuts } from "#/modules/accounts/account-shortcuts.tsx";
 import type { Account } from "#/modules/accounts/account.ts";
 import { keepLastAccount } from "#/modules/accounts/last-account.ts";
-import { ComposeButton } from "#/modules/compose/compose-button.tsx";
 import { RestoreDraft } from "#/modules/compose/restore-draft.tsx";
-import { ConversationList } from "#/modules/mail/conversation-list.tsx";
 import { FoldersButton } from "#/modules/mail/folders-button.tsx";
+import { ListColumn } from "#/modules/mail/list-column.tsx";
 import {
   conversationsQuery,
   foldersQuery,
@@ -26,7 +25,7 @@ import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 import { MailSidebar } from "#/modules/mail/mail-sidebar.tsx";
 import { ShortcutsDialog } from "#/modules/mail/shortcuts-dialog.tsx";
 import { TriageProvider } from "#/modules/mail/triage-provider.tsx";
-import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
+import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
@@ -58,6 +57,7 @@ export const MailShell = ({
 }) => {
   const { sidebar } = usePreferences();
   const { value } = usePreference(sidebar);
+  const sidebarSize = usePanelWidth("sidebar");
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const isReading = openId !== null;
   const gmailQuery = gmailQueryOf(search);
@@ -82,6 +82,7 @@ export const MailShell = ({
             sidebar.set(isExpanded ? "expanded" : "collapsed");
           }}
           open={value === "expanded"}
+          size={sidebarSize}
         >
           <MailSidebar folder={folder} onHelp={openHelp} />
           <ShortcutsDialog isOpen={isHelpOpen} onOpenChange={setIsHelpOpen} />
@@ -89,7 +90,9 @@ export const MailShell = ({
           <RestoreDraft email={email} />
           {isLocked ? (
             <main className="flex min-w-0 flex-1 flex-col">
-              <div className="window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center pr-2">
+              <div
+                className={`window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center pr-2 ${value === "collapsed" ? "lg:border-b" : ""}`}
+              >
                 <FoldersButton />
               </div>
               <AccountRefused />
@@ -97,17 +100,11 @@ export const MailShell = ({
           ) : (
             <TriageProvider folder={folder} openId={openId} query={gmailQuery}>
               <MailShortcuts openId={openId} />
-              <section
-                className={`md:w-list relative w-full min-w-0 shrink-0 flex-col border-r md:flex xl:w-96 ${isReading ? "hidden" : "flex"}`}
-              >
-                <OfflineBanner />
-                <ConversationList
-                  folder={folder}
-                  search={search}
-                  menu={<FoldersButton />}
-                />
-                <ComposeButton className="bottom-safe-4 absolute right-4 z-20 h-12 rounded-full px-5 shadow-lg lg:hidden" />
-              </section>
+              <ListColumn
+                folder={folder}
+                isReading={isReading}
+                search={search}
+              />
               <main
                 className={`min-w-0 flex-1 flex-col md:flex ${isReading ? "flex" : "hidden"}`}
               >

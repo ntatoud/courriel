@@ -8,25 +8,12 @@ import { buttonVariants } from "@courriel/ui/button";
 
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 
-const WIDTHS = { default: "max-w-3xl", wide: "max-w-5xl" } as const;
-
-const CLEAR_OF_BUTTONS = {
-  default: "pl-window-buttons-in-3xl",
-  wide: "pl-window-buttons-in-5xl",
-} as const;
-
-export const AppLayout = ({
-  children,
-  width = "default",
-}: {
-  readonly children: ReactNode;
-  readonly width?: keyof typeof WIDTHS;
-}) => (
+export const AppLayout = ({ children }: { readonly children: ReactNode }) => (
   <div className="flex min-h-dvh flex-col">
     <header className="window-drag bg-background/80 pt-safe sticky top-0 z-10 border-b backdrop-blur-xl backdrop-saturate-150">
       <nav
         aria-label={m.app_main_navigation()}
-        className={`px-safe-6 mx-auto flex h-14 items-center ${WIDTHS[width]} ${CLEAR_OF_BUTTONS[width]}`}
+        className="px-safe-6 pl-window-buttons-in-3xl mx-auto flex h-14 max-w-3xl items-center"
       >
         <Link
           className="focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-3"
@@ -47,9 +34,7 @@ export const AppLayout = ({
         </Link>
       </nav>
     </header>
-    <main
-      className={`pb-safe-8 px-safe-4 md:px-safe-6 mx-auto flex w-full flex-1 flex-col pt-8 ${WIDTHS[width]}`}
-    >
+    <main className="pb-safe-8 px-safe-4 md:px-safe-6 mx-auto flex w-full max-w-3xl flex-1 flex-col pt-8">
       <OfflineBanner />
       {children}
     </main>

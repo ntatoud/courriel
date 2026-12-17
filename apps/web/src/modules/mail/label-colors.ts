@@ -4,10 +4,11 @@ import { useSyncExternalStore } from "react";
 import { m } from "@courriel/i18n/messages";
 import { toast } from "@courriel/ui/toast";
 
+import { keptChanges } from "#/lib/kept-changes.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 
 const KEY = "label-colors";
-const CHANGE = "labelcolorschange";
+const changes = keptChanges("labelcolorschange");
 
 export const LABEL_COLORS = [
   "red",
@@ -55,7 +56,7 @@ const keep = (entries: readonly Entry[]) => {
     }
   }
 
-  globalThis.dispatchEvent(new Event(CHANGE));
+  changes.announce();
 };
 
 /** Keeps the color of a label on this device, `null` for none of its own. */
@@ -96,16 +97,6 @@ export const forgetLabelColors = (account: string) => {
   keep(entriesOf(read()).filter(({ email }) => email !== account));
 };
 
-const subscribe = (onChange: () => void) => {
-  globalThis.addEventListener(CHANGE, onChange);
-  globalThis.addEventListener("storage", onChange);
-
-  return () => {
-    globalThis.removeEventListener(CHANGE, onChange);
-    globalThis.removeEventListener("storage", onChange);
-  };
-};
-
 export const groupOf = (label: string) => {
   const end = label.lastIndexOf("/");
 
@@ -126,7 +117,7 @@ const shownColor = (
 /** The colors of the labels of the account on screen: the one a label has of its own, and the one it shows, maybe its group's. */
 export const useLabelColors = () => {
   const account = useAccount();
-  const kept = useSyncExternalStore(subscribe, read, () => null);
+  const kept = useSyncExternalStore(changes.subscribe, read, () => null);
 
   const colors = new Map(
     entriesOf(kept).flatMap((entry) =>

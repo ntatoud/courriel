@@ -100,7 +100,7 @@ export const ConversationList = ({
 }) => {
   const account = useAccount();
   const { query: gmailQuery, select, selected } = useTriage();
-  const { state: sidebar } = useSidebar();
+  const isCollapsed = useSidebar().state === "collapsed";
 
   const query = useInfiniteQuery(
     conversationsQuery(account, folder, gmailQuery)
@@ -121,35 +121,39 @@ export const ConversationList = ({
 
   return (
     <>
-      <header
-        className={`window-drag pl-window-buttons-2 flex h-14 shrink-0 items-center gap-1 pr-2 lg:pl-4 ${sidebar === "collapsed" ? "lg:ml-window-buttons-collapsed" : ""}`}
+      <div
+        className={`h-14 shrink-0 ${isCollapsed ? "lg:mb-2 lg:border-b" : ""}`}
       >
-        {selected.size > 0 && query.data !== undefined ? (
-          <SelectionBar conversations={query.data} />
-        ) : (
-          <>
-            {menu}
-            <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
-              {folderName(folder)}
-            </h1>
-            <Button
-              aria-label={m.mail_refresh()}
-              disabled={isRefreshing}
-              focusableWhenDisabled
-              onClick={async () => {
-                await query.refetch();
-              }}
-              size="icon"
-              variant="ghost"
-            >
-              <RiRefreshLine
-                aria-hidden
-                className={isRefreshing ? "motion-safe:animate-spin" : ""}
-              />
-            </Button>
-          </>
-        )}
-      </header>
+        <header
+          className={`window-drag pl-window-buttons-2 flex h-full items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
+        >
+          {selected.size > 0 && query.data !== undefined ? (
+            <SelectionBar conversations={query.data} />
+          ) : (
+            <>
+              {menu}
+              <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
+                {folderName(folder)}
+              </h1>
+              <Button
+                aria-label={m.mail_refresh()}
+                disabled={isRefreshing}
+                focusableWhenDisabled
+                onClick={async () => {
+                  await query.refetch();
+                }}
+                size="icon"
+                variant="ghost"
+              >
+                <RiRefreshLine
+                  aria-hidden
+                  className={isRefreshing ? "motion-safe:animate-spin" : ""}
+                />
+              </Button>
+            </>
+          )}
+        </header>
+      </div>
       <SearchBar folder={folder} search={search} />
       <section
         key={`${folder} ${gmailQuery}`}

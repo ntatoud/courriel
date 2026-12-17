@@ -9,15 +9,22 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
+import { ResizeHandle } from "@courriel/ui/resize-handle";
 import { Sheet, SheetContent, SheetTitle } from "@courriel/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
 
 const LG_BREAKPOINT = "(min-width: 64rem)";
 
+type SidebarSize = Pick<
+  ComponentProps<typeof ResizeHandle>,
+  "max" | "min" | "onResize" | "width"
+>;
+
 interface SidebarContextValue {
   isMobile: boolean;
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
+  size: SidebarSize;
   state: "collapsed" | "expanded";
   toggleSidebar: () => void;
 }
@@ -39,10 +46,12 @@ function SidebarProvider({
   className,
   onOpenChange,
   open,
+  size,
   ...props
 }: ComponentProps<"div"> & {
   onOpenChange: (open: boolean) => void;
   open: boolean;
+  size: SidebarSize;
 }) {
   const [openMobile, setOpenMobile] = useState(false);
 
@@ -52,6 +61,7 @@ function SidebarProvider({
         isMobile: false,
         openMobile,
         setOpenMobile,
+        size,
         state: open ? "expanded" : "collapsed",
         toggleSidebar: () => {
           if (globalThis.matchMedia(LG_BREAKPOINT).matches) {
@@ -80,7 +90,7 @@ function Sidebar({ children, title }: { children: ReactNode; title: string }) {
       <aside
         data-slot="sidebar"
         data-state={context.state}
-        className="group/sidebar bg-sidebar text-sidebar-foreground border-sidebar-border ease-drawer relative hidden w-60 shrink-0 flex-col border-r transition-[width] duration-200 data-[state=collapsed]:w-14 motion-reduce:transition-none lg:flex"
+        className="bg-sidebar text-sidebar-foreground border-sidebar-border ease-drawer relative hidden w-(--panel-width,15rem) max-w-3/10 shrink-0 flex-col border-r transition-[width] duration-200 data-resizing:transition-none data-[state=collapsed]:w-14 motion-reduce:transition-none lg:flex"
       >
         {children}
       </aside>
@@ -270,14 +280,24 @@ function SidebarTrigger() {
   );
 }
 
-/** The edge of the sidebar, to press: a finger would press it by mistake, and has `SidebarTrigger`. */
+/** The edge of the sidebar, to drag or to press: a finger would press it by mistake, and has `SidebarTrigger`. */
 function SidebarRail() {
-  const { state, toggleSidebar } = useSidebar();
+  const { size, state, toggleSidebar } = useSidebar();
+
+  if (state === "expanded") {
+    return (
+      <ResizeHandle
+        {...size}
+        label={m.ui_sidebar_resize()}
+        onPress={toggleSidebar}
+      />
+    );
+  }
 
   return (
     <button
       aria-label={toggleLabel(state)}
-      className="hover:after:bg-sidebar-border absolute inset-y-0 -right-2 z-20 hidden w-3 cursor-w-resize select-none group-data-[state=collapsed]/sidebar:cursor-e-resize after:absolute after:inset-y-0 after:left-0.5 after:w-0.5 after:transition-colors lg:pointer-fine:block"
+      className="hover:after:bg-sidebar-border absolute inset-y-0 -right-2 z-20 hidden w-3 cursor-e-resize select-none after:absolute after:inset-y-0 after:left-0.5 after:w-0.5 after:transition-colors lg:pointer-fine:block"
       data-slot="sidebar-rail"
       onClick={toggleSidebar}
       tabIndex={-1}

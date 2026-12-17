@@ -69,4 +69,31 @@ describe(MailSidebar, () => {
       .toHaveProperty("tagName", "STRONG");
     await expect.element(collapse).toBeVisible();
   });
+
+  it.each([
+    { end: 400, name: "Resize the sidebar", start: 240 },
+    { end: 512, name: "Resize the list", start: 384 },
+  ])(
+    "takes the width given to its edge, and keeps it: $name",
+    async ({ end, name, start }) => {
+      await stubMail();
+      await renderMail();
+      const edge = page.getByRole("separator", { name });
+      const width = () => edge.element().parentElement?.offsetWidth;
+      await expect.poll(width).toBe(start);
+
+      edge.element().focus();
+      await userEvent.keyboard("{ArrowRight}");
+      await expect.poll(width).toBe(start + 16);
+
+      await cleanup();
+      await renderMail();
+      await expect.poll(width).toBe(start + 16);
+
+      edge.element().focus();
+      await userEvent.keyboard("{End}");
+      await expect.poll(width).toBeGreaterThan(start + 16);
+      expect(width()).toBeLessThanOrEqual(end);
+    }
+  );
 });

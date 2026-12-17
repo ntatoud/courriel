@@ -75,7 +75,7 @@ export const FolderNav = ({
       <SidebarHeader
         className={
           isCollapsed
-            ? "before:h-title-bar before:bg-background relative z-20 overflow-visible before:absolute before:inset-x-0 before:top-0 before:-mr-px"
+            ? "before:h-title-bar before:bg-background after:bg-border relative z-20 overflow-visible before:absolute before:inset-x-0 before:top-0 before:-mr-px after:absolute after:inset-x-0 after:top-14 after:-mt-px after:-mr-px after:h-px"
             : ""
         }
       >
@@ -85,7 +85,7 @@ export const FolderNav = ({
             <Logo className="pl-2 text-xl" label={m.common_app_name()} />
           )}
         </div>
-        <div className="px-2.5 pb-3">
+        <div className={`px-2.5 pb-3 ${isCollapsed ? "pt-2" : ""}`}>
           <ComposeButton
             className="w-full"
             isCompact={isCollapsed}

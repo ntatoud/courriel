@@ -11,6 +11,7 @@ import { bills, MAILBOX, me, stubMail } from "#/lib/test-mail.tsx";
 import { renderRoutes, stubApi, unreachable } from "#/lib/test-utils.tsx";
 import { AccountContext } from "#/modules/accounts/account-context.ts";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
+import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 
 const named = (path: string) =>
   new Folder({ ...bills, id: labelFolder(path), name: path });
@@ -27,7 +28,11 @@ const Labels = () => {
 
   return (
     <AccountContext value={me.address}>
-      <SidebarProvider onOpenChange={vi.fn<() => void>()} open>
+      <SidebarProvider
+        onOpenChange={vi.fn<() => void>()}
+        open
+        size={usePanelWidth("sidebar")}
+      >
         <LabelsNav folder={folder} labels={LABELS} />
       </SidebarProvider>
     </AccountContext>
