@@ -3,12 +3,14 @@ import {
   RiDeleteBinLine,
   RiSendPlaneFill,
 } from "@remixicon/react";
-import { useFormatForDisplay } from "@tanstack/react-hotkeys";
+import { useAppHotkeys } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@courriel/ui/tooltip";
+
+import { ShortcutKey } from "#/modules/shortcuts/shortcut-key.tsx";
 
 export const ComposerActions = ({
   isOffline,
@@ -22,11 +24,11 @@ export const ComposerActions = ({
   readonly onSend: () => void;
 }) => {
   const chooser = useRef<HTMLInputElement>(null);
-  const formatForDisplay = useFormatForDisplay();
+  const { hotkey } = useAppHotkeys()["compose.send"];
 
   return (
     <footer className="flex shrink-0 items-center gap-1 border-t px-4 py-2.5">
-      <Tooltip>
+      <Tooltip disabled={!isOffline && hotkey === null}>
         <TooltipTrigger
           render={
             <Button
@@ -41,13 +43,7 @@ export const ComposerActions = ({
           {m.compose_send()}
         </TooltipTrigger>
         <TooltipContent>
-          {isOffline ? (
-            m.compose_offline()
-          ) : (
-            <kbd className="opacity-70" data-slot="kbd">
-              {formatForDisplay("Mod+Enter")}
-            </kbd>
-          )}
+          {isOffline ? m.compose_offline() : <ShortcutKey id="compose.send" />}
         </TooltipContent>
       </Tooltip>
       <input

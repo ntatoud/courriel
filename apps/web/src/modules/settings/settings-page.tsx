@@ -18,6 +18,7 @@ import { SettingsGroup } from "#/modules/settings/settings-group.tsx";
 import { SettingsNav } from "#/modules/settings/settings-nav.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 import { SignatureSetting } from "#/modules/settings/signature-setting.tsx";
+import { ShortcutsList } from "#/modules/shortcuts/shortcuts-list.tsx";
 
 export const SettingsPage = () => {
   const [timesForgotten, setTimesForgotten] = useState(0);
@@ -84,6 +85,7 @@ export const SettingsPage = () => {
             >
               <ShortcutsSwitch />
             </SettingsRow>
+            <ShortcutsList />
           </SettingsGroup>
         </div>
       </div>
