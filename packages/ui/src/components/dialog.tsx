@@ -18,11 +18,19 @@ import { Button } from "@courriel/ui/button";
 
 import { DialogCloseButton } from "#/lib/dialog-close-button.tsx";
 
+const contentSizes = {
+  default:
+    "top-1/2 left-1/2 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 sm:max-w-md",
+  full: "top-[max(var(--edge)+env(safe-area-inset-top),var(--title-bar-height))] right-[calc(var(--edge)+env(safe-area-inset-right))] bottom-[calc(var(--edge)+env(safe-area-inset-bottom))] left-[calc(var(--edge)+env(safe-area-inset-left))] grid-rows-[auto_minmax(0,1fr)] gap-3 p-4 [--edge:--spacing(2)] md:[--edge:--spacing(10)]",
+};
+
+/** `full` takes the whole window but its edges, for content to look at: its first child is a header, the next one fills the rest. */
 function DialogContent<Payload = unknown>({
   className,
   children,
   onBackdropPointerDown,
   showCloseButton = true,
+  size = "default",
   ...props
 }: Omit<
   ComponentProps<typeof DialogContentPrimitive>,
@@ -32,6 +40,7 @@ function DialogContent<Payload = unknown>({
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
   onBackdropPointerDown?: PointerEventHandler<HTMLDivElement> | undefined;
   showCloseButton?: boolean;
+  size?: keyof typeof contentSizes;
 }) {
   return (
     <>
@@ -41,7 +50,8 @@ function DialogContent<Payload = unknown>({
       />
       <DialogContentPrimitive<Payload>
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed top-1/2 left-1/2 z-50 m-0 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl border-0 p-6 text-sm shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95 sm:max-w-md",
+          "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed z-50 m-0 grid rounded-4xl border-0 p-6 text-sm shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95",
+          contentSizes[size],
           className
         )}
         render={({ children: resolved, ...content }) => (

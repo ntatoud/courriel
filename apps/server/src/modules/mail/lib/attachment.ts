@@ -2,13 +2,12 @@ import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 
 import { AttachmentNotFound } from "@courriel/contracts/mail/errors";
+import { isHarmlessImage } from "@courriel/contracts/mail/harmless-image";
 
 import { withMailbox } from "#/modules/mail/lib/connection.ts";
 import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { wholePathOf } from "#/modules/mail/lib/folders.ts";
 import { decodePart, fetchParts, partsOf } from "#/modules/mail/lib/parts.ts";
-
-export const HARMLESS_IMAGE = /^image\/(?:avif|gif|jpeg|png|webp)$/u;
 
 const OCTETS = "application/octet-stream";
 
@@ -70,7 +69,7 @@ export const readAttachment = Effect.fn("readAttachment")(
     const { content, name, type } = yield* readFile(connection, wanted);
 
     return HttpServerResponse.uint8Array(content, {
-      contentType: HARMLESS_IMAGE.test(type) ? type : OCTETS,
+      contentType: isHarmlessImage(type) ? type : OCTETS,
       headers: {
         ...HARMLESS_HEADERS,
         "cache-control": "private, max-age=31536000, immutable",

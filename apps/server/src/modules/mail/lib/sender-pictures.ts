@@ -4,11 +4,10 @@ import { Resolver } from "node:dns/promises";
 import { Cache, Context, Duration, Effect, Exit, Layer, Option } from "effect";
 import { HttpServerResponse } from "effect/http";
 
+import { isHarmlessImage } from "@courriel/contracts/mail/harmless-image";
+
 import { dnsServer } from "#/env.ts";
-import {
-  HARMLESS_HEADERS,
-  HARMLESS_IMAGE,
-} from "#/modules/mail/lib/attachment.ts";
+import { HARMLESS_HEADERS } from "#/modules/mail/lib/attachment.ts";
 import { brandLogo } from "#/modules/mail/lib/brand-logo.ts";
 import { download } from "#/modules/mail/lib/outside.ts";
 
@@ -35,7 +34,7 @@ const gravatar = async (
     signal
   );
 
-  return file !== null && HARMLESS_IMAGE.test(file.type) ? file : null;
+  return file !== null && isHarmlessImage(file.type) ? file : null;
 };
 
 const UNANSWERED = { freshFor: TEN_MINUTES, picture: null };

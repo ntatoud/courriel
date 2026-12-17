@@ -21,10 +21,11 @@ import {
 } from "#/modules/mail/lib/labels.ts";
 import { sendMessage } from "#/modules/mail/lib/send.ts";
 
-type Lane = "browsing" | "reading" | "writing";
+type Lane = "browsing" | "files" | "reading" | "writing";
 
 const PATIENCE = {
   browsing: "20 seconds",
+  files: "3 minutes",
   reading: "20 seconds",
   writing: "3 minutes",
 } as const;
@@ -35,7 +36,7 @@ type Use<Answer, Failure> = (
 
 /**
  * Reads and files the mail of a Gmail account over IMAP, and sends it over SMTP. Browsing a folder, reading
- * conversations and writing go over a connection each, so none waits for the files of another.
+ * conversations, downloading files and writing go over a connection each, so none waits for the files of another.
  */
 export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
   make: Effect.gen(function* make() {
@@ -70,6 +71,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
         );
 
     const browse = over("browsing");
+    const download = over("files");
     const read = over("reading");
     const write = over("writing");
 
@@ -77,7 +79,10 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       attachment: (
         credentials: MailCredentials,
         wanted: Parameters<typeof readAttachment>[1]
-      ) => read(credentials, (reading) => readAttachment(reading, wanted)),
+      ) =>
+        download(credentials, (downloading) =>
+          readAttachment(downloading, wanted)
+        ),
       change: (
         credentials: MailCredentials,
         wanted: Parameters<typeof changeConversations>[1]

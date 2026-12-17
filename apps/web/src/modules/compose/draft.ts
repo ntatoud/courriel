@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import type { ConversationMessage } from "@courriel/contracts/mail/conversation-message";
 import { Correspondent } from "@courriel/contracts/mail/correspondent";
@@ -16,6 +16,7 @@ const ForwardedFile = Schema.Struct({
   name: Schema.String,
   part: Schema.String,
   size: Schema.Number,
+  type: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   uid: Schema.Number,
 });
 
@@ -126,11 +127,12 @@ export const replyDraft = (
   }) satisfies Draft;
 
 const carried = ({ attachments, uid }: ConversationMessage, folder: string) =>
-  attachments.map(({ name, part, size }) => ({
+  attachments.map(({ name, part, size, type }) => ({
     folder,
     name,
     part,
     size,
+    type,
     uid,
   }));
 

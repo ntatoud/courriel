@@ -78,6 +78,15 @@ body,
   contain-intrinsic-size: auto --spacing(20);
 }
 
+/* Behind an image that may be transparent: mid tones, on which dark and light drawings both show, in both color schemes. */
+@utility bg-checkerboard {
+  background: repeating-conic-gradient(
+      color-mix(in oklch, var(--foreground), var(--background) 45%) 0% 25%,
+      color-mix(in oklch, var(--foreground), var(--background) 55%) 0% 50%
+    )
+    0 0 / --spacing(4) --spacing(4);
+}
+
 /* Held down, a row is selected: iOS would show the preview of its link instead. */
 @utility touch-callout-none {
   -webkit-touch-callout: none;
