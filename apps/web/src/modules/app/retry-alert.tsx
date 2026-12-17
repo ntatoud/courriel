@@ -9,10 +9,13 @@ import { NotAvailableOffline } from "#/modules/offline/not-available-offline.tsx
  * says the page is not available offline instead.
  */
 export const RetryAlert = ({
+  inRow = false,
   isRetrying,
   message,
   onRetry,
 }: {
+  /** In a row of a card: the offline state takes one line. */
+  readonly inRow?: boolean;
   readonly isRetrying: boolean;
   readonly message: string;
   readonly onRetry: () => Promise<void>;
@@ -20,7 +23,13 @@ export const RetryAlert = ({
   const offline = useOffline();
 
   if (offline) {
-    return <NotAvailableOffline isRetrying={isRetrying} onRetry={onRetry} />;
+    return (
+      <NotAvailableOffline
+        inRow={inRow}
+        isRetrying={isRetrying}
+        onRetry={onRetry}
+      />
+    );
   }
 
   return (
