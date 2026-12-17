@@ -459,6 +459,40 @@ describe(mailToolkit, () => {
     }
   );
 
+  it("tells the agent what still works when Gmail hides the trash", async () => {
+    const daily = { address: "letters@news.example", list: null };
+
+    const { call } = await start({
+      answers: {
+        subscriptions: {
+          inboxOnly: false,
+          since: null,
+          subscriptions: [
+            {
+              ...daily,
+              count: 1,
+              date: null,
+              name: "",
+              way: { _tag: "OneClick" },
+            },
+          ],
+        },
+        "subscriptions/end": Response.json(
+          { _tag: "FolderNotFound" },
+          { status: 404 }
+        ),
+      },
+    });
+
+    const { isError, text } = await call("unsubscribe", {
+      ...daily,
+      action: "UnsubscribeAndTrash",
+    });
+
+    expect(isError).toBeTruthy();
+    expect(text).toContain("the action `Unsubscribe` still works");
+  });
+
   it("restores conversations to the folders they had, and to no name that is not a folder", async () => {
     const { call, sent } = await start();
     const folders = ["label:Work", ...FOLDER_ROLES];

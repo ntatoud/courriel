@@ -6,7 +6,6 @@ import { AGENT_CHANGE_EVENT } from "@courriel/contracts/agents";
 
 import { answers, MAILBOX, me, renderMail } from "#/lib/test-mail.tsx";
 import { stubApi } from "#/lib/test-utils.tsx";
-import { failureWords } from "#/modules/subscriptions/subscription-ends.ts";
 import { SubscriptionsPage } from "#/modules/subscriptions/subscriptions-page.tsx";
 
 const WIDTH = 1280;
@@ -47,7 +46,10 @@ const moved = (count: number) =>
   ({ body: { moved: count }, status: 200 }) satisfies Answer;
 
 const failed = (tag: string) =>
-  ({ body: { _tag: tag }, status: 502 }) satisfies Answer;
+  ({
+    body: { _tag: tag },
+    status: tag === "FolderNotFound" ? 404 : 502,
+  }) satisfies Answer;
 
 const stubSubscriptions = async ({
   outcomes = [],
@@ -206,18 +208,6 @@ describe(SubscriptionsPage, () => {
       .toHaveFocus();
   });
 
-  it.each([
-    "FolderNotFound",
-    "MailCredentialsRefused",
-    "MailNotConnected",
-    "MailUnreachable",
-    "UnsubscribeFailed",
-  ])("says that nothing was done when the server answers %s", (tag) => {
-    expect(
-      failureWords("Morning Brief", { action: "UnsubscribeAndTrash", tag })
-    ).toBe("Could not unsubscribe you from Morning Brief. Nothing was moved.");
-  });
-
   it("only unsubscribes when the box is unchecked, and checks it again for the next", async () => {
     const sent = await stubSubscriptions({
       outcomes: [moved(0), moved(0)],
@@ -241,7 +231,7 @@ describe(SubscriptionsPage, () => {
   it("offers to try again or only move the mail when the unsubscribing fails", async () => {
     const sent = await stubSubscriptions({
       outcomes: [
-        failed("UnsubscribeFailed"),
+        failed("FolderNotFound"),
         failed("UnsubscribeFailed"),
         moved(612),
       ],

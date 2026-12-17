@@ -42,7 +42,7 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "FolderNotFound",
-    "This folder does not exist. Call list_folders for the ids of the folders.",
+    "This folder does not exist. Call list_folders for the ids of the folders. If you called unsubscribe, Gmail hides the trash from Courriel, and nothing changed: the action `Unsubscribe` still works, and leaves the mail where it is.",
   ],
   [
     "ImageNew",
