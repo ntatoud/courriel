@@ -71,15 +71,11 @@ const stubGroups = async ({
   const sent = stubApi(
     ({ path, query }) => {
       if (path === CHANGES) {
-        return after === undefined ? { status: 204 } : { after, status: 204 };
+        return { after, status: 204 };
       }
 
       if (path === IDS) {
-        const body = held(query?.folder);
-
-        return named === undefined
-          ? { body, status: 200 }
-          : { after: named, body, status: 200 };
+        return { after: named, body: held(query?.folder), status: 200 };
       }
 
       if (path !== CONVERSATIONS) {
