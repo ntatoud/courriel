@@ -4,6 +4,7 @@ import { m } from "@courriel/i18n/messages";
 
 import { pageTitle } from "#/modules/app/page-title.ts";
 import { ComposeProvider } from "#/modules/compose/compose-provider.tsx";
+import { AgentWatch } from "#/modules/desktop/agent-watch.tsx";
 import { CATCH_INSTALL_PROMPT } from "#/modules/pwa/install-prompt.ts";
 import { RootDocument } from "#/modules/root/root-document.tsx";
 import type { RouterContext } from "#/router.tsx";
@@ -15,6 +16,7 @@ const REGISTER_SERVICE_WORKER = `if (!navigator.userAgent.includes("Electron/"))
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <ComposeProvider>
+      <AgentWatch />
       <Outlet />
     </ComposeProvider>
   ),

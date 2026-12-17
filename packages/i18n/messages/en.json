@@ -365,5 +365,14 @@
   "toast_position_bottom_center": "Bottom",
   "toast_position_bottom_right": "Bottom right",
   "notifications_title": "{name} to {account}",
-  "compose_from": "From"
+  "compose_from": "From",
+  "settings_group_agents": "Agents",
+  "agents_label": "Agents on this computer",
+  "agents_description": "Lets Claude Code, Codex and the like read, sort and delete the mail of every account while Courriel is open. They can send nothing. What they read goes to the service behind them.",
+  "agents_command": "Add to {agent}",
+  "agents_command_description": "Run this command once in a terminal.",
+  "agents_copy": "Copy",
+  "agents_copy_of": "Copy the command for {agent}",
+  "agents_copied": "Command copied",
+  "agents_copy_failed": "Could not copy the command. Select it instead."
 }

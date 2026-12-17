@@ -12,6 +12,7 @@ import {
 } from "#/modules/preferences/look-preferences.ts";
 import { createShortcutsPreference } from "#/modules/preferences/shortcuts-preference.ts";
 import {
+  createAgentsPreference,
   createNotificationsPreference,
   createRemoteImagesPreference,
   createSidebarPreference,
@@ -20,6 +21,7 @@ import { createToastPositionPreference } from "#/modules/preferences/toast-posit
 
 const createAppPreferences = (cookie: string | null) => ({
   accent: createAccentPreference(cookie),
+  agents: createAgentsPreference(cookie),
   colorScheme: createColorSchemePreference(cookie),
   corners: createCornersPreference(cookie),
   language: createLanguagePreference(getLocale()),
