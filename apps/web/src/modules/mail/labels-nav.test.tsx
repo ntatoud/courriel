@@ -15,6 +15,7 @@ import {
   unreachable,
 } from "#/lib/test-utils.tsx";
 import { AccountContext } from "#/modules/accounts/account-context.ts";
+import { filtersOf, keepFilter } from "#/modules/filters/kept-filters.ts";
 import { LabelsNav } from "#/modules/mail/labels-nav.tsx";
 import { usePanelWidth } from "#/modules/preferences/panel-width.ts";
 
@@ -166,6 +167,44 @@ describe("labels", () => {
     expect(sent).toMatchObject([
       { body: { name: bills.name }, path: "/api/mail/labels/delete" },
     ]);
+  });
+});
+
+const filterOf = (label: string) => ({
+  email: me.address,
+  filter: {
+    from: "grace",
+    keepsInbox: false,
+    label,
+    subject: null,
+    to: null,
+  },
+  id: label,
+});
+
+const labelsFiled = () =>
+  filtersOf(me.address).map(({ filter }) => filter.label);
+
+describe("filters of a label", () => {
+  it("follow it when it is renamed, and go when it is deleted", async () => {
+    await stubMail();
+    await renderLabels();
+
+    for (const label of ["Office", "Work", bills.name]) {
+      keepFilter(filterOf(label));
+    }
+
+    await rename("Work", "Job");
+    expect(labelsFiled()).toStrictEqual(["Office", "Job", "Job/Bills"]);
+
+    await openMenu("Office");
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Delete the label" })
+    );
+    await userEvent.click(
+      page.getByRole("button", { name: "Delete the label" })
+    );
+    await expect.poll(labelsFiled).toStrictEqual(["Job", "Job/Bills"]);
   });
 });
 

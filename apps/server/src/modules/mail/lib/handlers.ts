@@ -17,6 +17,7 @@ import { listConversationIds } from "#/modules/mail/lib/conversation-ids.ts";
 import { listConversations } from "#/modules/mail/lib/conversation-list.ts";
 import { readConversation } from "#/modules/mail/lib/conversation-read.ts";
 import { discardDraft, saveDraft } from "#/modules/mail/lib/draft.ts";
+import { runFilters } from "#/modules/mail/lib/filters.ts";
 import { listFolders } from "#/modules/mail/lib/folders.ts";
 import {
   createLabel,
@@ -116,6 +117,10 @@ export const MailHandlers = HttpApiBuilder.group(
       renameLabel: ({ payload, query }) =>
         onAccount(query.account, (credentials) =>
           read(credentials, (reading) => renameLabel(reading, payload))
+        ),
+      runFilters: ({ payload, query }) =>
+        onAccount(query.account, (credentials) =>
+          write(credentials, (writing) => runFilters(writing, payload))
         ),
       saveDraft: ({ payload, query }) =>
         onAccount(query.account, (credentials) =>

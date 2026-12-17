@@ -24,7 +24,7 @@ const outdated = new WeakSet<Query>();
 
 const isOutdated = (query: Query) => outdated.has(query);
 
-/** Shows the changes at once, then has Gmail make them in `account`, one after the other; answers whether it made them all. */
+/** Shows the changes at once, then has Gmail make them in `account`, one after the other; answers whether it made them all. `knownNow` is read once no change before is left to show: read earlier, the same change made twice would count twice. */
 export const useSendChanges = (account: string) => {
   const queryClient = useQueryClient();
   const scope = `mail ${account}`;
@@ -62,7 +62,7 @@ export const useSendChanges = (account: string) => {
 
   return async (
     changes: readonly Change[],
-    known: readonly ConversationSummary[]
+    knownNow: () => readonly ConversationSummary[]
   ) => {
     keepOutdated(isReadDue);
 
@@ -71,6 +71,8 @@ export const useSendChanges = (account: string) => {
         await queryClient.cancelQueries({ predicate: isLoaded, queryKey });
       })
     );
+
+    const known = knownNow();
 
     for (const change of changes) {
       showChange(queryClient, account, change, known);

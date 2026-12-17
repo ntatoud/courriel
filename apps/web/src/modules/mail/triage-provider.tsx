@@ -12,6 +12,7 @@ import { toast } from "@courriel/ui/toast";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ConfirmDialog } from "#/modules/app/confirm-dialog.tsx";
 import { toastUndo } from "#/modules/app/undo-toast.tsx";
+import { FilterDialog } from "#/modules/filters/filter-dialog.tsx";
 import { ArchiveGroupDialog } from "#/modules/mail/archive-group-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
@@ -59,6 +60,7 @@ export const TriageProvider = ({
   const list = `${folder} ${query}`;
   const [selection, setSelection] = useState({ ids: NOTHING, list });
   const selected = selection.list === list ? selection.ids : NOTHING;
+  const [filtered, setFiltered] = useState({ from: "", isOpen: false });
   const lastUndo = useRef(constVoid);
 
   const send = async (...sent: Parameters<typeof sendChanges>) => {
@@ -85,7 +87,7 @@ export const TriageProvider = ({
     const takeBack = () => {
       lastUndo.current = constVoid;
       toast.dismiss(shown);
-      void send(undo, known);
+      void send(undo, () => known);
     };
 
     const shown = toastUndo(said, takeBack);
@@ -119,7 +121,9 @@ export const TriageProvider = ({
     setSelection({ ids: NOTHING, list });
     await leaveOpen(asked, change, targets);
     announce(saidOf(asked), undo, countedAfter(known, change));
-    await send([change], known);
+    await send([change], () =>
+      knownConversations(queryClient, account, change.ids)
+    );
   };
 
   return (
@@ -127,6 +131,9 @@ export const TriageProvider = ({
       value={{
         act,
         clearGroup,
+        filterFrom: (from) => {
+          setFiltered({ from, isOpen: true });
+        },
         folder,
         isOffline,
         query,
@@ -149,6 +156,14 @@ export const TriageProvider = ({
       />
       <ArchiveGroupDialog confirm={confirmArchive} />
       <UnsubscribeDialog confirm={confirmUnsubscribe} />
+      <FilterDialog
+        filter={null}
+        from={filtered.from}
+        isOpen={filtered.isOpen}
+        onClose={() => {
+          setFiltered({ from: filtered.from, isOpen: false });
+        }}
+      />
     </TriageContext>
   );
 };

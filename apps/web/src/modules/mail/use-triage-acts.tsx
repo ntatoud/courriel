@@ -18,7 +18,7 @@ import { useTriage } from "#/modules/mail/triage-context.ts";
 
 export type Triaged = Pick<
   ConversationSummary,
-  "folders" | "id" | "starred" | "unread"
+  "folders" | "id" | "senders" | "starred" | "unread"
 >;
 
 interface TriageAct {

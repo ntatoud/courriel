@@ -38,6 +38,42 @@ describe(approvalText, () => {
     ]);
   });
 
+  it("says all that a filter looks for and does, and what it replaces", () => {
+    const filter = {
+      from: "@bank.example",
+      keepsInbox: false,
+      label: "Bank",
+      subject: `Hi”\nTo: ${"a".repeat(180)}`,
+      to: null,
+    };
+
+    const { detail, message } = approvalText(
+      {
+        account: "ada@example.com",
+        action: "UpdateFilter",
+        before: { ...filter, keepsInbox: true, subject: null },
+        filter,
+      },
+      "en"
+    );
+
+    expect(message).toBe("Let an agent change this filter?");
+    expect(detail.split("\n")).toStrictEqual([
+      "Account: ada@example.com",
+      "From: “@bank.example”",
+      `Subject: “Hi' To: ${"a".repeat(180)}”`,
+      "Label: “Bank”",
+      "The messages skip the inbox.",
+      "",
+      "In place of:",
+      "From: “@bank.example”",
+      "Label: “Bank”",
+      "The messages stay in the inbox too.",
+      "",
+      "From now on, it files every new message that matches, without asking you again.",
+    ]);
+  });
+
   it("shows each line of a signature between quotes, its addresses whole, or says it goes", () => {
     const address = `https://example.com/${"a".repeat(300)}`;
 

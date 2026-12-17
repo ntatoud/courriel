@@ -8,6 +8,7 @@ import { AGENT_CHANGE_EVENT, AgentChange } from "@courriel/contracts/agents";
 
 import { api } from "#/lib/api.ts";
 import { useAgentQuestions } from "#/modules/desktop/use-agent-questions.ts";
+import { refileFilters } from "#/modules/filters/kept-filters.ts";
 import {
   renameLabelColors,
   setLabelColor,
@@ -29,6 +30,7 @@ const followLabel = (
   }
 
   showLabelChange(queryClient, account, label);
+  refileFilters(account, label);
 
   if (label.to === null) {
     setLabelColor(account, label.from, null);

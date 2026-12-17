@@ -23,6 +23,7 @@ import {
 import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
+import { refileFilters } from "#/modules/filters/kept-filters.ts";
 import {
   LABEL_COLORS,
   namedColors,
@@ -104,6 +105,7 @@ const NameForm = ({
 
       if (label !== null) {
         renameLabelColors(account, label, name);
+        refileFilters(account, { from: label, to: name });
       }
 
       setLabelColor(account, name, color);

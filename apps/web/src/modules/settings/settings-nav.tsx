@@ -1,6 +1,7 @@
 import {
   RiArrowRightSLine,
   RiBookOpenLine,
+  RiFilter3Line,
   RiKeyboardLine,
   RiNotification3Line,
   RiPaletteLine,
@@ -27,6 +28,7 @@ const GROUP_ICONS = {
   account: RiUserLine,
   agents: RiRobot2Line,
   appearance: RiPaletteLine,
+  filters: RiFilter3Line,
   notifications: RiNotification3Line,
   reading: RiBookOpenLine,
   shortcuts: RiKeyboardLine,

@@ -84,6 +84,9 @@ const Messages = ({
 const summaryOf = ({ folders, id, messages }: Conversation) => ({
   folders,
   id,
+  senders: messages.flatMap(({ draft, from }) =>
+    draft || from === null ? [] : [from]
+  ),
   starred: messages.some(({ starred }) => starred),
   unread: messages.some(({ unread }) => unread),
 });

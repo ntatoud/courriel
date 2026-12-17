@@ -8,6 +8,7 @@ import type { Act, GroupAct, Target } from "#/modules/mail/mail-act.ts";
 interface Triage {
   readonly act: (act: Act, targets: readonly Target[]) => Promise<void>;
   readonly clearGroup: (category: Category, act: GroupAct) => Promise<void>;
+  readonly filterFrom: (address: string) => void;
   readonly folder: string;
   readonly isOffline: boolean;
   readonly query: string;

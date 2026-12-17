@@ -6,12 +6,10 @@ import {
   OpenApi,
 } from "effect/http-api";
 
-import { Api } from "#/api.ts";
-import { agentErrors } from "#/mail/api.ts";
 import { EmailAddress } from "#/mail/email-address.ts";
+import { pageErrors } from "#/page-errors.ts";
 
 const FORBIDDEN = 403;
-const UNAVAILABLE = 503;
 
 /** Why an agent's signature is not kept, before or after the User is asked. */
 export const SignatureRefused = Schema.TaggedStruct("SignatureRefused", {
@@ -26,9 +24,6 @@ export const SignatureRefused = Schema.TaggedStruct("SignatureRefused", {
   ]),
 });
 
-/** The window of the desktop app, which keeps the signatures, is not there or did not answer in time. */
-export const PageNotReady = Schema.TaggedStruct("PageNotReady", {});
-
 const Markdown = Schema.Struct({ markdown: Schema.String });
 
 const Html = Schema.Struct({ html: Schema.String });
@@ -37,14 +32,13 @@ const Html = Schema.Struct({ html: Schema.String });
 export const SignatureSource = Schema.Union([Markdown, Html]);
 
 const errors = [
-  ...agentErrors,
+  ...pageErrors,
   SignatureRefused.pipe(HttpApiSchema.status(FORBIDDEN)),
-  PageNotReady.pipe(HttpApiSchema.status(UNAVAILABLE)),
 ] as const;
 
 const query = { account: EmailAddress };
 
-class SignatureApi extends HttpApiGroup.make("signature")
+export class SignatureApi extends HttpApiGroup.make("signature")
   .add(
     HttpApiEndpoint.get("read", "/signature", {
       error: errors,
@@ -69,6 +63,3 @@ class SignatureApi extends HttpApiGroup.make("signature")
     )
   )
   .prefix("/agent") {}
-
-/** What the desktop app answers an agent: the API, as far as its gate goes, and the signatures, which no server has. */
-export const AgentApi = Api.add(SignatureApi);

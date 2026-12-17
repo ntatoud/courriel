@@ -1,3 +1,5 @@
+import { Match } from "effect";
+
 import type { AgentAnswer, AgentQuestion } from "@courriel/contracts/agents";
 import type {
   SignatureRefused,
@@ -11,6 +13,7 @@ import {
   openSignature,
   replaceSignature,
 } from "#/modules/compose/signature.ts";
+import { answerAboutFilters } from "#/modules/desktop/answer-about-filters.ts";
 import { openHtml, openMarkdown } from "#/modules/signature/signature-html.ts";
 import { hasRoomFor } from "#/modules/signature/signature-limit.ts";
 import { toldSignature } from "#/modules/signature/told-signature.ts";
@@ -79,7 +82,7 @@ const keep = (
     : refused("NoRoom");
 };
 
-/** Answers what the desktop app asks about the signature of one of `accounts`, for an agent: only `Keep` changes it. */
+/** Answers what the desktop app asks about what this device keeps for one of `accounts`, for an agent. */
 export const answerAgent = (
   { account, ask }: typeof AgentQuestion.Type,
   accounts: readonly string[]
@@ -88,9 +91,12 @@ export const answerAgent = (
     return refused("AccountUnknown");
   }
 
-  if (ask._tag === "Read") {
-    return signatureOf(account);
-  }
-
-  return ask._tag === "Check" ? propose(account, ask) : keep(account, ask);
+  return Match.valueTags(ask, {
+    AddFilter: (asked) => answerAboutFilters(account, asked),
+    Check: (asked) => propose(account, asked),
+    Keep: (asked) => keep(account, asked),
+    Read: () => signatureOf(account),
+    ReadFilters: (asked) => answerAboutFilters(account, asked),
+    ReplaceFilter: (asked) => answerAboutFilters(account, asked),
+  });
 };

@@ -151,6 +151,44 @@ const headerHas = (
     ?.toLowerCase()
     .includes(valueOf(wanted).toLowerCase()) ?? false;
 
+const VALUE_KEYS = new Map<
+  string,
+  (store: MailStore, value: Token | undefined) => Matches
+>([
+  [
+    "FROM",
+    (_, value) =>
+      ({ message }) =>
+        headerHas(message, "from", value),
+  ],
+  [
+    "SINCE",
+    (_, value) => {
+      const day = new Date(`${valueOf(value)} UTC`);
+
+      return ({ message }) => message.date >= day;
+    },
+  ],
+  [
+    "UID",
+    (_, value) =>
+      ({ uid }) =>
+        isIn(valueOf(value), uid),
+  ],
+  [
+    "X-GM-RAW",
+    (store, value) =>
+      ({ message }) =>
+        store.search(message, valueOf(value)),
+  ],
+  [
+    "X-GM-THRID",
+    (_, value) =>
+      ({ message }) =>
+        message.thread === valueOf(value),
+  ],
+]);
+
 const readKey = (
   store: MailStore,
   [name, ...rest]: readonly Token[]
@@ -161,11 +199,13 @@ const readKey = (
 
   const [value, ...after] = rest;
 
-  switch (valueOf(name)) {
-    case "FROM": {
-      return [({ message }) => headerHas(message, "from", value), after];
-    }
+  const keyed = VALUE_KEYS.get(valueOf(name));
 
+  if (keyed !== undefined) {
+    return [keyed(store, value), after];
+  }
+
+  switch (valueOf(name)) {
     case "HEADER": {
       const [wanted, ...left] = after;
 
@@ -184,20 +224,8 @@ const readKey = (
       return [(entry) => one(entry) || other(entry), left];
     }
 
-    case "UID": {
-      return [({ uid }) => isIn(valueOf(value), uid), after];
-    }
-
     case "UNSEEN": {
       return [({ message }) => !message.flags.has(String.raw`\Seen`), rest];
-    }
-
-    case "X-GM-THRID": {
-      return [({ message }) => message.thread === valueOf(value), after];
-    }
-
-    case "X-GM-RAW": {
-      return [({ message }) => store.search(message, valueOf(value)), after];
     }
 
     default: {

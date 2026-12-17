@@ -8,6 +8,8 @@
     "#/*": "./src/*"
   },
   "exports": {
+    "./agent-api": "./src/agent-api.ts",
+    "./agent-filters": "./src/agent-filters.ts",
     "./agents": "./src/agents.ts",
     "./api": "./src/api.ts",
     "./mail/*": "./src/mail/*.ts",

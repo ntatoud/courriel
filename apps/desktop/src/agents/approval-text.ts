@@ -1,3 +1,4 @@
+import type { MailFilter } from "@courriel/contracts/mail/mail-filter";
 import { m } from "@courriel/i18n/messages";
 import type { Locale } from "@courriel/i18n/runtime";
 
@@ -22,7 +23,9 @@ const WIDE = /[\u1100-\u11FF\u2600-\u27BF\u2E80-\uD7FF\uE000-\uFFFF]/gu;
 const columnsOf = (line: string) => line.replaceAll(WIDE, "$&$&").length;
 
 const WORDS = {
+  CreateFilter: [m.desktop_ask_filter, m.desktop_ask_filter_from_now_on],
   Delete: [m.desktop_ask_delete, m.desktop_ask_for_good],
+  DeleteFilter: [m.desktop_ask_filter_delete, m.desktop_ask_filter_no_more],
   DeleteLabel: [m.desktop_ask_delete_label, m.desktop_ask_label_for_good],
   RemoveSignature: [m.desktop_ask_signature_remove, m.desktop_ask_for_good],
   SetSignature: [m.desktop_ask_signature, m.desktop_ask_signature_for_all],
@@ -40,6 +43,7 @@ const WORDS = {
     m.desktop_ask_unsubscribe,
     m.desktop_ask_unsubscribe_for_good,
   ],
+  UpdateFilter: [m.desktop_ask_filter_update, m.desktop_ask_filter_from_now_on],
 } as const satisfies Record<
   Act["action"] | "RemoveSignature",
   readonly [typeof m.desktop_ask_trash, typeof m.desktop_ask_for_a_while]
@@ -73,7 +77,47 @@ export const approvalText = (act: Act, locale: Locale) => {
       language
     );
 
+  const filterLines = ({
+    from,
+    keepsInbox,
+    label,
+    subject,
+    to,
+  }: typeof MailFilter.Type) => [
+    ...[
+      { name: m.mail_from({}, language), words: from },
+      { name: m.compose_to({}, language), words: to },
+      { name: m.compose_subject({}, language), words: subject },
+    ].flatMap(({ name, words }) =>
+      words === null
+        ? []
+        : [
+            m.desktop_ask_filter_words(
+              { name, words: quoted(words, Infinity) },
+              language
+            ),
+          ]
+    ),
+    m.desktop_ask_label({ label: quoted(label, MAX_LABEL) }, language),
+    keepsInbox
+      ? m.desktop_ask_filter_keeps_inbox({}, language)
+      : m.desktop_ask_filter_skips_inbox({}, language),
+  ];
+
   const about = () => {
+    if ("filter" in act) {
+      return [
+        ...filterLines(act.filter),
+        ...("before" in act
+          ? [
+              "",
+              m.desktop_ask_filter_before({}, language),
+              ...filterLines(act.before),
+            ]
+          : []),
+      ];
+    }
+
     if (act.action === "SetSignature") {
       return isRemoval
         ? []

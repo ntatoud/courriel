@@ -1,6 +1,11 @@
-import { Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 
+import type {
+  AccountFilters,
+  FilterChange,
+} from "@courriel/contracts/agent-filters";
 import type { ConversationChange } from "@courriel/contracts/mail/conversation-change";
+import { MailFilter } from "@courriel/contracts/mail/mail-filter";
 import type { SignatureSource } from "@courriel/contracts/signature";
 
 import { Courriel } from "#/mcp/courriel.ts";
@@ -49,6 +54,42 @@ const sourceOf = Effect.fnUntraced(function* sourceOf({
   );
 });
 
+const decodeFilter = Schema.decodeUnknownOption(MailFilter);
+
+const filterOf = Effect.fnUntraced(function* filterOf(given: {
+  readonly from?: string;
+  readonly keepsInbox?: boolean;
+  readonly label: string;
+  readonly subject?: string;
+  readonly to?: string;
+}) {
+  const filter = decodeFilter({
+    from: null,
+    keepsInbox: false,
+    subject: null,
+    to: null,
+    ...given,
+  });
+
+  return Option.isSome(filter)
+    ? filter.value
+    : yield* refuse(
+        "Nothing changed: give a `label`, and at least one of `from`, `to` and `subject`, each with a letter or a digit and up to 200 characters."
+      );
+});
+
+const describeFilters = ({
+  account,
+  answer,
+}: {
+  readonly account: string;
+  readonly answer: typeof AccountFilters.Type;
+}) =>
+  JSON.stringify({
+    account,
+    filters: answer.filters.map(({ filter, id }) => ({ id, ...filter })),
+  });
+
 export const MailToolHandlers = MailTools.toLayer(
   Effect.gen(function* makeHandlers() {
     const { accounts, onAccount } = yield* Courriel;
@@ -69,6 +110,14 @@ export const MailToolHandlers = MailTools.toLayer(
         )
       );
 
+    const changeFilter = (
+      asked: string | undefined,
+      payload: typeof FilterChange.Type
+    ) =>
+      onAccount(asked, ({ filters }, query) =>
+        filters.change({ payload, query })
+      ).pipe(Effect.map(describeFilters));
+
     return MailTools.of({
       archive_conversations: ({ account, ids }) =>
         change(account, {
@@ -76,6 +125,12 @@ export const MailToolHandlers = MailTools.toLayer(
           folder: INBOX,
           ids,
         }),
+      create_filter: ({ account, ...given }) =>
+        filterOf(given).pipe(
+          Effect.flatMap((filter) =>
+            changeFilter(account, { _tag: "Create", filter })
+          )
+        ),
       create_label: ({ account, name }) =>
         onAccount(account, ({ mail }, query) =>
           mail.createLabel({ payload: { name }, query })
@@ -86,6 +141,8 @@ export const MailToolHandlers = MailTools.toLayer(
         ),
       delete_conversations_forever: ({ account, from, ids }) =>
         change(account, { action: { _tag: "Delete" }, folder: from, ids }),
+      delete_filter: ({ account, id }) =>
+        changeFilter(account, { _tag: "Delete", id }),
       delete_label: ({ account, name }) =>
         onAccount(account, ({ mail }, query) =>
           mail.deleteLabel({ payload: { name }, query })
@@ -117,6 +174,10 @@ export const MailToolHandlers = MailTools.toLayer(
             )
           )
         ),
+      list_filters: ({ account }) =>
+        onAccount(account, ({ filters }, query) =>
+          filters.list({ query })
+        ).pipe(Effect.map(describeFilters)),
       list_folders: ({ account, after = 0 }) =>
         onAccount(account, ({ mail }, query) => mail.folders({ query })).pipe(
           Effect.map(({ account: named, answer }) => {
@@ -231,6 +292,12 @@ export const MailToolHandlers = MailTools.toLayer(
               moved,
               unsubscribed: payload.action !== "Trash",
             })
+          )
+        ),
+      update_filter: ({ account, id, ...given }) =>
+        filterOf(given).pipe(
+          Effect.flatMap((filter) =>
+            changeFilter(account, { _tag: "Update", filter, id })
           )
         ),
     });
