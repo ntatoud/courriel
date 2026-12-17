@@ -1,14 +1,13 @@
 import { usePreference } from "@courriel/ui/preferences";
 import { Switch } from "@courriel/ui/switch";
 
-import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
+import type { createSwitchPreference } from "#/modules/preferences/switch-preferences.ts";
 
 export const PreferenceSwitch = ({
-  name,
+  preference,
 }: {
-  readonly name: "remoteImages" | "senderPictures" | "shortcuts";
+  readonly preference: ReturnType<typeof createSwitchPreference>;
 }) => {
-  const preference = usePreferences()[name];
   const { value } = usePreference(preference);
 
   return (

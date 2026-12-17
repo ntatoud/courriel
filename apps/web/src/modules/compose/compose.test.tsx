@@ -288,7 +288,7 @@ describe("a message left", () => {
     await userEvent.click(button("Close and keep as a draft"));
 
     await expect.element(page.getByText("Draft saved")).toBeVisible();
-    expect(requests(sent)).toContain("drafts");
+    await expect.poll(() => requests(sent)).toContain("drafts");
   });
 
   it("is open again when the app comes back", async () => {

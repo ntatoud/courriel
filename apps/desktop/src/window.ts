@@ -2,6 +2,7 @@ import { BrowserWindow, nativeTheme, shell } from "electron";
 import type { BrowserWindowConstructorOptions } from "electron";
 
 import { BACKGROUND_COLOR } from "@courriel/brand/background-color";
+import type { Locale } from "@courriel/i18n/runtime";
 
 import { askToLeave } from "#/unsent.ts";
 
@@ -30,7 +31,7 @@ const FRAME: BrowserWindowConstructorOptions =
 
 export interface WindowOptions {
   readonly hidden: boolean;
-  readonly language: Parameters<typeof askToLeave>[1];
+  readonly language: () => Locale;
 }
 
 /** The app's window, on `origin`, opened when there is none: any other address opens in the browser. */

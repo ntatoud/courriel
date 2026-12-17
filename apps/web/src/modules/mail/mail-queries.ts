@@ -18,13 +18,24 @@ import {
   listWithoutHidden,
   withoutHidden,
 } from "#/modules/mail/hidden-drafts.ts";
-import { retryRead } from "#/modules/mail/retry-read.ts";
 
 const NEW_MAIL_CHECK_MS = 60_000;
 
 const KEPT_MS = 86_400_000;
 
+const MAX_RETRIES = 3;
+
 const REFUSED = "MailCredentialsRefused";
+
+const FINAL = new Set([
+  "ConversationNotFound",
+  "FolderNotFound",
+  REFUSED,
+  "MailNotConnected",
+]);
+
+const retryRead = (failures: number, error: { readonly _tag: string }) =>
+  failures < MAX_RETRIES && !FINAL.has(error._tag);
 
 type Failure = { readonly _tag: string } | null;
 
@@ -44,9 +55,6 @@ export const isLoaded = ({ state }: Query) => state.data !== undefined;
 export const isReadDue = (query: Query) =>
   isLoaded(query) &&
   (query.state.isInvalidated || query.state.fetchStatus !== "idle");
-
-const groupedBy = (grouped: readonly Category[]) =>
-  grouped.length > 0 ? { grouped } : {};
 
 export const foldersQuery = (account: string) => {
   const input = { query: { account } };
@@ -98,7 +106,7 @@ export const listingOf = (
   folder,
   ...(search !== "" && { search }),
   ...((folder === "inbox" || categoryOf(folder) !== null) &&
-    groupedBy(grouped)),
+    grouped.length > 0 && { grouped }),
 });
 
 type Pages = InfiniteData<ConversationList, Page>;
@@ -224,7 +232,6 @@ export const contactsQuery = (account: string) =>
     staleTime: Infinity,
   });
 
-/** Reads on from where the last look stopped, when that one did not reach the oldest mail. */
 export const subscriptionsQuery = (account: string) =>
   api.mail.subscriptions.queryOptions({
     ...reading,
@@ -237,10 +244,16 @@ const ofAccount = (account: string) =>
 export const foldersKey = (account: string) =>
   api.mail.folders.key(ofAccount(account));
 
+export const accountConversationsKey = (account: string) =>
+  api.mail.conversations.key(ofAccount(account));
+
+export const conversationKey = (account: string) =>
+  api.mail.conversation.key(ofAccount(account));
+
 const mailKeys = (account: string) => [
   foldersKey(account),
-  api.mail.conversations.key(ofAccount(account)),
-  api.mail.conversation.key(ofAccount(account)),
+  accountConversationsKey(account),
+  conversationKey(account),
   api.mail.subscriptions.key(ofAccount(account)),
 ];
 

@@ -2,13 +2,13 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { connectedCookie, MAIL } from "#/test/connect.ts";
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import { fakeInternet } from "#/test/fake-internet.ts";
 import { testApp } from "#/test/harness.ts";
 
 const internet = await fakeInternet();
 
-const MAIL = "http://localhost/api/mail";
 const email = "ada@example.com";
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 const TOO_LARGE = 200_000;
@@ -38,15 +38,7 @@ const open = async (sources: readonly string[] = []) => {
 
   const handler = testApp({ ...gmail.env, ...internet.env });
 
-  const connected = await handler(
-    new Request(`${MAIL}/accounts`, {
-      body: JSON.stringify({ appPassword: "abcdefghijklmnop", email }),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-    })
-  );
-
-  const cookie = connected.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+  const cookie = await connectedCookie(handler, email, "abcdefghijklmnop");
 
   return async (path: string, query: Readonly<Record<string, string>>) =>
     await handler(

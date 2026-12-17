@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  createAlertDialogController,
   createConfirm,
   AlertDialogBackdrop as AlertDialogBackdropPrimitive,
   AlertDialogClose,
@@ -18,7 +17,6 @@ import { Button, buttonVariants } from "@courriel/ui/button";
 
 function AlertDialogContent<Payload = unknown>({
   className,
-  size = "default",
   ...props
 }: Omit<
   ComponentProps<typeof AlertDialogContentPrimitive>,
@@ -26,15 +24,13 @@ function AlertDialogContent<Payload = unknown>({
 > & {
   className?: string | undefined;
   children?: ReactNode | ((state: DialogContentState<Payload>) => ReactNode);
-  size?: "default" | "sm";
 }) {
   return (
     <>
       <AlertDialogBackdropPrimitive className="fixed inset-0 isolate z-50 bg-black/30 transition-opacity duration-150 ease-out data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-sm" />
       <AlertDialogContentPrimitive<Payload>
-        data-size={size}
         className={cn(
-          "group/alert-dialog-content bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed top-1/2 left-1/2 z-50 m-0 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl border-0 p-6 shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95 data-[size=default]:sm:max-w-md",
+          "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 fixed top-1/2 left-1/2 z-50 m-0 grid w-full max-w-xs -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl border-0 p-6 shadow-xl ring-1 transition-[opacity,scale] duration-150 ease-out outline-none data-closed:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 motion-safe:data-starting-style:scale-95 sm:max-w-md",
           className
         )}
         {...props}
@@ -48,7 +44,7 @@ function AlertDialogHeader({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
         className
       )}
       {...props}
@@ -61,20 +57,7 @@ function AlertDialogFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function AlertDialogMedia({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "bg-muted mb-2 inline-flex size-16 items-center justify-center rounded-2xl sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -91,10 +74,7 @@ function AlertDialogTitle({
 }) {
   return (
     <AlertDialogTitlePrimitive
-      className={cn(
-        "font-heading text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
-        className
-      )}
+      className={cn("font-heading text-lg font-medium", className)}
       {...props}
     />
   );
@@ -117,32 +97,26 @@ function AlertDialogDescription({
   );
 }
 
-/** Not a Close part: the caller decides when the dialog closes, such as once a request has succeeded. */
-function AlertDialogAction({ ...props }: ComponentProps<typeof Button>) {
-  return <Button data-slot="alert-dialog-action" {...props} />;
-}
-
 /** The Close part that answers yes to a `useConfirm` question: its `value` is `confirm`. With an `href`, it is a link that also opens it in a new tab. */
 function AlertDialogConfirm({
   href,
-  variant = "default",
-  size = "default",
+  variant,
   ...props
 }: Omit<
   ComponentProps<typeof AlertDialogClose>,
   "className" | "render" | "value"
 > &
-  Pick<ComponentProps<typeof Button>, "variant" | "size"> & {
+  Pick<ComponentProps<typeof Button>, "variant"> & {
     href?: string | undefined;
   }) {
   return (
     <AlertDialogClose
       render={
         href === undefined ? (
-          <Button variant={variant} size={size} />
+          <Button variant={variant} />
         ) : (
           <a
-            className={buttonVariants({ size, variant })}
+            className={buttonVariants({ variant })}
             href={href}
             rel="noreferrer"
             target="_blank"
@@ -155,39 +129,21 @@ function AlertDialogConfirm({
   );
 }
 
-function AlertDialogCancel({
-  variant = "outline",
-  size = "default",
-  ...props
-}: Omit<ComponentProps<typeof AlertDialogClose>, "className" | "render"> &
-  Pick<ComponentProps<typeof Button>, "variant" | "size">) {
-  return (
-    <AlertDialogClose
-      render={<Button variant={variant} size={size} />}
-      {...props}
-    />
-  );
+function AlertDialogCancel(
+  props: Omit<ComponentProps<typeof AlertDialogClose>, "className" | "render">
+) {
+  return <AlertDialogClose render={<Button variant="outline" />} {...props} />;
 }
 
 export {
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogConfirm,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogTitle,
 };
-
-/** The controller of an alert dialog its component creates once: open it from a menu item or any code (ui-sdk controllers). */
-function useAlertDialogController() {
-  return useState(createAlertDialogController)[0];
-}
-
-/** What `useAlertDialogController` gives: pass it to `AlertDialog` and call its `open()`. */
-type AlertDialogController = ReturnType<typeof createAlertDialogController>;
 
 /**
  * A question its component creates once: `await confirm(payload)` opens the alert dialog given `confirm.controller`,
@@ -199,8 +155,8 @@ function useConfirm<Payload>() {
 
 type Confirm<Payload> = ReturnType<typeof createConfirm<Payload>>;
 
-export { useAlertDialogController, useConfirm };
+export { useConfirm };
 
-export type { AlertDialogController, Confirm };
+export type { Confirm };
 
 export { AlertDialog, AlertDialogTrigger } from "@ui-sdk/react/alert-dialog";

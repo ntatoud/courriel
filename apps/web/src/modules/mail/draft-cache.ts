@@ -2,7 +2,6 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
 
-import { api } from "#/lib/api.ts";
 import {
   hiddenDrafts,
   placeOf,
@@ -10,8 +9,12 @@ import {
   withFewer,
 } from "#/modules/mail/hidden-drafts.ts";
 import type { DraftHome } from "#/modules/mail/hidden-drafts.ts";
-import { isReadDue } from "#/modules/mail/mail-queries.ts";
-import { conversationKey, redrawMail } from "#/modules/mail/redraw-mail.ts";
+import {
+  accountConversationsKey,
+  conversationKey,
+  isReadDue,
+} from "#/modules/mail/mail-queries.ts";
+import { redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 interface Discarded {
   readonly account: string;
@@ -38,10 +41,7 @@ const redrawListsAnew = (queryClient: QueryClient, account: string) => {
   const reads = new Set(
     queryClient.getQueryCache().findAll({
       predicate: isReadDue,
-      queryKey: api.mail.conversations.key({
-        input: { query: { account } },
-        type: "query",
-      }),
+      queryKey: accountConversationsKey(account),
     })
   );
 

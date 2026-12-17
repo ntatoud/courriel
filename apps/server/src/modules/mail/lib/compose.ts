@@ -8,9 +8,6 @@ import type { Connection } from "#/modules/mail/lib/connection.ts";
 import { peopleOf } from "#/modules/mail/lib/envelope.ts";
 import { latestSent } from "#/modules/mail/lib/sent.ts";
 
-const peopleTo = (people: (typeof OutgoingMessage.Type)["to"]) =>
-  people.map(({ address, name }) => ({ address, name }));
-
 /**
  * A message as the mail library takes it, the images in its text turned into files it shows, as Gmail drops the others. IMAP does not tell the name of the User, so it is the one they last sent a
  * message under.
@@ -39,8 +36,8 @@ export const compose = Effect.fn("compose")(function* compose(
         filename: name,
       })
     ),
-    bcc: peopleTo(message.bcc),
-    cc: peopleTo(message.cc),
+    bcc: [...message.bcc],
+    cc: [...message.cc],
     disableFileAccess: true,
     disableUrlAccess: true,
     from: { address: from, name: sender?.name ?? "" },
@@ -49,6 +46,6 @@ export const compose = Effect.fn("compose")(function* compose(
     references: [...message.references],
     subject: message.subject,
     text: message.text,
-    to: peopleTo(message.to),
+    to: [...message.to],
   } satisfies SendMailOptions;
 });

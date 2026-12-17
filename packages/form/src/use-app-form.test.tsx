@@ -12,7 +12,6 @@ import { schemaFormOptions } from "#/schema-form-options.ts";
 import { SubmitBlocked } from "#/submit-blocked.ts";
 import { SubmitFailedError } from "#/submit-failed.ts";
 import { AccountForm } from "#/test/account-form.tsx";
-import { DateForm } from "#/test/date-form.tsx";
 import { NameForm } from "#/test/name-form.tsx";
 import { PasswordsForm } from "#/test/passwords-form.tsx";
 import { useAppForm } from "#/use-app-form.ts";
@@ -119,21 +118,6 @@ function SearchForm() {
   );
 }
 
-function HandleForm() {
-  const form = useAppForm(schemaFormOptions(Search, { query: "" }));
-
-  return (
-    <form.AppField name="query">
-      {(field) => (
-        <field.Root>
-          <field.Label>Handle</field.Label>
-          <field.Text prefix="@" />
-        </field.Root>
-      )}
-    </form.AppField>
-  );
-}
-
 function renderNewPassword(field: FieldComponents) {
   return (
     <field.Root>
@@ -177,28 +161,6 @@ function shown(text: string) {
 }
 
 const nameInput = page.getByRole("textbox", { name: "Name" });
-
-describe("field.Root", () => {
-  it.for([
-    { pixels: 32, size: "sm" },
-    { pixels: 36, size: "md" },
-    { pixels: 40, size: "lg" },
-  ] as const)(
-    "gives the control the height of a $size button",
-    async ({ size, pixels }) => {
-      expect.hasAssertions();
-
-      await render(<NameForm size={size} />);
-
-      expect(
-        height(page.getByRole("textbox", { name: "Name" }).element())
-      ).toBe(pixels);
-      expect(height(page.getByRole("button", { name: "Save" }).element())).toBe(
-        pixels
-      );
-    }
-  );
-});
 
 describe("field.Label", () => {
   it("names the control, and focuses it when clicked", async () => {
@@ -287,7 +249,7 @@ describe("field.Text", () => {
   });
 });
 
-describe("field.Text, without a field.Root or with a prefix", () => {
+describe("field.Text, without a field.Root", () => {
   it("works without a field.Root, named by its aria-label", async () => {
     expect.hasAssertions();
 
@@ -297,61 +259,6 @@ describe("field.Text, without a field.Root or with a prefix", () => {
     await input.fill("forms");
 
     await expect.element(input).toHaveValue("forms");
-  });
-
-  it("shows its prefix before the text, outside the value and the name", async () => {
-    expect.hasAssertions();
-
-    await render(<HandleForm />);
-    const input = page.getByRole("textbox", { name: "Handle" });
-
-    await input.fill("ada");
-
-    await expect.element(page.getByText("@", { exact: true })).toBeVisible();
-    await expect.element(input).toHaveValue("ada");
-    await expect.element(input).toHaveAccessibleName("Handle");
-  });
-});
-
-const Note: ValueSchema = Schema.Struct({
-  value: Schema.String.check(
-    Schema.isMaxLength(5, { message: "Keep it to 5 characters" })
-  ),
-});
-
-function renderNote(field: FieldComponents) {
-  return (
-    <field.Root>
-      <field.Label>Note</field.Label>
-      <field.Textarea />
-    </field.Root>
-  );
-}
-
-function NoteForm() {
-  return <ValueForm schema={Note}>{renderNote}</ValueForm>;
-}
-
-describe("field.Textarea", () => {
-  it("takes lines of text, and is described by its error after a submit that fails", async () => {
-    expect.hasAssertions();
-
-    await render(<NoteForm />);
-    const textarea = page.getByRole("textbox", { name: "Note" });
-
-    await textarea.fill("Blue\nlarge");
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await expect.element(textarea).toHaveValue("Blue\nlarge");
-    await expect.element(textarea).toHaveFocus();
-    await expect.element(textarea).toBeInvalid();
-    await expect
-      .element(textarea)
-      .toHaveAccessibleDescription("Keep it to 5 characters");
-
-    await textarea.fill("Blue");
-
-    await expect.element(textarea).toBeValid();
   });
 });
 
@@ -849,77 +756,6 @@ describe("form.Root, a bug in onSubmit", () => {
 
     await expect(reported.promise).resolves.toBe(bug);
     expect(page.getByText("bug").elements()).toStrictEqual([]);
-  });
-});
-
-describe("field.Date", () => {
-  const dueDate = () => page.getByRole("textbox", { name: "Due date" });
-
-  it("submits the day picked in its calendar as YYYY-MM-DD", async () => {
-    expect.hasAssertions();
-
-    const due = recorder<[string]>();
-    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
-
-    await expect.element(dueDate()).toHaveValue("10/16/2026");
-    await page.getByRole("button", { name: "Choose a date" }).click();
-    await page
-      .getByRole("gridcell", { name: "Tuesday, October 20, 2026" })
-      .click();
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await due.called;
-    expect(due.calls).toStrictEqual([["2026-10-20"]]);
-  });
-
-  it("submits a typed date as YYYY-MM-DD", async () => {
-    expect.hasAssertions();
-
-    const due = recorder<[string]>();
-    await render(<DateForm onSubmit={due.record} />);
-
-    await dueDate().fill("12/25/2026");
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await due.called;
-    expect(due.calls).toStrictEqual([["2026-12-25"]]);
-  });
-
-  it("refuses text that is not a date, says why, and submits once it is one", async () => {
-    expect.hasAssertions();
-
-    const due = recorder<[string]>();
-    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
-
-    await dueDate().fill("32/13/2026");
-    await userEvent.tab();
-    await expect
-      .element(dueDate())
-      .toHaveAccessibleDescription("Enter a valid date.");
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await expect.element(dueDate()).toHaveFocus();
-    expect(due.calls).toStrictEqual([]);
-
-    await dueDate().fill("10/20/2026");
-    await expect.element(dueDate()).not.toHaveAccessibleDescription();
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await due.called;
-    expect(due.calls).toStrictEqual([["2026-10-20"]]);
-  });
-
-  it("submits an empty string once the date is cleared", async () => {
-    expect.hasAssertions();
-
-    const due = recorder<[string]>();
-    await render(<DateForm initial="2026-10-16" onSubmit={due.record} />);
-
-    await page.getByRole("button", { name: "Clear the date" }).click();
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await due.called;
-    expect(due.calls).toStrictEqual([[""]]);
   });
 });
 

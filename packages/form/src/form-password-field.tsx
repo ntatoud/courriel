@@ -24,12 +24,11 @@ export function FormPasswordField({
   autoComplete,
 }: Required<Pick<ComponentProps<typeof PasswordInput>, "autoComplete">>) {
   const control = useFieldControl();
-  const { field, id, size, invalid, describedBy } = control;
+  const { field, id, invalid, describedBy } = control;
 
   return (
     <>
       <PasswordInput
-        size={size}
         name={field.name}
         value={field.state.value}
         onValueChange={control.change}

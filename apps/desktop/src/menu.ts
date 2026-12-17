@@ -12,6 +12,11 @@ export const setMenu = (locale: Locale) => {
   const language = { locale };
   const name = { name: app.name };
 
+  const item = <Role extends MenuItemConstructorOptions["role"]>(
+    label: typeof m.desktop_undo,
+    role: Role
+  ) => ({ label: label({}, language), role });
+
   const quit = { label: m.desktop_quit(name, language), role: "quit" } as const;
 
   const appMenu: MenuItemConstructorOptions = {
@@ -19,11 +24,11 @@ export const setMenu = (locale: Locale) => {
     submenu: [
       { label: m.desktop_about(name, language), role: "about" },
       SEPARATOR,
-      { label: m.desktop_services({}, language), role: "services" },
+      item(m.desktop_services, "services"),
       SEPARATOR,
       { label: m.desktop_hide(name, language), role: "hide" },
-      { label: m.desktop_hide_others({}, language), role: "hideOthers" },
-      { label: m.desktop_show_all({}, language), role: "unhide" },
+      item(m.desktop_hide_others, "hideOthers"),
+      item(m.desktop_show_all, "unhide"),
       SEPARATOR,
       quit,
     ],
@@ -33,54 +38,43 @@ export const setMenu = (locale: Locale) => {
     {
       label: m.desktop_file({}, language),
       submenu: [
-        { label: m.desktop_close_window({}, language), role: "close" },
+        item(m.desktop_close_window, "close"),
         ...(isMac ? [] : [SEPARATOR, quit]),
       ],
     },
     {
       label: m.desktop_edit({}, language),
       submenu: [
-        { label: m.desktop_undo({}, language), role: "undo" },
-        { label: m.desktop_redo({}, language), role: "redo" },
+        item(m.desktop_undo, "undo"),
+        item(m.desktop_redo, "redo"),
         SEPARATOR,
-        { label: m.desktop_cut({}, language), role: "cut" },
-        { label: m.desktop_copy({}, language), role: "copy" },
-        { label: m.desktop_paste({}, language), role: "paste" },
-        {
-          label: m.desktop_paste_plain({}, language),
-          role: "pasteAndMatchStyle",
-        },
-        { label: m.desktop_select_all({}, language), role: "selectAll" },
+        item(m.desktop_cut, "cut"),
+        item(m.desktop_copy, "copy"),
+        item(m.desktop_paste, "paste"),
+        item(m.desktop_paste_plain, "pasteAndMatchStyle"),
+        item(m.desktop_select_all, "selectAll"),
       ],
     },
     {
       label: m.desktop_view({}, language),
       submenu: [
-        { label: m.desktop_reload({}, language), role: "reload" },
-        { label: m.desktop_dev_tools({}, language), role: "toggleDevTools" },
+        item(m.desktop_reload, "reload"),
+        item(m.desktop_dev_tools, "toggleDevTools"),
         SEPARATOR,
-        { label: m.desktop_zoom_reset({}, language), role: "resetZoom" },
-        { label: m.desktop_zoom_in({}, language), role: "zoomIn" },
-        { label: m.desktop_zoom_out({}, language), role: "zoomOut" },
+        item(m.desktop_zoom_reset, "resetZoom"),
+        item(m.desktop_zoom_in, "zoomIn"),
+        item(m.desktop_zoom_out, "zoomOut"),
         SEPARATOR,
-        {
-          label: m.desktop_full_screen({}, language),
-          role: "togglefullscreen",
-        },
+        item(m.desktop_full_screen, "togglefullscreen"),
       ],
     },
     {
       label: m.desktop_window({}, language),
       role: "window",
       submenu: [
-        { label: m.desktop_minimize({}, language), role: "minimize" },
-        { label: m.desktop_zoom({}, language), role: "zoom" },
-        ...(isMac
-          ? [
-              SEPARATOR,
-              { label: m.desktop_front({}, language), role: "front" } as const,
-            ]
-          : []),
+        item(m.desktop_minimize, "minimize"),
+        item(m.desktop_zoom, "zoom"),
+        ...(isMac ? [SEPARATOR, item(m.desktop_front, "front")] : []),
       ],
     },
   ];

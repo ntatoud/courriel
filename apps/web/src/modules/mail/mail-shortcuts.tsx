@@ -13,13 +13,19 @@ import { useTriage } from "#/modules/mail/triage-context.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 import { appHotkeys } from "#/modules/shortcuts/app-hotkeys.ts";
 
-const useActShortcuts = (openId: string | null) => {
-  const account = useAccount();
-  const { act, folder, isOffline, query, selected } = useTriage();
+const useConversations = () => {
+  const { folder, query } = useTriage();
 
-  const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(account, folder, query, useGrouped())
+  const { data = [] } = useInfiniteQuery(
+    conversationsQuery(useAccount(), folder, query, useGrouped())
   );
+
+  return data;
+};
+
+const useActShortcuts = (openId: string | null) => {
+  const { act, folder, isOffline, selected } = useTriage();
+  const conversations = useConversations();
 
   const targets = conversations.filter(({ id }) =>
     selected.size > 0 ? selected.has(id) : id === openId
@@ -62,12 +68,9 @@ const useActShortcuts = (openId: string | null) => {
 
 const useMoveShortcuts = (openId: string | null) => {
   const account = useAccount();
-  const { folder, query, select, selected, undoLast } = useTriage();
+  const { folder, select, selected, undoLast } = useTriage();
   const navigate = useNavigate();
-
-  const { data: conversations = [] } = useInfiniteQuery(
-    conversationsQuery(account, folder, query, useGrouped())
-  );
+  const conversations = useConversations();
 
   const at = conversations.findIndex(({ id }) => id === openId);
 

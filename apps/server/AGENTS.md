@@ -11,7 +11,7 @@ src/modules/<name>/
   index.ts           <Name>Module, the Layer of its endpoints
   lib/               hidden: only the module's own files import it
     service.ts         the service, a Context.Service, its type inferred from its make
-    handlers.ts        thin handlers that call the service
+    handlers.ts        thin handlers
   index.test.ts      tests through the endpoints
 ```
 
@@ -19,7 +19,7 @@ To add one, copy `src/modules/system`:
 
 1. In `packages/contracts/src/<name>/`: the schemas and the `HttpApiGroup`, `.add`ed in `packages/contracts/src/api.ts`. An error an endpoint declares is a `Schema.TaggedStruct` with its status set on the endpoint. Paths are relative; `/api` is the `Api` prefix.
 2. `lib/service.ts`, when the module holds logic: write `Context.Service<X>()(id, { make })` and type the parameters inline in `make`, never an interface beside it (`courriel/inferred-services`).
-3. `lib/handlers.ts`: one handler per endpoint, calling the service.
+3. `lib/handlers.ts`: one thin handler per endpoint.
 4. `index.ts`: export `<Name>Module`, the handlers with the service's Layer provided, and add it to `ApiRoutes` in `src/app.ts`.
 5. `index.test.ts`: `const handler = testApp()` from `#/test/harness.ts`, with plain `Request`s. Test the module at its endpoints, never its `lib/`. `courriel/prefer-shared-helpers` refuses `HttpRouter.toWebHandler` in a test and a local declaration under a helper's name.
 

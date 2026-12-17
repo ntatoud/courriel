@@ -46,10 +46,8 @@ const colors = [
 const ignore = constVoid;
 
 export function ColorForm({
-  control,
   onSubmit = ignore,
 }: Readonly<{
-  control: "Select" | "Combobox";
   onSubmit?: (color: string) => void;
 }>) {
   const form = useAppForm({
@@ -63,12 +61,7 @@ export function ColorForm({
     return (
       <field.Root>
         <field.Label>Color</field.Label>
-        {control === "Select" && (
-          <field.Select options={colors} placeholder="Choose a color" />
-        )}
-        {control === "Combobox" && (
-          <field.Combobox options={colors} placeholder="Search a color" />
-        )}
+        <field.Select options={colors} placeholder="Choose a color" />
         <field.Description>Your favorite.</field.Description>
       </field.Root>
     );
@@ -84,13 +77,11 @@ export function ColorForm({
   );
 }
 
-/** A form of a color that may stay empty: `field.Select` offers "No color", `field.Combobox` a Clear button. */
+/** A form of a color that may stay empty: `field.Select` offers "No color". */
 export function OptionalColorForm({
-  control,
   initial = "",
   onSubmit,
 }: Readonly<{
-  control: "Select" | "Combobox";
   initial?: string;
   onSubmit: (color: string | null) => void;
 }>) {
@@ -105,20 +96,11 @@ export function OptionalColorForm({
     return (
       <field.Root>
         <field.Label>Color</field.Label>
-        {control === "Select" && (
-          <field.Select
-            options={colors}
-            placeholder="Choose a color"
-            noneLabel="No color"
-          />
-        )}
-        {control === "Combobox" && (
-          <field.Combobox
-            options={colors}
-            placeholder="Search a color"
-            clearable
-          />
-        )}
+        <field.Select
+          options={colors}
+          placeholder="Choose a color"
+          noneLabel="No color"
+        />
       </field.Root>
     );
   }

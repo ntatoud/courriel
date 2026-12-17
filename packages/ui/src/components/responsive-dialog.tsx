@@ -1,7 +1,6 @@
 "use client";
 
 import type { DrawerContentState } from "@ui-sdk/react/drawer";
-import { cn } from "cn";
 import { createContext, use } from "react";
 import type { ComponentProps, PointerEvent, ReactNode } from "react";
 
@@ -12,7 +11,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@courriel/ui/dialog";
 import {
   Drawer,
@@ -21,7 +19,6 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-  DrawerTrigger,
   useDrawerController,
 } from "@courriel/ui/drawer";
 import type { DrawerController } from "@courriel/ui/drawer";
@@ -98,12 +95,7 @@ type ResponsiveDialogContentState<Payload> = Pick<
   "open" | "payload"
 >;
 
-/**
- * `size` reaches the drawer only: a dialog on a laptop has room. A function child gets the `payload` the
- * controller opened it with.
- */
 function ResponsiveDialogContent<Payload = unknown>({
-  size,
   className,
   children,
 }: {
@@ -111,7 +103,6 @@ function ResponsiveDialogContent<Payload = unknown>({
   children?:
     | ReactNode
     | ((state: ResponsiveDialogContentState<Payload>) => ReactNode);
-  size?: "default" | "tall" | undefined;
 }) {
   const onBackdropPointerDown = dismissPastExit(use(Dismiss));
 
@@ -119,7 +110,6 @@ function ResponsiveDialogContent<Payload = unknown>({
     <DrawerContent<Payload>
       className={className}
       onBackdropPointerDown={onBackdropPointerDown}
-      size={size}
     >
       {children}
     </DrawerContent>
@@ -149,23 +139,11 @@ function ResponsiveDialogFooter(props: ComponentProps<"div">) {
   );
 }
 
-const titleSizes = {
-  default: undefined,
-  lg: "text-xl leading-snug font-bold tracking-tight break-words",
-};
-
-/** @systomic-allow className layout */
-function ResponsiveDialogTitle({
-  className,
-  size = "default",
-  ...props
-}: PartProps & { size?: keyof typeof titleSizes | undefined }) {
-  const classes = cn(titleSizes[size], className);
-
+function ResponsiveDialogTitle(props: PartProps) {
   return use(AsDrawer) ? (
-    <DrawerTitle className={classes} {...props} />
+    <DrawerTitle {...props} />
   ) : (
-    <DialogTitle className={classes} {...props} />
+    <DialogTitle {...props} />
   );
 }
 
@@ -175,25 +153,6 @@ function ResponsiveDialogDescription(props: PartProps) {
   ) : (
     <DialogDescription {...props} />
   );
-}
-
-/**
- * Opens the dialog of `controller` with `payload`. Placed inside another
- * dialog, it stacks the new one on top, so closing it goes back to the first.
- */
-function ResponsiveDialogTrigger<Payload>({
-  children,
-  ...options
-}: {
-  className: string;
-  children?: ReactNode;
-  controller: ResponsiveDialogController<Payload>;
-  disabled?: boolean;
-  payload?: Payload;
-}) {
-  const Trigger = useIsMobile() ? DrawerTrigger : DialogTrigger;
-
-  return <Trigger {...options}>{children}</Trigger>;
 }
 
 /** A drawer's controller, which a dialog takes too: the one the dialog is created with keeps working across sizes. */
@@ -208,8 +167,5 @@ export {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
   useResponsiveDialogController,
 };
-
-export type { ResponsiveDialogController };

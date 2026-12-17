@@ -1,7 +1,6 @@
 import { RiCheckLine, RiSubtractLine } from "@remixicon/react";
 import {
   Checkbox as CheckboxPrimitive,
-  CheckboxGroup as CheckboxGroupPrimitive,
   CheckboxIndicator,
 } from "@ui-sdk/react/checkbox";
 import { cn } from "cn";
@@ -24,7 +23,7 @@ function Checkbox({
   return (
     <CheckboxPrimitive
       className={cn(
-        "peer bg-input/90 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary group-has-[:focus-visible]/field-label:data-indeterminate:border-primary dark:data-checked:bg-primary dark:data-indeterminate:bg-primary rounded-check relative flex size-4 shrink-0 items-center justify-center border border-transparent transition-shadow outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:not-data-indeterminate:border-transparent after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 aria-invalid:ring-3 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "peer bg-input/90 focus-visible:border-ring focus-visible:ring-ring/30 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-checked:bg-primary dark:data-indeterminate:bg-primary rounded-check relative flex size-4 shrink-0 items-center justify-center border border-transparent transition-shadow outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 aria-invalid:ring-3 data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}
       {...props}
@@ -36,18 +35,4 @@ function Checkbox({
   );
 }
 
-function CheckboxGroup({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof CheckboxGroupPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <CheckboxGroupPrimitive
-      className={cn("flex flex-col gap-3", className)}
-      {...props}
-    />
-  );
-}
-
-export { Checkbox, CheckboxGroup };
+export { Checkbox };

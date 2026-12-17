@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 
+import { connectedCookie, MAIL } from "#/test/connect.ts";
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import { fakeInternet } from "#/test/fake-internet.ts";
 import type { Seed } from "#/test/gmail/store.ts";
@@ -14,7 +15,6 @@ const decodeList = Schema.decodeUnknownSync(ConversationList);
 
 const internet = await fakeInternet();
 
-const MAIL = "http://localhost/api/mail";
 const ADA = "ada@example.com";
 const WORK = "ada@engines.example";
 const PASSWORD = "abcdefghijklmnop";
@@ -56,19 +56,11 @@ const open = async (headers: readonly string[], place?: Seed["place"]) => {
 
   const handler = testApp({ ...gmail.env, ...internet.env });
 
-  const connect = async (email: string) => {
-    const connected = await handler(
-      new Request(`${MAIL}/accounts`, {
-        body: JSON.stringify({ appPassword: PASSWORD, email }),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      })
-    );
-
-    return connected.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-  };
-
-  const cookies = await Promise.all([ADA, WORK].map(connect));
+  const cookies = await Promise.all(
+    [ADA, WORK].map(
+      async (email) => await connectedCookie(handler, email, PASSWORD)
+    )
+  );
 
   const ask = async (path: string, account: string, method = "GET") =>
     await handler(

@@ -9,6 +9,7 @@ import { api } from "#/lib/api.ts";
 import type { Change } from "#/modules/mail/mail-act.ts";
 import { showChange } from "#/modules/mail/mail-cache.ts";
 import {
+  accountConversationsKey,
   conversationsKey,
   foldersKey,
   isLoaded,
@@ -29,10 +30,7 @@ export const useSendChanges = (account: string) => {
   const scope = `mail ${account}`;
   const folders = foldersKey(account);
 
-  const conversations = api.mail.conversations.key({
-    input: { query: { account } },
-    type: "query",
-  });
+  const conversations = accountConversationsKey(account);
 
   const listsWhere = (
     predicate: (query: Query) => boolean,

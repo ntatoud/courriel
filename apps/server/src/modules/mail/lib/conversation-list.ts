@@ -26,15 +26,13 @@ import {
   scan,
   survey,
 } from "#/modules/mail/lib/scan.ts";
-import type { Wanted } from "#/modules/mail/lib/scan.ts";
+import type { Found, Wanted } from "#/modules/mail/lib/scan.ts";
 import { readSnippets } from "#/modules/mail/lib/snippet.ts";
 
 const CONVERSATIONS_PER_PAGE = 40;
 
 export const uidsOf = async (client: ImapFlow, ids: readonly string[]) =>
   done(await client.search(ofThreads(ids), { uid: true }));
-
-type Found = Awaited<ReturnType<typeof scan>>["found"];
 
 const unreadFoldersOf = (
   unread: readonly FetchMessageObject[],

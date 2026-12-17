@@ -10,8 +10,13 @@ import {
 } from "@courriel/ui/menu";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
-import { namedColors, noColorName } from "#/modules/mail/label-color-names.ts";
-import { setLabelColor, useLabelColors } from "#/modules/mail/label-colors.ts";
+import {
+  LABEL_COLORS,
+  namedColors,
+  noColorName,
+  setLabelColor,
+  useLabelColors,
+} from "#/modules/mail/label-colors.ts";
 import { LabelSwatch } from "#/modules/mail/label-swatch.tsx";
 
 const NONE = "none";
@@ -27,8 +32,11 @@ export const LabelColorItems = ({ label }: { readonly label: string }) => {
       <MenuSubContent className="w-64 max-w-(--available-width)">
         <MenuRadioGroup
           onValueChange={(value) => {
-            const chosen = colors.find(({ color }) => color === value);
-            setLabelColor(account, label, chosen?.color ?? null);
+            setLabelColor(
+              account,
+              label,
+              LABEL_COLORS.find((color) => color === value) ?? null
+            );
           }}
           value={ownColor(label) ?? NONE}
         >

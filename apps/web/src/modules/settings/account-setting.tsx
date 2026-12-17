@@ -88,7 +88,7 @@ export const AccountSetting = ({
         {isRefused ? (
           <Link
             aria-label={m.accounts_reconnect_of({ email })}
-            className={buttonVariants({ variant: "default" })}
+            className={buttonVariants()}
             search={{ account: email }}
             to="/connect"
           >

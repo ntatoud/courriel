@@ -1,7 +1,6 @@
 import { RiArrowLeftLine, RiRefreshLine, RiSearchLine } from "@remixicon/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
 import { categoryOf } from "@courriel/contracts/mail/category";
 import { m } from "@courriel/i18n/messages";
@@ -15,6 +14,7 @@ import { ConversationListSkeleton } from "#/modules/mail/conversation-list-skele
 import { ConversationRow } from "#/modules/mail/conversation-row.tsx";
 import { byDay, dayName } from "#/modules/mail/day.ts";
 import { folderIcon, folderName } from "#/modules/mail/folder-look.tsx";
+import { FoldersButton } from "#/modules/mail/folders-button.tsx";
 import { GroupRow } from "#/modules/mail/group-row.tsx";
 import { entriesQuery } from "#/modules/mail/mail-queries.ts";
 import type {
@@ -98,7 +98,6 @@ const Days = ({
           ) : (
             <ConversationRow
               conversation={conversation}
-
               folder={folder}
               key={conversation.id}
               isSelected={selected.has(conversation.id)}
@@ -127,11 +126,9 @@ const between = (ids: readonly string[], one: string, other: string) => {
 
 export const ConversationList = ({
   folder,
-  menu,
   search,
 }: {
   readonly folder: string;
-  readonly menu: ReactNode;
   readonly search: typeof MailSearch.Type;
 }) => {
   const account = useAccount();
@@ -172,7 +169,7 @@ export const ConversationList = ({
             <SelectionBar conversations={conversationsOf(query.data)} />
           ) : (
             <>
-              {menu}
+              <FoldersButton />
               {categoryOf(folder) === null ? null : <BackToInbox />}
               <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
                 {folderName(folder)}

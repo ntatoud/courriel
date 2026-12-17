@@ -13,11 +13,9 @@ const ignore = constVoid;
 
 export function NameForm({
   onSubmit = ignore,
-  size = "md",
   labelClassName,
 }: Readonly<{
   onSubmit?: () => void | Promise<void>;
-  size?: "sm" | "md" | "lg";
   labelClassName?: string;
 }>) {
   const form = useAppForm({
@@ -27,7 +25,7 @@ export function NameForm({
 
   function renderName(field: FieldComponents) {
     return (
-      <field.Root size={size}>
+      <field.Root>
         <field.Label className={labelClassName}>Name</field.Label>
         <field.Text />
       </field.Root>
@@ -38,7 +36,7 @@ export function NameForm({
     <form.AppForm>
       <form.Root className="flex w-80 flex-col gap-2 p-4">
         <form.AppField name="name">{renderName}</form.AppField>
-        <form.SubmitButton size={size}>Save</form.SubmitButton>
+        <form.SubmitButton>Save</form.SubmitButton>
       </form.Root>
     </form.AppForm>
   );

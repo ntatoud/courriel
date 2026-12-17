@@ -5,14 +5,6 @@ import type { SchemaIssue } from "effect";
 
 import type { MessageParams } from "@courriel/i18n/resolve-message";
 
-interface SchemaFormOptions<Values, Decoded> {
-  readonly defaultValues: Values;
-  readonly validationLogic: ReturnType<typeof revalidateLogic>;
-  readonly validators: {
-    readonly onDynamic: StandardSchemaV1<Values, Decoded>;
-  };
-}
-
 const MessageAnnotations = Schema.Struct({
   message: Schema.String,
   messageParams: Schema.optional(
@@ -84,5 +76,3 @@ export function schemaFormOptions<Values, Decoded>(
     validators: { onDynamic: validator },
   });
 }
-
-export type { SchemaFormOptions };

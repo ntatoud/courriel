@@ -1,12 +1,13 @@
 import path from "node:path";
 
-import { app, net, protocol, session } from "electron";
+import { app, dialog, net, protocol, session } from "electron";
 
+import { AGENTS_COOKIE } from "@courriel/contracts/agents";
+import { m } from "@courriel/i18n/messages";
 import type { Locale } from "@courriel/i18n/runtime";
 
 import { agentsDoor } from "#/agents/agents-door.ts";
 import { askUser } from "#/agents/ask-user.ts";
-import { keepAgentsOut } from "#/agents/keep-agents-out.ts";
 import { pageCookies } from "#/cookies.ts";
 import { takeDevIdentity } from "#/dev-identity.ts";
 import { setMenu } from "#/menu.ts";
@@ -50,6 +51,15 @@ const askDevServer = async (request: Request) => {
   return await fetch(new Request(request, { headers }));
 };
 
+const keepAgentsOut = async (locale: Locale) => {
+  await session.defaultSession.cookies.remove(origin, AGENTS_COOKIE);
+  await dialog.showMessageBox({
+    detail: m.desktop_agents_failed_detail({}, { locale }),
+    message: m.desktop_agents_failed({}, { locale }),
+    type: "error",
+  });
+};
+
 const PAGE_MAY = new Set(["clipboard-sanitized-write", "notifications"]);
 
 const start = async () => {
@@ -80,7 +90,7 @@ const start = async () => {
     onAgents: (areIn) => {
       agents.set(areIn).catch(async () => {
         if (areIn) {
-          await keepAgentsOut(origin, shown);
+          await keepAgentsOut(shown);
         }
       });
     },

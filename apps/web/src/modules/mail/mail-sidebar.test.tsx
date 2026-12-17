@@ -48,6 +48,25 @@ describe(MailSidebar, () => {
       .toContain("Work%2FBills");
   });
 
+  it("opens in full on a phone, even once collapsed, and does not collapse there", async () => {
+    await stubMail();
+    await renderMail();
+    await userEvent.click(collapse);
+    await expect.element(expand).toBeVisible();
+
+    await page.viewport(390, 800);
+    await userEvent.click(button("Open the folders"));
+    const drawer = page.getByRole("dialog", { name: "Folders" });
+
+    await expect
+      .element(drawer.getByRole("link", { name: "Bills" }))
+      .toBeVisible();
+    expect(
+      drawer.getByRole("button", { name: /the sidebar$/u }).elements()
+    ).toStrictEqual([]);
+    expect(drawer.getByRole("separator").elements()).toStrictEqual([]);
+  });
+
   it("turns on Mod+B once however long it is held, and leaves it to the message being written", async () => {
     await stubMail();
     await renderMail();

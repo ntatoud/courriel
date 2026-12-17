@@ -97,7 +97,7 @@ export const forgetLabelColors = (account: string) => {
   keep(entriesOf(read()).filter(({ email }) => email !== account));
 };
 
-export const groupOf = (label: string) => {
+const groupOf = (label: string) => {
   const end = label.lastIndexOf("/");
 
   return end === -1 ? null : label.slice(0, end);
@@ -130,3 +130,29 @@ export const useLabelColors = () => {
     shownColor: (label: string) => shownColor(colors, label),
   };
 };
+
+const NAMES: Readonly<Record<LabelColor, () => string>> = {
+  blue: m.mail_label_color_blue,
+  green: m.mail_label_color_green,
+  orange: m.mail_label_color_orange,
+  pink: m.mail_label_color_pink,
+  purple: m.mail_label_color_purple,
+  red: m.mail_label_color_red,
+  teal: m.mail_label_color_teal,
+  yellow: m.mail_label_color_yellow,
+};
+
+/** What a label without a color of its own looks like: the label it is under, when that one shows a color. */
+export const noColorName = (
+  label: string,
+  colorOf: (label: string) => LabelColor | null
+) => {
+  const group = groupOf(label);
+
+  return group === null || colorOf(group) === null
+    ? m.mail_label_color_none()
+    : m.mail_label_color_inherited({ name: group });
+};
+
+export const namedColors = () =>
+  LABEL_COLORS.map((color) => ({ color, name: NAMES[color]() }));

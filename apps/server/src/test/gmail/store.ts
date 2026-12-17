@@ -239,10 +239,8 @@ export const mailStore = (
     add,
     addLabel,
     isBlindTo: (header: string) => header.toLowerCase() === blindTo,
-    labels,
     list: () =>
       paths().map((path) => ({ path, role: SYSTEM.get(path)?.role ?? null })),
-    messages,
     messagesIn: (path: string) => {
       const index = paths().indexOf(path);
       const holds = SYSTEM.get(path)?.holds ?? labelled(path);

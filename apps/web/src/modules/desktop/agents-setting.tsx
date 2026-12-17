@@ -5,9 +5,9 @@ import { AGENT_SERVER_COOKIE } from "@courriel/contracts/agents";
 import { m } from "@courriel/i18n/messages";
 import { Button } from "@courriel/ui/button";
 import { usePreference } from "@courriel/ui/preferences";
-import { Switch } from "@courriel/ui/switch";
 import { toast } from "@courriel/ui/toast";
 
+import { PreferenceSwitch } from "#/modules/preferences/preference-switch.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 
@@ -81,12 +81,7 @@ export const AgentsSetting = () => {
         description={m.agents_description()}
         label={m.agents_label()}
       >
-        <Switch
-          checked={value === "on"}
-          onCheckedChange={(isOn) => {
-            agents.set(isOn ? "on" : "off");
-          }}
-        />
+        <PreferenceSwitch preference={agents} />
       </SettingsRow>
       {value === "on" && server !== null
         ? AGENTS.map(({ add, name }) => (

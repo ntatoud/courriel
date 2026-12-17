@@ -113,11 +113,8 @@ function useDebouncedSearch({
   return { attach, search, searched, timer, type };
 }
 
-const ClearSearchButton = ({ label }: { label: string }) => (
-  <InputClear
-    render={<InputGroupButton size="icon-xs" className="mr-1" />}
-    aria-label={label}
-  >
+const ClearSearchButton = () => (
+  <InputClear render={<InputGroupButton />} aria-label={m.ui_clear_search()}>
     <RiCloseLine aria-hidden="true" />
   </InputClear>
 );
@@ -130,8 +127,6 @@ type SearchInputProps = Omit<
   defaultValue?: string;
   onSearch: (search: string) => void;
   delay?: number;
-  size?: ComponentProps<typeof InputGroup>["size"];
-  clearLabel?: string;
 };
 
 /**
@@ -144,9 +139,7 @@ function SearchInput({
   defaultValue = "",
   onSearch,
   delay = 300,
-  size = "md",
   className,
-  clearLabel = m.ui_clear_search(),
   onValueChange,
   onKeyDown,
   onBlur,
@@ -173,7 +166,7 @@ function SearchInput({
   }, [defaultValue, searched, timer]);
 
   return (
-    <InputGroup size={size} className={className}>
+    <InputGroup className={className}>
       <InputGroupAddon>
         <RiSearchLine aria-hidden="true" />
       </InputGroupAddon>
@@ -192,7 +185,7 @@ function SearchInput({
         className="[&::-webkit-search-cancel-button]:appearance-none"
         {...props}
       />
-      <ClearSearchButton label={clearLabel} />
+      <ClearSearchButton />
     </InputGroup>
   );
 }

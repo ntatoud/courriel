@@ -26,6 +26,7 @@ export const ImageViewer = ({
   const [id, setId] = useState(initialId);
   const at = images.findIndex((image) => image.id === id);
   const image = images[at];
+  const hasMany = images.length > 1;
 
   const step = (by: -1 | 1) => () => {
     setId(images.at((at + by) % images.length)?.id ?? id);
@@ -36,7 +37,7 @@ export const ImageViewer = ({
       { callback: step(-1), hotkey: "ArrowLeft" },
       { callback: step(1), hotkey: "ArrowRight" },
     ],
-    { enabled: images.length > 1 }
+    { enabled: hasMany }
   );
 
   if (image === undefined) {
@@ -54,7 +55,7 @@ export const ImageViewer = ({
           </DialogTitle>
           <p className="text-muted-foreground flex gap-2 text-xs tabular-nums">
             <span>{formatFileSize(size)}</span>
-            {images.length > 1 ? (
+            {hasMany ? (
               <span>
                 {m.attachments_position({
                   index: at + 1,
@@ -89,7 +90,7 @@ export const ImageViewer = ({
             source={source}
           />
         </div>
-        {images.length > 1 ? (
+        {hasMany ? (
           <div className="flex gap-2">
             <Button
               aria-label={m.attachments_previous()}

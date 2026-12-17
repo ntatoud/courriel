@@ -1,3 +1,5 @@
+import { Number as Num } from "effect";
+
 import type { Correspondent } from "@courriel/contracts/mail/correspondent";
 import { m } from "@courriel/i18n/messages";
 
@@ -11,15 +13,10 @@ export const isAddress = ({ address }: typeof Correspondent.Type) =>
   ADDRESS.test(address);
 
 /** Gmail sends 25 MB of files, no more. */
-export const tooHeavy = ({ files, forwarded }: Draft) => {
-  let bytes = 0;
-
-  for (const { size } of [...files.map(({ file }) => file), ...forwarded]) {
-    bytes += size;
-  }
-
-  return bytes > MAX_BYTES;
-};
+export const tooHeavy = ({ files, forwarded }: Draft) =>
+  Num.sumAll(
+    [...files.map(({ file }) => file), ...forwarded].map(({ size }) => size)
+  ) > MAX_BYTES;
 
 /** Why the message cannot go yet, in words; `null` when it can. */
 export const refusalOf = ({ bcc, cc, to }: Draft) => {

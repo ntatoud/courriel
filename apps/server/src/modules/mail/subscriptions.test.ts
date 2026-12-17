@@ -5,6 +5,7 @@ import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 import { SubscriptionList } from "@courriel/contracts/mail/subscription-list";
 
+import { connectedCookie, MAIL } from "#/test/connect.ts";
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import { fakeInternet } from "#/test/fake-internet.ts";
 import type { Quirks, Seed } from "#/test/gmail/store.ts";
@@ -15,7 +16,6 @@ const decodeMail = Schema.decodeUnknownSync(ConversationList);
 
 const internet = await fakeInternet();
 
-const MAIL = "http://localhost/api/mail";
 const ADA = "ada@example.com";
 const WORK = "ada@engines.example";
 const PASSWORD = "abcdefghijklmnop";
@@ -46,10 +46,6 @@ const letter = (
     ),
     ...seed,
   }) satisfies Seed;
-
-type Payload =
-  | typeof SubscriptionEnd.Type
-  | { readonly appPassword: string; readonly email: string };
 
 const copies = (count: number, make: (index: number) => Seed) =>
   Array.from({ length: count }, (_, index) => make(index));
@@ -94,30 +90,25 @@ const open = async (
 
   const handler = testApp({ ...gmail.env, ...internet.env });
 
-  const send = async (path: string, cookie: string, body?: Payload) =>
+  const cookies = await Promise.all(
+    [ADA, WORK].map(
+      async (email) => await connectedCookie(handler, email, PASSWORD)
+    )
+  );
+
+  const ask = async (path: string, body?: typeof SubscriptionEnd.Type) =>
     await handler(
       new Request(`${MAIL}/${path}`, {
-        headers: { "content-type": "application/json", cookie },
+        headers: {
+          "content-type": "application/json",
+          cookie: cookies.join("; "),
+        },
         ...(body !== undefined && {
           body: JSON.stringify(body),
           method: "POST",
         }),
       })
     );
-
-  const cookies = await Promise.all(
-    [ADA, WORK].map(async (email) => {
-      const connected = await send("accounts", "", {
-        appPassword: PASSWORD,
-        email,
-      });
-
-      return connected.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-    })
-  );
-
-  const ask = async (path: string, body?: Payload) =>
-    await send(path, cookies.join("; "), body);
 
   internet.posted();
 

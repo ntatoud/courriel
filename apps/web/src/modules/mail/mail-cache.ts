@@ -15,7 +15,6 @@ import {
   labelOf,
 } from "@courriel/contracts/mail/folder";
 
-import { api } from "#/lib/api.ts";
 import { emptyLabel, expectLabels } from "#/modules/mail/expected-labels.ts";
 import {
   pagesWithoutHidden,
@@ -27,7 +26,11 @@ import { folderAfter } from "#/modules/mail/label-folder.ts";
 import { lastReceivedOf, lastSentOf } from "#/modules/mail/last-sent.ts";
 import { isApart } from "#/modules/mail/mail-act.ts";
 import type { Change, GroupAct } from "#/modules/mail/mail-act.ts";
-import { conversationsKey, foldersKey } from "#/modules/mail/mail-queries.ts";
+import {
+  accountConversationsKey,
+  conversationsKey,
+  foldersKey,
+} from "#/modules/mail/mail-queries.ts";
 import { redrawMail } from "#/modules/mail/redraw-mail.ts";
 
 type Action = Change["action"];
@@ -272,10 +275,7 @@ export const knownConversations = (
   const found = new Map<string, ConversationSummary>();
 
   for (const [, pages] of queryClient.getQueriesData<Pages>({
-    queryKey: api.mail.conversations.key({
-      input: { query: { account } },
-      type: "query",
-    }),
+    queryKey: accountConversationsKey(account),
   })) {
     for (const { conversations } of pages?.pages ?? []) {
       for (const conversation of conversations) {

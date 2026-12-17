@@ -3,7 +3,7 @@
  * `vpr tolerated`. Fix a finding before you list it; a new entry needs its
  * reason in the suppression and a reviewer's eye. Only a human raises `LIMIT`.
  */
-export const LIMIT = 17;
+export const LIMIT = 15;
 
 export const TOLERATED = {
   "apps/web/src/modules/preferences/preferences-provider.tsx": {
@@ -24,12 +24,6 @@ export const TOLERATED = {
   },
   "packages/effect-query/src/procedure.ts": {
     "typescript/no-unsafe-type-assertion": 2,
-  },
-  "packages/form/src/form-label.tsx": {
-    "shadcn/require-static-classes": 1,
-  },
-  "packages/form/src/form-select-field.tsx": {
-    "shadcn/require-static-classes": 1,
   },
   "packages/form/src/schema-form-options.ts": {
     "typescript/promise-function-async": 1,

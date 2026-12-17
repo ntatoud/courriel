@@ -322,24 +322,19 @@ const readable = (node: JSONContent, parent = "doc"): JSONContent => {
     return isWhole(node, plain) ? plain : writtenBlock(node, parent, true);
   }
 
-  // WARNING: `---` right under the words of a list item makes a heading of them.
-  if (node.type === "listItem") {
-    return {
-      ...node,
-      content: node.content?.map((child) =>
-        child.type === "horizontalRule"
-          ? { content: [textNode(RULE)], type: "paragraph" }
-          : readable(child, node.type)
-      ),
-    };
+  if (node.content === undefined) {
+    return node;
   }
 
-  return node.content === undefined
-    ? node
-    : {
-        ...node,
-        content: node.content.map((child) => readable(child, node.type)),
-      };
+  // WARNING: `---` right under the words of a list item makes a heading of them.
+  return {
+    ...node,
+    content: node.content.map((child) =>
+      node.type === "listItem" && child.type === "horizontalRule"
+        ? { content: [textNode(RULE)], type: "paragraph" }
+        : readable(child, node.type)
+    ),
+  };
 };
 
 const NAME = "image-";

@@ -47,8 +47,7 @@ const ImageTile = ({
   readonly controller: DialogController;
   readonly image: AttachedFile;
 }) => {
-  const isHere = source instanceof File;
-  const [isWanted, setIsWanted] = useState(isHere);
+  const [isWanted, setIsWanted] = useState(source instanceof File);
   const isAwaited = !isWanted && size <= MAX_UNASKED_BYTES;
 
   const want = () => {

@@ -1,9 +1,8 @@
 import type { Category } from "@courriel/contracts/mail/category";
 import { CATEGORIES } from "@courriel/contracts/mail/category";
 import { m } from "@courriel/i18n/messages";
-import { usePreference } from "@courriel/ui/preferences";
-import { Switch } from "@courriel/ui/switch";
 
+import { PreferenceSwitch } from "#/modules/preferences/preference-switch.tsx";
 import { usePreferences } from "#/modules/preferences/preferences-provider.tsx";
 import { SettingsRow } from "#/modules/settings/settings-row.tsx";
 
@@ -31,27 +30,16 @@ const WORDS: Readonly<
   },
 };
 
-const CategorySwitch = ({ category }: { readonly category: Category }) => {
-  const preference = usePreferences().categories[category];
-  const { value } = usePreference(preference);
+export const CategoriesSetting = () => {
+  const { categories } = usePreferences();
 
-  return (
-    <Switch
-      checked={value === "on"}
-      onCheckedChange={(isOn) => {
-        preference.set(isOn ? "on" : "off");
-      }}
-    />
-  );
-};
-
-export const CategoriesSetting = () =>
-  CATEGORIES.map((category) => (
+  return CATEGORIES.map((category) => (
     <SettingsRow
       description={WORDS[category].description()}
       key={category}
       label={WORDS[category].label()}
     >
-      <CategorySwitch category={category} />
+      <PreferenceSwitch preference={categories[category]} />
     </SettingsRow>
   ));
+};

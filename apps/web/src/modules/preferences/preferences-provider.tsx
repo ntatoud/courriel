@@ -11,12 +11,12 @@ import {
   createAccentPreference,
   createCornersPreference,
 } from "#/modules/preferences/look-preferences.ts";
-import { createShortcutsPreference } from "#/modules/preferences/shortcuts-preference.ts";
 import {
   createAgentsPreference,
   createNotificationsPreference,
   createRemoteImagesPreference,
   createSenderPicturesPreference,
+  createShortcutsPreference,
   createSidebarPreference,
 } from "#/modules/preferences/switch-preferences.ts";
 import { createToastPositionPreference } from "#/modules/preferences/toast-position-preference.ts";

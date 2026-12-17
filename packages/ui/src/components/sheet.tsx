@@ -1,21 +1,22 @@
 "use client";
 
+import { RiCloseLine } from "@remixicon/react";
 import {
   DrawerBackdrop as SheetBackdropPrimitive,
+  DrawerClose,
   DrawerContent as SheetContentPrimitive,
-  DrawerDescription as SheetDescriptionPrimitive,
   DrawerTitle as SheetTitlePrimitive,
 } from "@ui-sdk/react/drawer";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
-import { SheetCloseButton } from "#/lib/sheet-close-button.tsx";
+import { m } from "@courriel/i18n/messages";
+import { Button } from "@courriel/ui/button";
 
 /** The drawer slides itself from `side`, a prop of `Sheet`: the content leaves its position and translate to it. */
 function SheetContent({
   className,
   children,
-  showCloseButton = true,
   ...props
 }: Omit<
   ComponentProps<typeof SheetContentPrimitive>,
@@ -23,7 +24,6 @@ function SheetContent({
 > & {
   className?: string | undefined;
   children?: ReactNode;
-  showCloseButton?: boolean;
 }) {
   return (
     <>
@@ -36,29 +36,20 @@ function SheetContent({
         {...props}
       >
         {children}
-        {showCloseButton && <SheetCloseButton />}
+        <DrawerClose
+          render={
+            <Button
+              variant="ghost"
+              className="bg-secondary absolute top-4 right-4"
+              size="icon-sm"
+            />
+          }
+        >
+          <RiCloseLine />
+          <span className="sr-only">{m.ui_close()}</span>
+        </DrawerClose>
       </SheetContentPrimitive>
     </>
-  );
-}
-
-function SheetHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 p-6", className)}
-      {...props}
-    />
-  );
-}
-
-function SheetFooter({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-6", className)}
-      {...props}
-    />
   );
 }
 
@@ -79,21 +70,7 @@ function SheetTitle({
   );
 }
 
-function SheetDescription({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof SheetDescriptionPrimitive>, "className"> & {
-  className?: string | undefined;
-}) {
-  return (
-    <SheetDescriptionPrimitive
-      className={cn("text-muted-foreground text-sm", className)}
-      {...props}
-    />
-  );
-}
-
-export { SheetContent, SheetHeader, SheetFooter, SheetTitle, SheetDescription };
+export { SheetContent, SheetTitle };
 
 export {
   Drawer as Sheet,

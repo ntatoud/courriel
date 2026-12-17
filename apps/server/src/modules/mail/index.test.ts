@@ -7,6 +7,7 @@ import { ConversationList } from "@courriel/contracts/mail/conversation-list";
 import { Folder } from "@courriel/contracts/mail/folder";
 import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
 
+import { MAIL } from "#/test/connect.ts";
 import { fakeGmail } from "#/test/fake-gmail.ts";
 import type { Seed } from "#/test/gmail/store.ts";
 import { testApp } from "#/test/harness.ts";
@@ -35,7 +36,6 @@ const decodeHeld = Schema.decodeUnknownSync(
 
 const decodeList = Schema.decodeUnknownSync(ConversationList);
 
-const MAIL = "http://localhost/api/mail";
 const ACCOUNTS = `${MAIL}/accounts`;
 
 const email = "ada@example.com";

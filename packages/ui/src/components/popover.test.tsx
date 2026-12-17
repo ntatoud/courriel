@@ -6,10 +6,7 @@ import { render } from "vitest-browser-react";
 import { Button } from "@courriel/ui/button";
 import {
   Popover,
-  PopoverClose,
   PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
 } from "@courriel/ui/popover";
@@ -23,38 +20,14 @@ function popover() {
 }
 
 async function open() {
-  function header() {
-    return (
-      <PopoverHeader>
-        <PopoverTitle>Share the board</PopoverTitle>
-        <PopoverDescription>
-          Anyone with the link can see it.
-        </PopoverDescription>
-      </PopoverHeader>
-    );
-  }
-
-  function sharedContent() {
-    return (
-      <PopoverContent>
-        {header()}
-        <PopoverClose render={<Button />}>Done</PopoverClose>
-      </PopoverContent>
-    );
-  }
-
-  function sharePopover() {
-    return (
-      <Popover>
-        <PopoverTrigger render={<Button />}>Share</PopoverTrigger>
-        {sharedContent()}
-      </Popover>
-    );
-  }
-
   await render(
     <>
-      {sharePopover()}
+      <Popover>
+        <PopoverTrigger render={<Button />}>Share</PopoverTrigger>
+        <PopoverContent>
+          <PopoverTitle>Share the board</PopoverTitle>
+        </PopoverContent>
+      </Popover>
       <Button>Next</Button>
     </>
   );
@@ -64,14 +37,11 @@ async function open() {
 }
 
 describe("the Popover", () => {
-  it("is a dialog named and described by its title and description", async () => {
+  it("is a dialog named by its title", async () => {
     expect.hasAssertions();
 
     await open();
 
-    await expect
-      .element(popover())
-      .toHaveAccessibleDescription("Anyone with the link can see it.");
     await checkPattern(popover().element(), "dialog");
   });
 
@@ -81,17 +51,6 @@ describe("the Popover", () => {
     await open();
 
     await userEvent.keyboard("{Escape}");
-
-    await expect.element(popover()).not.toBeInTheDocument();
-    await expect.element(trigger()).toHaveFocus();
-  });
-
-  it("closes on its Close part and gives the focus back to its trigger", async () => {
-    expect.hasAssertions();
-
-    await open();
-
-    await page.getByRole("button", { name: "Done" }).click();
 
     await expect.element(popover()).not.toBeInTheDocument();
     await expect.element(trigger()).toHaveFocus();

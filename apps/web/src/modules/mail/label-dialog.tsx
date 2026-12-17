@@ -23,9 +23,10 @@ import {
 import { api } from "#/lib/api.ts";
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import { ExclusiveKeys } from "#/modules/app/exclusive-keys.tsx";
-import { namedColors, noColorName } from "#/modules/mail/label-color-names.ts";
 import {
   LABEL_COLORS,
+  namedColors,
+  noColorName,
   renameLabelColors,
   setLabelColor,
   useLabelColors,
