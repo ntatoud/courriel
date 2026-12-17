@@ -157,4 +157,66 @@ describe(TriageProvider, () => {
 
     await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
   });
+
+  it("answers and files a conversation from a right-click, without opening it", async () => {
+    const sent = await stubMail();
+    const router = await renderMail();
+
+    await userEvent.click(row(/Lunch/u), { button: "right" });
+    await userEvent.click(page.getByRole("menuitem", { name: "Reply" }));
+    await expect
+      .element(page.getByRole("dialog").getByText("grace@example.com").first())
+      .toBeVisible();
+
+    await userEvent.click(row(/Lunch/u), { button: "right" });
+    await userEvent.click(page.getByRole("menuitem", { name: "Move to" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Work/Bills" }));
+
+    await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`${MAILBOX}/inbox`);
+    await expect
+      .poll(() => sent.map(({ body }) => body))
+      .toStrictEqual([
+        {
+          action: {
+            _tag: "File",
+            add: ["label:Work/Bills"],
+            remove: ["inbox"],
+          },
+          folder: "inbox",
+          ids: ["2"],
+        },
+      ]);
+  });
+
+  it("acts on the whole selection from a right-click in it, on one row outside it", async () => {
+    const sent = await stubMail();
+    await renderMail();
+
+    const boxes = page.getByRole("checkbox", {
+      name: "Select the conversation",
+    });
+
+    await userEvent.hover(row(/Invoice/u));
+    await userEvent.click(boxes.first());
+    await userEvent.click(boxes.nth(1));
+
+    await userEvent.click(row(/Photos/u), { button: "right" });
+    await expect
+      .element(page.getByRole("menuitem", { name: "Forward" }))
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+
+    await userEvent.click(row(/Lunch/u), { button: "right" });
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Move to Trash" })
+    );
+
+    await expect
+      .poll(() => sent.map(({ body }) => body))
+      .toStrictEqual([
+        { action: { _tag: "Trash" }, folder: "inbox", ids: ["1", "2"] },
+      ]);
+  });
 });

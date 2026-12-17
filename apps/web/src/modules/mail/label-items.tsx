@@ -35,7 +35,7 @@ export const LabelItems = ({
 }: {
   readonly targets: readonly Target[];
 }) => {
-  const { act, folder } = useTriage();
+  const { act, folder, isOffline } = useTriage();
   const { data: folders = [] } = useQuery(foldersQuery(useAccount()));
 
   const labels = folders.flatMap(({ id, role }) => (role === null ? [id] : []));
@@ -47,7 +47,7 @@ export const LabelItems = ({
   return (
     <>
       <MenuSub>
-        <MenuSubTrigger>{m.mail_move_to()}</MenuSubTrigger>
+        <MenuSubTrigger disabled={isOffline}>{m.mail_move_to()}</MenuSubTrigger>
         <MenuSubContent>
           {labels.map((label) =>
             label === folder ? null : (
@@ -64,7 +64,7 @@ export const LabelItems = ({
         </MenuSubContent>
       </MenuSub>
       <MenuSub>
-        <MenuSubTrigger>{m.mail_labels()}</MenuSubTrigger>
+        <MenuSubTrigger disabled={isOffline}>{m.mail_labels()}</MenuSubTrigger>
         <MenuSubContent>
           {labels.map((label) => (
             <MenuCheckboxItem

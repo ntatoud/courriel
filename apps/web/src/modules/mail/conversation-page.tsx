@@ -1,7 +1,7 @@
 import { RiArrowLeftLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr } from "effect";
 import { useState } from "react";
 
 import type { Conversation } from "@courriel/contracts/mail/conversation";
@@ -15,6 +15,7 @@ import { QueryStates } from "#/modules/app/query-states.tsx";
 import { ReplyBar } from "#/modules/compose/reply-bar.tsx";
 import { keepPlace, SCROLLER } from "#/modules/mail/keep-place.ts";
 import { LabelBadge } from "#/modules/mail/label-badge.tsx";
+import { lastSentOf } from "#/modules/mail/last-sent.ts";
 import { conversationQuery } from "#/modules/mail/mail-queries.ts";
 import { MessageCard } from "#/modules/mail/message-card.tsx";
 import { TriageBar } from "#/modules/mail/triage-bar.tsx";
@@ -83,13 +84,6 @@ const summaryOf = ({ folders, id, messages }: Conversation) => ({
   starred: messages.some(({ starred }) => starred),
   unread: messages.some(({ unread }) => unread),
 });
-
-const lastSentOf = ({ messages }: Conversation) =>
-  pipe(
-    messages,
-    Arr.findLast(({ draft }) => !draft),
-    Option.getOrUndefined
-  );
 
 const hasArrivedSince = (
   opened: Conversation | null,

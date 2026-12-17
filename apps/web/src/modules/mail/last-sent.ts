@@ -1,0 +1,11 @@
+import { Array as Arr, Option, pipe } from "effect";
+
+import type { Conversation } from "@courriel/contracts/mail/conversation";
+
+/** The message an answer to the conversation answers: the last one that is not a draft. */
+export const lastSentOf = ({ messages }: Conversation) =>
+  pipe(
+    messages,
+    Arr.findLast(({ draft }) => !draft),
+    Option.getOrUndefined
+  );

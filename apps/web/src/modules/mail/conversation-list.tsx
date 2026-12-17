@@ -72,6 +72,11 @@ const Days = ({
             isSelecting={selected.size > 0}
             now={now}
             onToggle={onToggle}
+            targets={
+              selected.has(conversation.id)
+                ? conversations.filter(({ id }) => selected.has(id))
+                : [conversation]
+            }
           />
         ))}
       </ul>
