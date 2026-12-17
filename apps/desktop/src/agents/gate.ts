@@ -11,19 +11,21 @@ import type { AskPage } from "#/agents/signature-gate.ts";
 
 const { endpoints } = Api.groups.mail;
 
-// WARNING: an agent reads mail anyone can write: with one way to send, such a mail could have it send the rest out.
+// WARNING: an agent reads mail anyone can write: with one way to choose what is sent, or to whom, such a mail could have it send the rest out.
 const READS = [
   "accounts",
   "attachment",
   "conversation",
   "conversations",
   "folders",
+  "subscriptions",
 ] as const satisfies readonly (keyof typeof endpoints)[];
 
 const WRITES = [
   "changeConversations",
   "createLabel",
   "deleteLabel",
+  "endSubscription",
   "renameLabel",
 ] as const satisfies readonly (keyof typeof endpoints)[];
 
@@ -93,7 +95,7 @@ const withoutHeaders = (response: Response) => {
 
 /**
  * Passes an agent's request on to the API, `answer`, when it asks for an endpoint an agent may use, and refuses any
- * other. A signature is the page's to answer, which `askPage` asks. What deletes or signs waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
+ * other. A signature is the page's to answer, which `askPage` asks. What deletes, unsubscribes or signs waits for the User, whom `ask` asks, and is dropped once `signal` aborts. Nothing of the
  * request's headers goes through, and nothing of the answer's but its type: no cookie, either way.
  */
 export const agentGate = ({
@@ -134,7 +136,9 @@ export const agentGate = ({
       })
     );
 
-    if (response.ok) {
+    const mayHaveChanged = response.ok || name === "endSubscription";
+
+    if (mayHaveChanged) {
       onChange({
         account: url.searchParams.get("account") ?? "",
         label: labelIn(name, body),

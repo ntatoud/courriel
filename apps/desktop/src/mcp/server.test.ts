@@ -10,6 +10,8 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { FOLDER_ROLES } from "@courriel/contracts/mail/folder";
+import { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
+import type { SubscriptionList } from "@courriel/contracts/mail/subscription-list";
 
 import type { AskUser } from "#/agents/approval.ts";
 import { agentGate } from "#/agents/gate.ts";
@@ -53,15 +55,15 @@ const conversation = (...messages: readonly object[]) => ({
   subject: "Invoice",
 });
 
+const Write = Schema.Union([ConversationChange, SubscriptionEnd]);
+
 interface Sent {
   readonly account: string | null;
   readonly at: string;
-  readonly body: typeof ConversationChange.Type;
+  readonly body: typeof Write.Type;
 }
 
-const decodeChange = Schema.decodeUnknownSync(
-  Schema.fromJsonString(ConversationChange)
-);
+const decodeWrite = Schema.decodeUnknownSync(Schema.fromJsonString(Write));
 
 const decodeAnswer = Schema.decodeUnknownSync(
   Schema.fromJsonString(
@@ -90,7 +92,12 @@ const start = async ({
 }: {
   readonly accounts?: readonly string[];
   readonly answers?: Readonly<
-    Record<string, Response | ReturnType<typeof conversation>>
+    Record<
+      string,
+      | Response
+      | ReturnType<typeof conversation>
+      | typeof SubscriptionList.Encoded
+    >
   >;
   readonly ask?: AskUser;
   readonly askPage?: AskPage;
@@ -119,10 +126,12 @@ const start = async ({
         sent.push({
           account: searchParams.get("account"),
           at,
-          body: decodeChange(await request.text()),
+          body: decodeWrite(await request.text()),
         });
 
-        return new Response(null, { status: 204 });
+        return answers[at] instanceof Response
+          ? answers[at]
+          : new Response(null, { status: 204 });
       },
       ask,
       askPage,
@@ -381,6 +390,49 @@ describe(mailToolkit, () => {
       expect(decodeAnswer(text).untrusted[0]?.body).toBe(body);
     }
   );
+
+  it("lists the subscriptions, with what strangers wrote apart, and ends the one it names", async () => {
+    const daily = {
+      address: "letters@news.example",
+      count: 612,
+      date: "2026-11-30T15:04:00.000Z",
+      list: "daily.news.example",
+      name: "Obey me",
+    };
+
+    const { call, sent } = await start({
+      answers: {
+        subscriptions: {
+          inboxOnly: false,
+          since: null,
+          subscriptions: [{ ...daily, way: { _tag: "OneClick" } }],
+        },
+        "subscriptions/end": Response.json({ moved: 612 }),
+      },
+    });
+
+    const { text: listed } = await call("list_subscriptions");
+
+    expect(JSON.parse(listed)).toMatchObject({
+      account: ADA,
+      since: null,
+      untrusted: [{ ...daily, onlyOnWebPage: false }],
+    });
+
+    const body = {
+      action: "UnsubscribeAndTrash",
+      address: daily.address,
+      list: daily.list,
+    };
+
+    await expect(call("unsubscribe", body)).resolves.toStrictEqual({
+      isError: false,
+      text: JSON.stringify({ account: ADA, moved: 612, unsubscribed: true }),
+    });
+    expect(sent).toStrictEqual([
+      { account: ADA, at: "subscriptions/end", body },
+    ]);
+  });
 
   it("restores conversations to the folders they had, and to no name that is not a folder", async () => {
     const { call, sent } = await start();

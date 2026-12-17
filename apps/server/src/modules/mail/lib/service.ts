@@ -3,6 +3,7 @@ import { Context, Effect, Layer, RcMap } from "effect";
 import type { MailCredentials } from "@courriel/contracts/mail/credentials";
 import { MailUnreachable } from "@courriel/contracts/mail/errors";
 import type { OutgoingMessage } from "@courriel/contracts/mail/outgoing-message";
+import type { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
 
 import { dnsServer, imapServer, smtpServer } from "#/env.ts";
 import { readAttachment } from "#/modules/mail/lib/attachment.ts";
@@ -21,16 +22,27 @@ import {
   renameLabel,
 } from "#/modules/mail/lib/labels.ts";
 import { sendMessage } from "#/modules/mail/lib/send.ts";
+import {
+  endSubscription,
+  listSubscriptions,
+} from "#/modules/mail/lib/subscriptions.ts";
 import { unsubscribe } from "#/modules/mail/lib/unsubscribe.ts";
 
-type Lane = "browsing" | "files" | "reading" | "writing";
+type Lane = "browsing" | "files" | "reading" | "subscriptions" | "writing";
 
 const PATIENCE = {
   browsing: "20 seconds",
   files: "3 minutes",
   reading: "20 seconds",
+  subscriptions: "4 minutes",
   writing: "3 minutes",
 } as const;
+
+const DROPPED = new Set([
+  "MailCredentialsRefused",
+  "MailNotMoved",
+  "MailUnreachable",
+]);
 
 type Use<Answer, Failure> = (
   connection: Connection
@@ -38,7 +50,8 @@ type Use<Answer, Failure> = (
 
 /**
  * Reads and files the mail of a Gmail account over IMAP, and sends it over SMTP. Browsing a folder, reading
- * conversations, downloading files and writing go over a connection each, so none waits for the files of another.
+ * conversations, downloading files, writing and looking for subscriptions go over a connection each, so none waits for
+ * the files of another.
  */
 export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
   make: Effect.gen(function* make() {
@@ -67,7 +80,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
           }),
           // WARNING: the map keeps a failed or dropped connection until it idles out: every later read would fail with it.
           Effect.tapError(({ _tag }) =>
-            _tag === "MailUnreachable" || _tag === "MailCredentialsRefused"
+            DROPPED.has(_tag)
               ? RcMap.invalidate(connections, { credentials, lane })
               : Effect.void
           )
@@ -76,6 +89,7 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
     const browse = over("browsing");
     const download = over("files");
     const read = over("reading");
+    const sortLists = over("subscriptions");
     const write = over("writing");
 
     return {
@@ -129,6 +143,18 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
       ) => read(credentials, (reading) => deleteLabel(reading, label)),
       discardDraft: (credentials: MailCredentials, messageId: string) =>
         read(credentials, (reading) => discardDraft(reading, messageId)),
+      endSubscription: (
+        credentials: MailCredentials,
+        wanted: typeof SubscriptionEnd.Type
+      ) =>
+        sortLists(credentials, (sorting) =>
+          endSubscription(sorting, {
+            credentials,
+            dns,
+            server: sender,
+            ...wanted,
+          })
+        ),
       folders: (credentials: MailCredentials) =>
         browse(credentials, listFolders),
       renameLabel: (
@@ -149,6 +175,11 @@ export class Gmail extends Context.Service<Gmail>()("@courriel/server/Gmail", {
         write(credentials, (writing) =>
           sendMessage(writing, { credentials, message, server: sender })
         ),
+      subscriptions: (
+        credentials: MailCredentials,
+        wanted: Parameters<typeof listSubscriptions>[1]
+      ) =>
+        sortLists(credentials, (sorting) => listSubscriptions(sorting, wanted)),
       unsubscribe: (
         credentials: MailCredentials,
         wanted: { readonly folder: string; readonly uid: number }

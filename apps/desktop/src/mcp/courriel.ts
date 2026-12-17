@@ -60,6 +60,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "MailCredentialsRefused",
     "Google no longer accepts the app password of this account. Ask the User to reconnect it in Courriel.",
   ],
+  [
+    "MailNotMoved",
+    "The mail did not all move to the trash. If you asked to unsubscribe, that is done: do not ask for it again. Call unsubscribe with the action `Trash` for the mail left.",
+  ],
   ["MailNotConnected", "This account is not connected in Courriel."],
   ["MailUnreachable", "Courriel cannot reach Gmail. Try again in a moment."],
   [
@@ -75,6 +79,10 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "Nothing changed: the signature became another while the User was asked. Call read_signature, then try again.",
   ],
   [
+    "SubscriptionNotFound",
+    "This subscription is not there. Call list_subscriptions for those of the account, and give its `address` and `list` as they are.",
+  ],
+  [
     "TooLarge",
     "Nothing changed: a signature holds up to 500 KB, images included. Make it shorter, or remove an image.",
   ],
@@ -83,6 +91,14 @@ const REASONS: ReadonlyMap<string, string> = new Map([
     "Nothing changed: the User has to see the whole signature to approve it, about 30 lines of 80 characters. Make it shorter.",
   ],
   ["TransportError", CLOSED],
+  [
+    "UnsubscribeFailed",
+    "The sender did not take the request, or its mail names no way to send one that works: nothing moved. Tell the User. The action `Trash` still moves its mail to the trash.",
+  ],
+  [
+    "UnsubscribeNeedsUser",
+    "This sender only lets the User go on a web page, and nothing changed. Send the User to Subscriptions in Courriel, to unsubscribe there.",
+  ],
 ]);
 
 interface Failure {

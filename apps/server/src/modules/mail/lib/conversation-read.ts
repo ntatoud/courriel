@@ -29,8 +29,9 @@ import {
 } from "#/modules/mail/lib/parts.ts";
 import type { Part } from "#/modules/mail/lib/parts.ts";
 import {
+  shownWay,
   UNSUBSCRIBE_HEADERS,
-  unsubscribeWayOf,
+  wayIn,
 } from "#/modules/mail/lib/unsubscribe.ts";
 
 type Contents = Awaited<ReturnType<typeof fetchParts>>;
@@ -157,7 +158,7 @@ const messageOf = (
     to: peopleOf(envelope.to),
     uid,
     unread: !hasFlag(message, "Seen"),
-    unsubscribe: unsubscribeWayOf(message, folder),
+    unsubscribe: shownWay(wayIn(message, folder)),
   });
 };
 

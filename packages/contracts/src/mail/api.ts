@@ -23,13 +23,18 @@ import {
   LabelRefused,
   MailCredentialsRefused,
   MailNotConnected,
+  MailNotMoved,
   MailUnreachable,
   MessageRefused,
+  SubscriptionNotFound,
   UnsubscribeFailed,
+  UnsubscribeNeedsUser,
 } from "#/mail/errors.ts";
 import { Folder } from "#/mail/folder.ts";
 import { LabelName } from "#/mail/label-name.ts";
 import { OutgoingMessage } from "#/mail/outgoing-message.ts";
+import { SubscriptionEnd } from "#/mail/subscription-end.ts";
+import { SubscriptionList } from "#/mail/subscription-list.ts";
 
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
@@ -42,6 +47,10 @@ const refused = MailCredentialsRefused.pipe(HttpApiSchema.status(FORBIDDEN));
 const unreachable = MailUnreachable.pipe(HttpApiSchema.status(BAD_GATEWAY));
 
 const notConnected = MailNotConnected.pipe(HttpApiSchema.status(UNAUTHORIZED));
+
+const notUnsubscribed = UnsubscribeFailed.pipe(
+  HttpApiSchema.status(BAD_GATEWAY)
+);
 
 const readErrors = [notConnected, refused, unreachable] as const;
 
@@ -206,16 +215,41 @@ export class MailApi extends HttpApiGroup.make("mail")
       })
     ),
     HttpApiEndpoint.post("unsubscribe", "/messages/:uid/unsubscribe", {
-      error: [
-        ...folderErrors,
-        UnsubscribeFailed.pipe(HttpApiSchema.status(BAD_GATEWAY)),
-      ],
+      error: [...folderErrors, notUnsubscribed],
       params: { uid: PositiveFromString },
       query: { ...ofAccount, folder: Schema.String },
     }).annotateMerge(
       OpenApi.annotations({
         description:
           "Asks the sender of a message to take the account off its list, by the `OneClick` or the `Mail` the message offers.",
+      })
+    ),
+    HttpApiEndpoint.get("subscriptions", "/subscriptions", {
+      error: folderErrors,
+      query: { ...ofAccount, sender: Schema.optionalKey(Schema.String) },
+      success: SubscriptionList,
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "The subscriptions of all the mail but Spam and Trash, or only those of the address `sender`. Asked again, it looks further back than where it stopped.",
+      })
+    ),
+    HttpApiEndpoint.post("endSubscription", "/subscriptions/end", {
+      error: [
+        ...folderErrors,
+        ...agentErrors,
+        MailNotMoved.pipe(HttpApiSchema.status(BAD_GATEWAY)),
+        SubscriptionNotFound.pipe(HttpApiSchema.status(NOT_FOUND)),
+        UnsubscribeNeedsUser.pipe(HttpApiSchema.status(FORBIDDEN)),
+        notUnsubscribed,
+      ],
+      payload: SubscriptionEnd,
+      query: ofAccount,
+      success: Schema.Struct({ moved: Schema.Int }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        description:
+          "Unsubscribes by what the newest message of a subscription offers, then moves its messages to the trash, and says how many. When the unsubscribing fails, nothing moves.",
       })
     ),
     HttpApiEndpoint.get("senderPicture", "/sender-picture", {

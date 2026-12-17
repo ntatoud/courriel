@@ -7,10 +7,16 @@ import { Courriel } from "#/mcp/courriel.ts";
 import {
   describeConversation,
   describeMessage,
+  describeSubscription,
   withUntrusted,
 } from "#/mcp/describe.ts";
 import { describeFile } from "#/mcp/file.ts";
-import { FOLDERS_PER_PAGE, MailTools, MESSAGES_PER_PAGE } from "#/mcp/tools.ts";
+import {
+  FOLDERS_PER_PAGE,
+  MailTools,
+  MESSAGES_PER_PAGE,
+  SUBSCRIPTIONS_PER_PAGE,
+} from "#/mcp/tools.ts";
 
 const INBOX = "inbox";
 
@@ -104,6 +110,25 @@ export const MailToolHandlers = MailTools.toLayer(
             });
           })
         ),
+      list_subscriptions: ({ account, after = 0 }) =>
+        onAccount(account, ({ mail }, query) =>
+          mail.subscriptions({ query })
+        ).pipe(
+          Effect.map(({ account: named, answer }) => {
+            const { inboxOnly, since, subscriptions } = answer;
+            const end = after + SUBSCRIPTIONS_PER_PAGE;
+
+            return withUntrusted(
+              {
+                account: named,
+                inboxOnly,
+                next: end < subscriptions.length ? end : null,
+                since,
+              },
+              subscriptions.slice(after, end).map(describeSubscription)
+            );
+          })
+        ),
       mark_conversations: ({ account, folder = INBOX, ids, read }) =>
         change(account, { action: { _tag: "MarkRead", read }, folder, ids }),
       read_attachment: ({ account, folder = INBOX, part, uid }) =>
@@ -170,6 +195,18 @@ export const MailToolHandlers = MailTools.toLayer(
         change(account, { action: { _tag: "Star", starred }, folder, ids }),
       trash_conversations: ({ account, folder = INBOX, ids }) =>
         change(account, { action: { _tag: "Trash" }, folder, ids }),
+      unsubscribe: ({ account, ...payload }) =>
+        onAccount(account, ({ mail }, query) =>
+          mail.endSubscription({ payload, query })
+        ).pipe(
+          Effect.map(({ account: named, answer: { moved } }) =>
+            JSON.stringify({
+              account: named,
+              moved,
+              unsubscribed: payload.action !== "Trash",
+            })
+          )
+        ),
     });
   })
 );

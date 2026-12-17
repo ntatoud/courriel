@@ -97,6 +97,13 @@ export const MailHandlers = HttpApiBuilder.group(
         }
       ),
       disconnect: ({ query }) => forgetAccount(query.account),
+      endSubscription: Effect.fn("MailHandlers.endSubscription")(
+        function* endSubscription({ payload, query }) {
+          const credentials = yield* connectedAccount(query.account);
+
+          return yield* gmail.endSubscription(credentials, payload);
+        }
+      ),
       folders: Effect.fn("MailHandlers.folders")(function* folders({ query }) {
         const credentials = yield* connectedAccount(query.account);
 
@@ -128,6 +135,13 @@ export const MailHandlers = HttpApiBuilder.group(
           yield* connectedAccount(query.account);
 
           return yield* pictures.find(query);
+        }
+      ),
+      subscriptions: Effect.fn("MailHandlers.subscriptions")(
+        function* subscriptions({ query }) {
+          const credentials = yield* connectedAccount(query.account);
+
+          return yield* gmail.subscriptions(credentials, query);
         }
       ),
       unsubscribe: Effect.fn("MailHandlers.unsubscribe")(function* unsubscribe({

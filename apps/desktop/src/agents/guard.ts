@@ -5,11 +5,16 @@ import { Conversation } from "@courriel/contracts/mail/conversation";
 import { ConversationChange } from "@courriel/contracts/mail/conversation-change";
 import { EmailAddress } from "@courriel/contracts/mail/email-address";
 import { labelOf } from "@courriel/contracts/mail/folder";
+import { SubscriptionEnd } from "@courriel/contracts/mail/subscription-end";
+import { SubscriptionList } from "@courriel/contracts/mail/subscription-list";
 
 import { isUnsafe, refusedWith } from "#/agents/approval.ts";
 import type { Act, approvals } from "#/agents/approval.ts";
 
 const { endpoints } = Api.groups.mail;
+
+const HTTP_NOT_FOUND = 404;
+const HTTP_BAD_GATEWAY = 502;
 
 const MAX_SUBJECTS = 5;
 
@@ -21,6 +26,14 @@ const decodeChange = Schema.decodeUnknownOption(
 
 const decodeLabel = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ name: Schema.String }))
+);
+
+const decodeEnd = Schema.decodeUnknownOption(
+  Schema.fromJsonString(SubscriptionEnd)
+);
+
+const decodeSubscriptions = Schema.decodeUnknownOption(
+  Schema.fromJsonString(SubscriptionList)
 );
 
 const decodeSubject = Schema.decodeUnknownOption(
@@ -45,8 +58,33 @@ interface Write {
 
 const pass = async (write: Write) => await Promise.resolve(write);
 
+const whyNotEnd = (
+  { since, subscriptions }: SubscriptionList,
+  { action, address, list }: typeof SubscriptionEnd.Type
+) => {
+  const found = subscriptions.find(
+    (each) => each.address === address && each.list === list
+  );
+
+  if (since !== null) {
+    return refusedWith({ _tag: "MailUnreachable" }, HTTP_BAD_GATEWAY);
+  }
+
+  if (found === undefined) {
+    return refusedWith({ _tag: "SubscriptionNotFound" }, HTTP_NOT_FOUND);
+  }
+
+  if (found.way?._tag === "Page") {
+    return refusedWith({ _tag: "UnsubscribeNeedsUser" });
+  }
+
+  return found.way === null && action !== "Trash"
+    ? refusedWith({ _tag: "UnsubscribeFailed" }, HTTP_BAD_GATEWAY)
+    : found;
+};
+
 /**
- * Lets a write of an agent on to the API, once the User approves it when it deletes: each one, every time. It gives
+ * Lets a write of an agent on to the API, once the User approves it when it deletes or unsubscribes: each one, every time. It gives
  * back the write to send, made from what the User was asked about, or the answer that refuses it.
  */
 export const agentGuard = ({
@@ -156,10 +194,50 @@ export const agentGuard = ({
     );
   };
 
+  const endSubscription = async (write: Write, signal: AbortSignal) => {
+    const end = decodeEnd(write.body);
+
+    if (Option.isNone(end)) {
+      return refuseAgent();
+    }
+
+    const { action, address: sender, list } = end.value;
+
+    return await approve(
+      { ...write, body: JSON.stringify(end.value) },
+      signal,
+      async (account, url) => {
+        const asked = new URL(endpoints.subscriptions.path, url);
+        asked.search = new URLSearchParams({ account, sender }).toString();
+        const response = await answer(new Request(asked));
+
+        if (!response.ok) {
+          return response;
+        }
+
+        const found = Option.match(decodeSubscriptions(await response.text()), {
+          onNone: refuseAgent,
+          onSome: (listed) => whyNotEnd(listed, end.value),
+        });
+
+        return found instanceof Response
+          ? found
+          : {
+              account,
+              action: `${action}Subscription` as const,
+              count: found.count,
+              list,
+              sender,
+            };
+      }
+    );
+  };
+
   return {
     changeConversations,
     createLabel: pass,
     deleteLabel,
+    endSubscription,
     renameLabel: pass,
   };
 };

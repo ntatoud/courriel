@@ -141,6 +141,16 @@ const itemOf = ({ message, uid }: Entry, token: Token, selected: string) => {
 
 type Matches = (entry: Entry) => boolean;
 
+const headerHas = (
+  { entity }: Stored,
+  name: string,
+  wanted: Token | undefined
+) =>
+  entity.headers
+    .get(name.toLowerCase())
+    ?.toLowerCase()
+    .includes(valueOf(wanted).toLowerCase()) ?? false;
+
 const readKey = (
   store: MailStore,
   [name, ...rest]: readonly Token[]
@@ -152,13 +162,17 @@ const readKey = (
   const [value, ...after] = rest;
 
   switch (valueOf(name)) {
+    case "FROM": {
+      return [({ message }) => headerHas(message, "from", value), after];
+    }
+
     case "HEADER": {
       const [wanted, ...left] = after;
 
       return [
         ({ message }) =>
-          message.entity.headers.get(valueOf(value).toLowerCase()) ===
-          valueOf(wanted),
+          !store.isBlindTo(valueOf(value)) &&
+          headerHas(message, valueOf(value), wanted),
         left,
       ];
     }
@@ -304,6 +318,7 @@ export const imapCommands = (logIn: LogIn) =>
       "FETCH",
       (call) => {
         const [, items] = call.args;
+        call.session.store.onFetch();
 
         for (const entry of chosen(call)) {
           call.session.send(
@@ -371,6 +386,11 @@ export const imapCommands = (logIn: LogIn) =>
       "MOVE",
       (call) => {
         const [, path] = call.args;
+
+        if (call.session.store.refusesMove()) {
+          return "NO [LIMIT] Try again later";
+        }
+
         const moved = chosen(call);
 
         for (const { message } of moved) {
