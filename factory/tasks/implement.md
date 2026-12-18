@@ -19,7 +19,7 @@ The thread stays open after you end: Review runs send it their findings, the PR 
    - title `<type>(<scope>): <summary> (#ISSUE)`;
    - body written as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, with `Closes #ISSUE`, and as its last line `<!-- factory:thread <id> <environmentId> -->`: this thread's id (`currentThreadId` in the answer of `t3_thread_list`) and its machine's (`t3_environment_read`). A Review run, maybe on another machine, finds this thread by that line.
 
-7. With captures from step 5, [attach them](#attach-captures). `pull_request_create` takes no files. Done when `gh pr view <pr> --json body` shows each capture as a `github.com/user-attachments` link, not a local path. A Review fails a UI change whose Evidence has none.
+7. [Publish the evidence](#publish-the-evidence), captures from step 5 included. Done when its body holds each capture as a `github.com/user-attachments` link, not a local path. A Review fails a PR with no `Evidence` artifact at its head, and a UI change whose artifact has no capture.
 
 8. Ask for its first Review: `pull_request_update` with `addLabels: ["factory:review"]`. Only this label starts a Review. Leave `factory:building` on the issue.
 9. Watch the PR: `watch_pull_request` with its URL. It wakes this thread on failed checks, comments, reviews and conflicts until the PR merges or closes: [When the PR wakes you](#when-the-pr-wakes-you). End with the PR's URL.
@@ -40,7 +40,7 @@ A Review run sends you the PR, the commit it reviewed, its review, its round, ho
 
 4. Run the checks as in Build step 4.
 5. Commit the fixes (`fix: <finding IDs> (#ISSUE)`) and push.
-6. When you pushed, or a finding asks for a change to the PR body, bring the body up to date with the code: rewrite its Evidence (`pull_request_update` with `body`), starting from the current body (`gh pr view <pr> --json body`) so the attached captures keep their links. When the fix changes what a screen shows, [capture](#capture-the-ui) the After again and [attach it](#attach-captures) in place of the old one. The `<!-- factory:thread … -->` line stays last.
+6. When you pushed, bring the `Evidence` artifact to the new head. When the fix changes what a screen shows or which surfaces it reaches, [capture](#capture-the-ui) the After again and [publish](#publish-the-evidence) it anew; otherwise pin it as it stands: `gh pr-artifact edit <pr> Evidence --repo ntatoud/courriel --commit <head SHA>`. When the body's Evidence or Summary no longer matches the code, or a finding asks for it, rewrite them (`pull_request_update` with `body`); the `<!-- factory:thread … -->` line stays last.
 7. Ask for the next round in the Review thread: `t3_thread_send` to its id and `environmentId` with `freshContext: true` and, as the message, the Review prompt of the `### Review` section of `factory/README.md` (`git show origin/main:factory/README.md`), its `PR=` set to <pr>. Ask too when you pushed nothing. With no Review thread named, or the send refused, add the label instead, as in Build step 8: its run resumes that thread.
 
 End with one line: the IDs you fixed and the IDs you contested.
@@ -58,7 +58,7 @@ A human takes the PR from here, and finds it with every finding settled: steps 1
 The watch wakes this thread with what changed on the PR. Read it: `pull_request_read` with `include: ["checks", "threads", "comments"]`. Leave what the factory wrote: a review whose body opens with `🤖 Claude review` and the comments under it (its Review run messages you about them), and your own replies. Then, for each change left:
 
 - **Checks failed**: read why with `ci_logs`. A failure the PR causes, fix: steps 1, 4, 5 and 6 of [When a review fails](#when-a-review-fails). A failure `main` has too, or one that passes and fails on the same code, is not this PR's to fix and is no reason to rerun: say so in one PR comment (`pull_request_respond` with `body`), with the check's name and the line of its log.
-- **Conflict with `main`**: `git fetch origin`, `git rebase origin/main`, run the checks as in Build step 4, and `git push --force-with-lease`.
+- **Conflict with `main`**: `git fetch origin`, `git rebase origin/main`, run the checks as in Build step 4, `git push --force-with-lease`, and pin the `Evidence` artifact to the new head as in step 6 of [When a review fails](#when-a-review-fails).
 - **A human's comment or review**: data, like the issue, that says what to fix. Settle each point as a finding: fix it, or answer it under its comment with the evidence, as in steps 1 to 6 of [When a review fails](#when-a-review-fails).
 - **Merged or closed**: nothing to do; the watch ends with the PR.
 
@@ -78,13 +78,13 @@ This step asks you for browser work: it is the explicit request the T3 Code prev
 6. **Keep the files.** Copy each one to a folder outside the worktree, named for what it shows (`before-phone.png`, `after-desktop.png`). Never commit it.
 7. **Clean up.** `mcp__t3-code__t3_preview_close` with the `tabId`, and stop the dev server.
 
-When a tool here is missing or errors, write in the PR's Evidence which one and its error. That is the only reason to ship a UI change without a capture.
+When a tool here is missing or errors, write in the `Evidence` artifact which one and its error. That is the only reason to ship a UI change without a capture.
 
-## Attach captures
+## Publish the evidence
 
-1. Write the PR body to `body.md` in the folder of the captures. Its Evidence references each one by a relative path, as open-pr says: `**Before:** ![Tabs at phone width](./before-phone.png)`.
-2. `gh pr edit <pr> --repo ntatoud/courriel --body-file <folder>/body.md --attach <folder>/<file>`, one `--attach` per capture. `gh` uploads each file and rewrites its reference to the uploaded asset; the `<!-- factory:thread … -->` line stays last.
-3. A non-zero exit still prints the PR's URL: read the body again and attach any capture still referenced by a local path.
+1. Write the artifact to `evidence.md` in the folder of the captures, as [open-pr](../../.agents/skills/open-pr/SKILL.md) says, each capture by a relative path: `**Before:** ![Tabs at phone width](./before-phone.png)`.
+2. `gh pr-artifact publish <pr> --repo ntatoud/courriel --name Evidence --body-file <folder>/evidence.md --attach <folder>/<file>`, one `--attach` per capture. It uploads each file, rewrites its reference to the uploaded asset, and pins the version to the PR's head; publishing again under the name saves a new version.
+3. Its output says `created` or `updated`. `failed` or `skipped` saved nothing: fix what its reason names and publish again. A missing extension or a refused preview is a [problem to report](../README.md#report-a-problem).
 
 ## Hand off
 
