@@ -162,6 +162,7 @@
   "mail_deleted": "Deleted for good",
   "mail_delete_title": "Delete for good?",
   "mail_delete_description": "Gmail cannot bring back what you delete here.",
+  "mail_changes_grouped": "{count} changes",
   "mail_change_failed": "Gmail did not take the change. Try again.",
   "mail_select": "Select the conversation",
   "mail_select_all": "Select every conversation shown",

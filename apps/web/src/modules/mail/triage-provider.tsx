@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Match } from "effect";
+import { Effect, Match } from "effect";
 import { constVoid } from "effect/Function";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -41,6 +41,20 @@ const saidOf = (act: Act) =>
 
 const NOTHING: ReadonlySet<string> = new Set();
 
+interface Undone {
+  readonly known: readonly ConversationSummary[];
+  readonly undo: readonly Change[];
+}
+
+interface UndoneTogether {
+  readonly id: string;
+  readonly undos: readonly Undone[];
+}
+
+const NO_GROUP: UndoneTogether = { id: "", undos: [] };
+
+const isShown = (id: string) => toast.toasts().some((each) => each.id === id);
+
 export const TriageProvider = ({
   children,
   folder,
@@ -63,6 +77,7 @@ export const TriageProvider = ({
   const selected = selection.list === list ? selection.ids : NOTHING;
   const [filtered, setFiltered] = useState({ from: "", isOpen: false });
   const lastUndo = useRef(constVoid);
+  const grouped = useRef(NO_GROUP);
 
   const send = async (...sent: Parameters<typeof sendChanges>) => {
     if (!(await sendChanges(...sent))) {
@@ -85,13 +100,34 @@ export const TriageProvider = ({
       return;
     }
 
+    const earlier = isShown(grouped.current.id) ? grouped.current.undos : [];
+    const undos = [{ known, undo }, ...earlier];
+
     const takeBack = () => {
       lastUndo.current = constVoid;
+      grouped.current = NO_GROUP;
       toast.dismiss(shown);
-      void send(undo, () => known);
+      void Effect.runPromise(
+        Effect.forEach(
+          undos,
+          (each) =>
+            Effect.promise(async () => {
+              await send(each.undo, () => each.known);
+            }),
+          { discard: true }
+        )
+      );
     };
 
-    const shown = toastUndo(said, takeBack);
+    const shown =
+      earlier.length === 0
+        ? toastUndo(said, takeBack)
+        : toastUndo(m.mail_changes_grouped({ count: undos.length }), takeBack, {
+            description: said,
+            id: grouped.current.id,
+          });
+
+    grouped.current = { id: shown, undos };
     lastUndo.current = takeBack;
   };
 
