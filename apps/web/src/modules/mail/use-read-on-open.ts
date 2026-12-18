@@ -8,11 +8,11 @@ export const useReadOnOpen = ({
   unread,
   ...conversation
 }: Target & { readonly unread: boolean }) => {
-  const { act } = useTriage();
+  const { readOpened } = useTriage();
 
   const markRead = useEffectEvent((id: string) => {
     if (unread) {
-      void act({ _tag: "MarkRead", read: true }, [{ ...conversation, id }]);
+      void readOpened({ ...conversation, id });
     }
   });
 
