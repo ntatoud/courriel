@@ -88,6 +88,7 @@ const Days = ({
   entries,
   folder,
   now,
+  openId,
   onToggle,
   selected,
 }: {
@@ -95,6 +96,7 @@ const Days = ({
   readonly folder: string;
   readonly now: Date;
   readonly onToggle: (id: string, isRange: boolean) => void;
+  readonly openId: string | null;
   readonly selected: ReadonlySet<string>;
 }) => {
   const chosen = conversationsOf(entries).filter(({ id }) => selected.has(id));
@@ -113,6 +115,7 @@ const Days = ({
               conversation={conversation}
               folder={folder}
               key={conversation.id}
+              isOpen={conversation.id === openId}
               isSelected={selected.has(conversation.id)}
               isSelecting={selected.size > 0}
               now={now}
@@ -188,9 +191,11 @@ const ListHeader = ({
 
 export const ConversationList = ({
   folder,
+  openId,
   search,
 }: {
   readonly folder: string;
+  readonly openId: string | null;
   readonly search: typeof MailSearch.Type;
 }) => {
   const account = useAccount();
@@ -268,6 +273,7 @@ export const ConversationList = ({
                 folder={folder}
                 now={new Date(query.dataUpdatedAt)}
                 onToggle={toggle}
+                openId={openId}
                 selected={selected}
               />
               {query.hasNextPage ? (

@@ -69,7 +69,7 @@ const MailShell = ({
         <section
           className={`md:w-list relative w-full shrink-0 flex-col border-r max-md:min-w-0 md:flex md:max-w-2/5 ${isReading ? "hidden" : listOnPhone}`}
         >
-          <ConversationList folder={folder} search={search} />
+          <ConversationList folder={folder} openId={openId} search={search} />
           <ResizeHandle
             {...listSize}
             className="max-md:hidden"

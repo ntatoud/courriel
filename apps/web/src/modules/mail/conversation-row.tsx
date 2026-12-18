@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { constVoid } from "effect/Function";
+import { useEffect, useRef } from "react";
 
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
@@ -45,10 +46,68 @@ const Unread = ({ isSelecting }: { readonly isSelecting: boolean }) => (
   </span>
 );
 
-/** Pointing at a conversation, or reaching it with the keyboard, already reads it: it opens at once. */
+const useInSight = (isOpen: boolean) => {
+  const ref = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      ref.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isOpen]);
+
+  return ref;
+};
+
+const RowLink = ({
+  conversation,
+  folder,
+  isOpen,
+  isSelected,
+  isSelecting,
+  now,
+  onToggle,
+}: {
+  readonly conversation: ConversationSummary;
+  readonly folder: string;
+  readonly isOpen: boolean;
+  readonly isSelected: boolean;
+  readonly isSelecting: boolean;
+  readonly now: Date;
+  readonly onToggle: (id: string, isRange: boolean) => void;
+}) => {
+  const account = useAccount();
+  const readAhead = useReadAhead(conversation.id, folder);
+  const link = useInSight(isOpen);
+
+  const { id, unread } = conversation;
+
+  return (
+    <Link
+      className={`group-data-swiping/row:bg-background touch-callout-none hover:bg-row-hover active:bg-row-hover group-data-open/row:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex translate-x-(--swipe) flex-col gap-0.5 rounded-xl py-2.5 pr-2 pl-7 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""} ${isSelected ? "bg-row-selected" : ""}`}
+      onClick={(event) => {
+        if (isSelecting && window.matchMedia(TOUCH).matches) {
+          event.preventDefault();
+          onToggle(id, false);
+        }
+      }}
+      onFocus={readAhead}
+      onPointerEnter={readAhead}
+      params={{ account, conversation: id, folder }}
+      ref={link}
+      search
+      to="/mail/u/$account/$folder/$conversation"
+    >
+      {unread ? <Unread isSelecting={isSelecting} /> : null}
+      <RowText conversation={conversation} folder={folder} now={now} />
+    </Link>
+  );
+};
+
+/** Pointing at a conversation, or reaching it with the keyboard, already reads it: it opens at once. The open one scrolls into sight. */
 export const ConversationRow = ({
   conversation,
   folder,
+  isOpen,
   isSelected,
   isSelecting,
   now,
@@ -57,6 +116,7 @@ export const ConversationRow = ({
 }: {
   readonly conversation: ConversationSummary;
   readonly folder: string;
+  readonly isOpen: boolean;
   readonly isSelected: boolean;
   readonly isSelecting: boolean;
   readonly now: Date;
@@ -64,11 +124,9 @@ export const ConversationRow = ({
   /** What its menu acts on: the whole selection when the row is in it. */
   readonly targets: readonly ConversationSummary[];
 }) => {
-  const account = useAccount();
-  const readAhead = useReadAhead(conversation.id, folder);
   const { act, isOffline } = useTriage();
 
-  const { folders, id, unread } = conversation;
+  const { folders, id } = conversation;
 
   const sides = sidesOf(folder, folders);
 
@@ -96,23 +154,15 @@ export const ConversationRow = ({
       targets={targets}
     >
       {sides.length === 0 ? null : <SwipeHint />}
-      <Link
-        className={`group-data-swiping/row:bg-background touch-callout-none hover:bg-row-hover active:bg-row-hover group-data-open/row:bg-row-hover focus-visible:ring-ring/50 data-[status=active]:bg-row-selected relative flex translate-x-(--swipe) flex-col gap-0.5 rounded-xl py-2.5 pr-2 pl-7 text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-inset ${unread ? "font-semibold" : ""} ${isSelected ? "bg-row-selected" : ""}`}
-        onClick={(event) => {
-          if (isSelecting && window.matchMedia(TOUCH).matches) {
-            event.preventDefault();
-            onToggle(id, false);
-          }
-        }}
-        onFocus={readAhead}
-        onPointerEnter={readAhead}
-        params={{ account, conversation: id, folder }}
-        search
-        to="/mail/u/$account/$folder/$conversation"
-      >
-        {unread ? <Unread isSelecting={isSelecting} /> : null}
-        <RowText conversation={conversation} folder={folder} now={now} />
-      </Link>
+      <RowLink
+        conversation={conversation}
+        folder={folder}
+        isOpen={isOpen}
+        isSelected={isSelected}
+        isSelecting={isSelecting}
+        now={now}
+        onToggle={onToggle}
+      />
       <RowCheckbox
         isSelected={isSelected}
         isSelecting={isSelecting}

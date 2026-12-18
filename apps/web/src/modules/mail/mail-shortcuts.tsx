@@ -1,6 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useRef } from "react";
 
 import { m } from "@courriel/i18n/messages";
 
@@ -66,27 +67,60 @@ const useActShortcuts = (openId: string | null) => {
   );
 };
 
+const stepFrom = (
+  ids: readonly string[],
+  openId: string | null,
+  by: -1 | 1
+) => {
+  if (openId === null) {
+    return ids[0];
+  }
+
+  const at = ids.indexOf(openId);
+
+  return at === -1 ? undefined : ids[Math.max(at + by, 0)];
+};
+
 const useMoveShortcuts = (openId: string | null) => {
   const account = useAccount();
   const { folder, select, selected, undoLast } = useTriage();
   const navigate = useNavigate();
   const conversations = useConversations();
 
-  const at = conversations.findIndex(({ id }) => id === openId);
+  const isDrawing = useRef(false);
 
-  const open = (conversation: string | undefined) => {
-    if (conversation !== undefined) {
-      void navigate({
-        params: { account, conversation, folder },
-        replace: openId !== null,
-        search: true,
-        to: "/mail/u/$account/$folder/$conversation",
-      });
-    }
+  const open = async (conversation: string) => {
+    isDrawing.current = true;
+    await navigate({
+      params: { account, conversation, folder },
+      replace: openId !== null,
+      resetScroll: false,
+      search: true,
+      to: "/mail/u/$account/$folder/$conversation",
+    });
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        isDrawing.current = false;
+      }, 0);
+    });
   };
 
-  const step = (by: -1 | 1) => () => {
-    open(conversations[Math.max(at + by, 0)]?.id);
+  const step = (by: -1 | 1) => (event: KeyboardEvent) => {
+    const conversation = stepFrom(
+      conversations.map(({ id }) => id),
+      openId,
+      by
+    );
+
+    const isHeldTooFast = event.repeat && isDrawing.current;
+
+    if (
+      !isHeldTooFast &&
+      conversation !== undefined &&
+      conversation !== openId
+    ) {
+      void open(conversation);
+    }
   };
 
   useHotkeys([

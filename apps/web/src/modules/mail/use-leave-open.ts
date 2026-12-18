@@ -42,6 +42,7 @@ export const useOpenNext = () => {
       : navigate({
           params: { account, conversation: next, folder },
           replace: true,
+          resetScroll: false,
           search: true,
           to: "/mail/u/$account/$folder/$conversation",
         }));

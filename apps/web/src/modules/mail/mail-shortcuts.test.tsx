@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { MAILBOX, renderMail, stubMail } from "#/lib/test-mail.tsx";
 import { MailShortcuts } from "#/modules/mail/mail-shortcuts.tsx";
 
 const row = (name: RegExp) => page.getByRole("link", { name });
+
+const sendJ = (type: "keydown" | "keyup", repeat = false) => {
+  document.body.dispatchEvent(
+    new KeyboardEvent(type, { bubbles: true, key: "j", repeat })
+  );
+};
 
 describe(MailShortcuts, () => {
   it("goes down the list with J, trashes with # and brings back with Z", async () => {
@@ -30,6 +36,56 @@ describe(MailShortcuts, () => {
         folder: "trash",
         ids: ["2"],
       });
+  });
+
+  it("scrolls the list to keep in sight the conversation J and K open", async () => {
+    await stubMail();
+    await page.viewport(800, 320);
+    const router = await renderMail();
+    await expect.element(row(/Invoice/u)).toBeVisible();
+
+    await userEvent.keyboard("jjj");
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${MAILBOX}/inbox/3`);
+    await expect.element(row(/Photos/u)).toBeInViewport({ ratio: 1 });
+
+    await userEvent.keyboard("kk");
+    await expect.element(row(/Invoice/u)).toBeInViewport({ ratio: 1 });
+  });
+
+  it("steps again on a held J only once the last step is drawn", async () => {
+    await stubMail();
+    const router = await renderMail(`${MAILBOX}/inbox/1`);
+    await expect.element(row(/Invoice/u)).toBeVisible();
+    const navigate = vi.spyOn(router, "navigate");
+
+    sendJ("keydown");
+    sendJ("keydown", true);
+    expect(navigate).toHaveBeenCalledOnce();
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe(`${MAILBOX}/inbox/2`);
+
+    await expect
+      .poll(() => {
+        sendJ("keydown", true);
+
+        return router.state.location.pathname;
+      })
+      .toBe(`${MAILBOX}/inbox/3`);
+    sendJ("keyup");
+  });
+
+  it("stays on an open conversation the list does not hold, rather than jump to the first", async () => {
+    await stubMail();
+    const router = await renderMail(`${MAILBOX}/inbox/900`);
+    await expect.element(row(/Invoice/u)).toBeVisible();
+    const navigate = vi.spyOn(router, "navigate");
+
+    await userEvent.keyboard("jk");
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("keeps the selection while J opens the next unread conversation and X adds it", async () => {
