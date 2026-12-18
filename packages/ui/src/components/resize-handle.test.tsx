@@ -71,6 +71,18 @@ describe(ResizeHandle, () => {
     await expect.element(handle).toHaveAttribute("aria-valuenow", "400");
   });
 
+  it("steps from the width shown before it has measured it", async () => {
+    const { handle, onResize } = await setup();
+
+    handle
+      .element()
+      .dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" })
+      );
+
+    expect(onResize.mock.calls).toStrictEqual([[START + 16]]);
+  });
+
   it("goes back to its width on Escape", async () => {
     const { handle, onResize, point, width } = await setup();
 
