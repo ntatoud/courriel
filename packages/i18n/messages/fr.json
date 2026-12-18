@@ -162,6 +162,7 @@
   "mail_deleted": "Supprimé définitivement",
   "mail_delete_title": "Supprimer définitivement ?",
   "mail_delete_description": "Gmail ne peut pas récupérer ce que vous supprimez ici.",
+  "mail_changes_grouped": "{count} modifications",
   "mail_change_failed": "Gmail n'a pas pris en compte la modification. Réessayez.",
   "mail_select": "Sélectionner la conversation",
   "mail_select_all": "Sélectionner toutes les conversations affichées",

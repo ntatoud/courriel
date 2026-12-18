@@ -398,6 +398,30 @@ describe(TriageProvider, () => {
       ]);
   });
 
+  it("groups the changes made one after the other in one notice, whose Undo takes them all back", async () => {
+    await stubMail();
+    await renderMail();
+
+    await userEvent.hover(row(/Lunch/u));
+    await userEvent.click(page.getByRole("button", { name: "Archive" }));
+    await expect.element(row(/Lunch/u)).not.toBeInTheDocument();
+    await userEvent.hover(row(/Invoice/u));
+    await userEvent.click(page.getByRole("button", { name: "Move to Trash" }));
+    await expect.element(row(/Invoice/u)).not.toBeInTheDocument();
+
+    await expect
+      .element(page.getByRole("listitem", { name: "2 changes" }))
+      .toBeVisible();
+    expect(page.getByRole("button", { name: "Undo" }).elements()).toHaveLength(
+      1
+    );
+
+    await userEvent.click(page.getByRole("button", { name: "Undo" }));
+
+    await expect.element(row(/Lunch/u)).toBeVisible();
+    await expect.element(row(/Invoice/u)).toBeVisible();
+  });
+
   it("keeps an archived conversation gone from a list read again before Gmail answers", async () => {
     const gmail = held();
     await stubMail(gmail.answer);

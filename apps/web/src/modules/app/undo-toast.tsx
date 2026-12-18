@@ -11,12 +11,14 @@ import { TOAST_PLACES } from "#/modules/preferences/toast-position-preference.ts
 const UNDO_KEY = "Mod+Z";
 const UNDOABLE = Symbol("undoable");
 
-/** Shows what was done with a button to undo it, which `UndoKey` also presses; returns the id of the toast. */
+/** Shows what was done with a button to undo it, which `UndoKey` also presses; returns the id of the toast. Given the `id` of a toast still shown, it changes that toast and starts its time again. */
 export const toastUndo = (
   said: string,
   onAction: () => void,
   options: {
+    readonly description?: string;
     readonly duration?: number;
+    readonly id?: string;
     readonly onDismiss?: () => void;
   } = {}
 ) =>
