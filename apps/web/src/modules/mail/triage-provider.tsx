@@ -17,7 +17,8 @@ import { ArchiveGroupDialog } from "#/modules/mail/archive-group-dialog.tsx";
 import { folderName } from "#/modules/mail/folder-look.tsx";
 import { changeFor } from "#/modules/mail/mail-act.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
-import { countedAfter, knownConversations } from "#/modules/mail/mail-cache.ts";
+import { knownConversations } from "#/modules/mail/mail-cache.ts";
+import { countedAfter } from "#/modules/mail/mail-change.ts";
 import { TriageContext } from "#/modules/mail/triage-context.ts";
 import { UnsubscribeDialog } from "#/modules/mail/unsubscribe-dialog.tsx";
 import { useClearGroup } from "#/modules/mail/use-clear-group.ts";
@@ -106,7 +107,11 @@ export const TriageProvider = ({
     isOffline,
   });
 
-  const act = async (asked: Act, targets: readonly Target[]) => {
+  const run = async (
+    asked: Act,
+    targets: readonly Target[],
+    { isOnSelection }: { readonly isOnSelection: boolean }
+  ) => {
     if (isOffline || targets.length === 0) {
       return;
     }
@@ -118,7 +123,10 @@ export const TriageProvider = ({
     const { change, undo } = changeFor(asked, folder, targets);
     const known = knownConversations(queryClient, account, change.ids);
 
-    setSelection({ ids: NOTHING, list });
+    if (isOnSelection) {
+      setSelection({ ids: NOTHING, list });
+    }
+
     await leaveOpen(asked, change, targets);
     announce(saidOf(asked), undo, countedAfter(known, change));
     await send([change], () =>
@@ -129,7 +137,9 @@ export const TriageProvider = ({
   return (
     <TriageContext
       value={{
-        act,
+        act: async (asked, targets) => {
+          await run(asked, targets, { isOnSelection: true });
+        },
         clearGroup,
         filterFrom: (from) => {
           setFiltered({ from, isOpen: true });
@@ -137,6 +147,11 @@ export const TriageProvider = ({
         folder,
         isOffline,
         query,
+        readOpened: async (target) => {
+          await run({ _tag: "MarkRead", read: true }, [target], {
+            isOnSelection: false,
+          });
+        },
         select: (ids) => {
           setSelection({ ids: new Set(ids), list });
         },

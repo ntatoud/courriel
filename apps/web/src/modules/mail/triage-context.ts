@@ -12,6 +12,8 @@ interface Triage {
   readonly folder: string;
   readonly isOffline: boolean;
   readonly query: string;
+  /** Marks read a conversation the User opened, the selection left as it is: opening is no act on it. */
+  readonly readOpened: (target: Target) => Promise<void>;
   readonly select: (ids: readonly string[]) => void;
   readonly selected: ReadonlySet<string>;
   readonly undoLast: () => void;

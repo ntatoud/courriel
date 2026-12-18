@@ -7,7 +7,7 @@ import { ConversationNotFound } from "@courriel/contracts/mail/errors";
 
 import { isAuthenticated } from "#/modules/mail/lib/authentication.ts";
 import { withMailbox } from "#/modules/mail/lib/connection.ts";
-import type { Connection } from "#/modules/mail/lib/connection.ts";
+import type { Body, Connection } from "#/modules/mail/lib/connection.ts";
 import { uidsOf } from "#/modules/mail/lib/conversation-list.ts";
 import {
   dateOf,
@@ -130,10 +130,7 @@ const contentOf = (
 
 const messageOf = (
   message: FetchMessageObject,
-  {
-    folder,
-    ...content
-  }: ReturnType<typeof contentOf> & { readonly folder: string }
+  { folder, ...content }: Body & { readonly folder: string }
 ) => {
   const { envelope = {}, uid } = message;
   const from = senderOf(message);
@@ -167,7 +164,24 @@ interface Wanted {
   readonly id: string;
 }
 
-const read = async ({ client }: Connection, { folder, id }: Wanted) => {
+const MOST_BODIES = 500;
+
+const keep = (bodies: Map<string, Body>, key: string, body: Body) => {
+  bodies.delete(key);
+  bodies.set(key, body);
+
+  for (const oldest of bodies.keys()) {
+    if (bodies.size <= MOST_BODIES) {
+      break;
+    }
+
+    bodies.delete(oldest);
+  }
+
+  return body;
+};
+
+const read = async ({ bodies, client }: Connection, { folder, id }: Wanted) => {
   await client.noop();
 
   const uids = await uidsOf(client, [id]);
@@ -180,6 +194,7 @@ const read = async ({ client }: Connection, { folder, id }: Wanted) => {
     uids.join(","),
     {
       bodyStructure: true,
+      emailId: true,
       envelope: true,
       flags: true,
       headers: ["authentication-results", "references", ...UNSUBSCRIBE_HEADERS],
@@ -189,9 +204,16 @@ const read = async ({ client }: Connection, { folder, id }: Wanted) => {
     { uid: true }
   );
 
+  const mailbox = client.mailbox === false ? null : client.mailbox;
+
+  const keyOf = ({ emailId, uid }: FetchMessageObject) =>
+    emailId ?? `${mailbox?.path}:${mailbox?.uidValidity}:${uid}`;
+
+  const unread = messages.filter((message) => !bodies.has(keyOf(message)));
+
   const texts = await fetchParts(
     client,
-    messages.map(({ bodyStructure, uid }) => ({
+    unread.map(({ bodyStructure, uid }) => ({
       parts: partsOf(bodyStructure).filter(isText),
       uid,
     }))
@@ -199,19 +221,27 @@ const read = async ({ client }: Connection, { folder, id }: Wanted) => {
 
   const images = await fetchParts(
     client,
-    messages.map((message) => ({
+    unread.map((message) => ({
       parts: embeddedIn(message, joined(message, texts, "text/html")),
       uid: message.uid,
     }))
   );
 
-  return withInboxLabel(client, messages).map((message) => ({
-    labels: message.labels ?? new Set<string>(),
-    message: messageOf(message, {
-      ...contentOf(message, texts, images),
-      folder,
-    }),
-  }));
+  return withInboxLabel(client, messages).map((message) => {
+    const key = keyOf(message);
+
+    return {
+      labels: message.labels ?? new Set<string>(),
+      message: messageOf(message, {
+        ...keep(
+          bodies,
+          key,
+          bodies.get(key) ?? contentOf(message, texts, images)
+        ),
+        folder,
+      }),
+    };
+  });
 };
 
 export const readConversation = Effect.fn("readConversation")(

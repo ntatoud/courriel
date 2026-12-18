@@ -30,6 +30,9 @@ const searchOptions = {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   ...searchOptions,
+  beforeLoad: async ({ context }) => {
+    await context.restoring;
+  },
   component: App,
 
   head: ({ match }) => ({

@@ -32,6 +32,28 @@ describe(MailShortcuts, () => {
       });
   });
 
+  it("keeps the selection while J opens the next unread conversation and X adds it", async () => {
+    await stubMail();
+    const router = await renderMail();
+    await expect.element(row(/Invoice/u)).toBeVisible();
+
+    const openAndSelect = async (id: string) => {
+      await userEvent.keyboard("j");
+      await expect
+        .poll(() => router.state.location.pathname)
+        .toBe(`${MAILBOX}/inbox/${id}`);
+      await userEvent.keyboard("x");
+    };
+
+    await openAndSelect("1");
+    await openAndSelect("2");
+    await openAndSelect("3");
+
+    await expect
+      .element(page.getByRole("status", { name: "3 selected" }))
+      .toBeVisible();
+  });
+
   it("takes back what the toast offers to with Ctrl or Cmd and Z, outside a text field", async () => {
     await stubMail();
     await renderMail(`${MAILBOX}/inbox/2`);

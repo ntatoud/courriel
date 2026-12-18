@@ -3,6 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { categoryOf } from "@courriel/contracts/mail/category";
+import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
 import { Button, buttonVariants } from "@courriel/ui/button";
 import { useSidebar } from "@courriel/ui/sidebar";
@@ -28,6 +29,7 @@ import { MoreConversations } from "#/modules/mail/more-conversations.tsx";
 import { SearchBar } from "#/modules/mail/search-bar.tsx";
 import { SelectionBar } from "#/modules/mail/selection-bar.tsx";
 import { useTriage } from "#/modules/mail/triage-context.ts";
+import { useReadAhead } from "#/modules/mail/use-read-ahead.ts";
 import { OfflineBanner } from "#/modules/offline/offline-banner.tsx";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
@@ -56,6 +58,14 @@ const NoMatch = () => (
 const conversationsOf = (
   entries: readonly (ConversationEntry | GroupEntry)[] = []
 ) => entries.flatMap(({ conversation }) => conversation ?? []);
+
+const readableIds = ({
+  data,
+  status,
+}: {
+  readonly data: readonly (ConversationEntry | GroupEntry)[] | undefined;
+  readonly status: string;
+}) => (status === "success" ? conversationsOf(data).map(({ id }) => id) : []);
 
 const BackToInbox = () => {
   const label = m.mail_go_to({ name: folderName("inbox") });
@@ -127,6 +137,55 @@ const between = (ids: readonly string[], one: string, other: string) => {
   return ids.slice(Math.min(...ends), Math.max(...ends) + 1);
 };
 
+const ListHeader = ({
+  canEmpty,
+  selection,
+  folder,
+  isRefreshing,
+  onRefresh,
+}: {
+  readonly canEmpty: boolean;
+  readonly selection: readonly ConversationSummary[] | null;
+  readonly folder: string;
+  readonly isRefreshing: boolean;
+  readonly onRefresh: () => Promise<void>;
+}) => {
+  const isCollapsed = useSidebar().state === "collapsed";
+
+  return (
+    <header
+      className={`window-drag pl-window-buttons-2 flex h-14 items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
+    >
+      {selection === null ? (
+        <>
+          <FoldersButton />
+          {categoryOf(folder) === null ? null : <BackToInbox />}
+          <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
+            {folderName(folder)}
+          </h1>
+          <OfflineBanner />
+          {canEmpty ? <EmptyTrashButton /> : null}
+          <Button
+            aria-label={m.mail_refresh()}
+            disabled={isRefreshing}
+            focusableWhenDisabled
+            onClick={onRefresh}
+            size="icon"
+            variant="ghost"
+          >
+            <RiRefreshLine
+              aria-hidden
+              className={isRefreshing ? "motion-safe:animate-spin" : ""}
+            />
+          </Button>
+        </>
+      ) : (
+        <SelectionBar conversations={selection} />
+      )}
+    </header>
+  );
+};
+
 export const ConversationList = ({
   folder,
   search,
@@ -136,8 +195,6 @@ export const ConversationList = ({
 }) => {
   const account = useAccount();
   const { query: gmailQuery, select, selected } = useTriage();
-  const isCollapsed = useSidebar().state === "collapsed";
-
   const grouped = useGrouped();
 
   const query = useInfiniteQuery(
@@ -150,6 +207,8 @@ export const ConversationList = ({
     folder === "trash" &&
     gmailQuery === "" &&
     conversationsOf(query.data).length > 0;
+
+  useReadAhead(folder, readableIds(query));
 
   const toggle = (id: string, isRange: boolean) => {
     const ids = conversationsOf(query.data).map(
@@ -168,38 +227,19 @@ export const ConversationList = ({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="h-list-chrome scroll-edge absolute inset-x-0 top-0 z-10">
-        <header
-          className={`window-drag pl-window-buttons-2 flex h-14 items-center gap-1 pr-2 lg:pl-4 ${isCollapsed ? "lg:ml-window-buttons-collapsed" : ""}`}
-        >
-          {selected.size > 0 && query.data !== undefined ? (
-            <SelectionBar conversations={conversationsOf(query.data)} />
-          ) : (
-            <>
-              <FoldersButton />
-              {categoryOf(folder) === null ? null : <BackToInbox />}
-              <h1 className="font-heading min-w-0 flex-1 truncate text-lg font-semibold">
-                {folderName(folder)}
-              </h1>
-              <OfflineBanner />
-              {canEmpty ? <EmptyTrashButton /> : null}
-              <Button
-                aria-label={m.mail_refresh()}
-                disabled={isRefreshing}
-                focusableWhenDisabled
-                onClick={async () => {
-                  await query.refetch();
-                }}
-                size="icon"
-                variant="ghost"
-              >
-                <RiRefreshLine
-                  aria-hidden
-                  className={isRefreshing ? "motion-safe:animate-spin" : ""}
-                />
-              </Button>
-            </>
-          )}
-        </header>
+        <ListHeader
+          selection={
+            selected.size > 0 && query.data !== undefined
+              ? conversationsOf(query.data)
+              : null
+          }
+          canEmpty={canEmpty}
+          folder={folder}
+          isRefreshing={isRefreshing}
+          onRefresh={async () => {
+            await query.refetch();
+          }}
+        />
         <SearchBar folder={folder} search={search} />
       </div>
       <section

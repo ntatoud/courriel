@@ -19,6 +19,11 @@ import {
   listWithoutHidden,
   withoutHidden,
 } from "#/modules/mail/hidden-drafts.ts";
+import {
+  conversationWithPending,
+  foldersWithPending,
+  listWithPending,
+} from "#/modules/mail/pending-changes.ts";
 
 const NEW_MAIL_CHECK_MS = 60_000;
 
@@ -98,12 +103,17 @@ export const foldersQuery = (account: string) => {
     queryFn: async ({ client, signal }) => {
       await fileNewMail(client, account);
 
+      const shown = client.getQueryData(options.queryKey) ?? [];
+
       return foldersWithoutHidden(
         client,
         account,
         withExpectedLabels(client, account, {
-          listed: await api.mail.folders.fetch(input, { signal }),
-          shown: client.getQueryData(options.queryKey) ?? [],
+          listed: foldersWithPending(client, account, {
+            answered: await api.mail.folders.fetch(input, { signal }),
+            shown,
+          }),
+          shown,
         })
       );
     },
@@ -212,17 +222,27 @@ const listQuery = <Shown>(
         await fileNewMail(client, listing.account);
       }
 
+      const answered = await api.mail.conversations.fetch(
+        {
+          query: {
+            ...listing,
+            ...(pageParam !== null && { before: pageParam }),
+          },
+        },
+        { signal }
+      );
+
       return listWithoutHidden(
         client,
         { account: listing.account, folder: listing.folder },
-        await api.mail.conversations.fetch(
+        listWithPending(
+          client,
           {
-            query: {
-              ...listing,
-              ...(pageParam !== null && { before: pageParam }),
-            },
+            account: listing.account,
+            folder: listing.folder,
+            isFirst: pageParam === FIRST_PAGE,
           },
-          { signal }
+          answered
         )
       );
     },
@@ -254,7 +274,11 @@ export const conversationQuery = (
     queryFn: async ({ client, signal }) =>
       withoutHidden(
         client,
-        await api.mail.conversation.fetch(input, { signal })
+        conversationWithPending(
+          client,
+          account,
+          await api.mail.conversation.fetch(input, { signal })
+        )
       ),
   });
 };

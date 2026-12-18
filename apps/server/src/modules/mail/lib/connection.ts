@@ -77,6 +77,19 @@ export interface Connection {
   readonly paths: Readonly<Partial<Record<FolderRole, string>>>;
   /** The start of the text of the messages already read, by the id Gmail gives each: a message never changes. */
   readonly snippets: Map<string, string>;
+  /** The bodies of the messages already read whole, as `snippets`: the newest last. */
+  readonly bodies: Map<string, Body>;
+}
+
+export interface Body {
+  readonly attachments: readonly {
+    readonly name: string;
+    readonly part: string;
+    readonly size: number;
+    readonly type: string;
+  }[];
+  readonly html: string | null;
+  readonly text: string | null;
 }
 
 export const openAccount = Effect.fn("openAccount")(function* openAccount(
@@ -117,7 +130,12 @@ export const openAccount = Effect.fn("openAccount")(function* openAccount(
     })
   );
 
-  return { client, paths, snippets: new Map() } satisfies Connection;
+  return {
+    bodies: new Map(),
+    client,
+    paths,
+    snippets: new Map(),
+  } satisfies Connection;
 });
 
 /** Runs `use` with the mailbox at `path` selected, after the uses of the connection before it. */

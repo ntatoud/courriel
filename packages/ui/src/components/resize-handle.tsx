@@ -156,9 +156,13 @@ export function ResizeHandle({
       return;
     }
 
+    const current = clamp(
+      event.currentTarget.parentElement?.offsetWidth ?? shown
+    );
+
     const next = new Map([
-      ["ArrowLeft", shown - STEP_PX],
-      ["ArrowRight", shown + STEP_PX],
+      ["ArrowLeft", current - STEP_PX],
+      ["ArrowRight", current + STEP_PX],
       ["End", max],
       ["Home", min],
     ]).get(event.key);

@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { useAccount } from "#/modules/accounts/account-context.ts";
 import type { Act, Change, Target } from "#/modules/mail/mail-act.ts";
-import { leaves } from "#/modules/mail/mail-cache.ts";
+import { leaves } from "#/modules/mail/mail-change.ts";
 import { neighbourOf } from "#/modules/mail/neighbour.ts";
 import { useGrouped } from "#/modules/preferences/use-grouped.ts";
 
