@@ -50,6 +50,8 @@ A run nobody watches can't say "this tool is broken" to anyone, so a problem wit
 
 Each trigger is a T3 Code scheduled task in the `courriel` project with a webhook trigger, fed by a GitHub repo webhook of its own (Settings → Webhooks, content type `application/json`, the task's URL, only the event it filters on), signed with a secret both share (`x-hub-signature-256`). Every task dedupes on `{{headers.x-github-delivery}}` and skips deliveries held over 1440 minutes. Their prompts only point here, so this file is their source: after changing a prompt below, paste it into its task. The repo's name sits in the filters, the prompts and every `--repo` of `tasks/`: a rename changes all three, or the webhooks stop matching.
 
+Each machine that runs a task has `gh` logged in to an account with Pull Request Artifacts on (Feature preview), and its extension: `gh extension install github/gh-pr-artifact`. The runs write two artifacts on a PR, `Evidence` (Implement) and `Review` (Review); CI writes `Web bundle`.
+
 `main` is protected: a PR merges only when its `Ready` check passed on a branch up to date with `main`. Two builds run side by side, and each passed CI only against the `main` it started from, so merging both unchecked broke `main` three times.
 
 ### Dispatch

@@ -26,6 +26,10 @@ jobs:
     name: Static
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Writes the pull request's `Web bundle` artifact.
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -38,6 +42,42 @@ jobs:
       # complexity) -> tolerated (suppressions vs tolerated.ts) -> typecheck
       # (tsrs) -> build
       - run: vp run static
+
+      # The `Web bundle` artifact: the client build of apps/web, against the
+      # last build of main. Each push to main saves its sizes as the baseline.
+      # A pull request from a fork gets a read-only token and no artifact, and
+      # an error of this preview API never fails the job.
+      - name: Restore main's web bundle sizes
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/web-bundle.json
+          key: web-bundle-${{ github.run_id }}
+          restore-keys: web-bundle-
+
+      - name: Publish the Web bundle artifact
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/web-bundle.ts --commit "$HEAD_SHA" --baseline "$RUNNER_TEMP/web-bundle.json" > "$RUNNER_TEMP/web-bundle.md"
+          gh api --method PUT -H "X-GitHub-Api-Version: 2026-03-10" \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR/artifacts/Web%20bundle" \
+            -F "body=@$RUNNER_TEMP/web-bundle.md" -f "commit_oid=$HEAD_SHA" --jq '"Published artifact \(.number)"'
+
+      - name: Measure the web bundle of main
+        if: github.event_name == 'push'
+        run: node scripts/web-bundle.ts --commit "$GITHUB_SHA" --write "$RUNNER_TEMP/web-bundle.json" > /dev/null
+
+      - name: Save the web bundle sizes of main
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/web-bundle.json
+          key: web-bundle-${{ github.run_id }}
 
       - name: Save vp run task cache
         if: github.event_name == 'push' && !cancelled()
