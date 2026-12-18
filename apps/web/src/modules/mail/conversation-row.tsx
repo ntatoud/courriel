@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { constVoid } from "effect/Function";
+import { useEffect, useRef } from "react";
 
 import type { ConversationSummary } from "@courriel/contracts/mail/conversation-summary";
 import { m } from "@courriel/i18n/messages";
@@ -45,10 +46,23 @@ const Unread = ({ isSelecting }: { readonly isSelecting: boolean }) => (
   </span>
 );
 
-/** Pointing at a conversation, or reaching it with the keyboard, already reads it: it opens at once. */
+const useInSight = (isOpen: boolean) => {
+  const ref = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      ref.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isOpen]);
+
+  return ref;
+};
+
+/** Pointing at a conversation, or reaching it with the keyboard, already reads it: it opens at once. The open one scrolls into sight. */
 export const ConversationRow = ({
   conversation,
   folder,
+  isOpen,
   isSelected,
   isSelecting,
   now,
@@ -57,6 +71,7 @@ export const ConversationRow = ({
 }: {
   readonly conversation: ConversationSummary;
   readonly folder: string;
+  readonly isOpen: boolean;
   readonly isSelected: boolean;
   readonly isSelecting: boolean;
   readonly now: Date;
@@ -66,6 +81,7 @@ export const ConversationRow = ({
 }) => {
   const account = useAccount();
   const readAhead = useReadAhead(conversation.id, folder);
+  const link = useInSight(isOpen);
   const { act, isOffline } = useTriage();
 
   const { folders, id, unread } = conversation;
@@ -107,6 +123,7 @@ export const ConversationRow = ({
         onFocus={readAhead}
         onPointerEnter={readAhead}
         params={{ account, conversation: id, folder }}
+        ref={link}
         search
         to="/mail/u/$account/$folder/$conversation"
       >

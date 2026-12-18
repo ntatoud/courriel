@@ -206,6 +206,7 @@ export const renderRoutes = async (
         createRoute({ component, getParentRoute: () => root, path })
       )
     ),
+    scrollRestoration: true,
   });
 
   // WARNING: every test shares one store of toasts; one left over covers the next page and takes its clicks.
